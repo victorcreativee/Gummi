@@ -34,6 +34,10 @@ public class BuilderSkillService {
         return builderSkillRepository.save(skill);
     }
 
+    public List<BuilderSkill> getAllSkills() {
+        return builderSkillRepository.findAll();
+    }
+
     public List<BuilderSkill> getSkills(UUID userId) {
         return builderSkillRepository.findByUserIdOrderByCreatedAtDesc(userId);
     }

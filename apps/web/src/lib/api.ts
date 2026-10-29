@@ -1,10 +1,22 @@
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 
+/** Writes go through the gateway's token check; it decides who the caller is. */
+function authJsonHeaders(): HeadersInit {
+  const token =
+    typeof window === "undefined" ? null : localStorage.getItem("gummi_token");
+
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
 export async function registerUser(data: {
   fullName: string;
   email: string;
   password: string;
+  role: string;
 }) {
   const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
     method: "POST",
@@ -45,9 +57,7 @@ export async function addBuilderSkill(data: {
 }) {
   const response = await fetch(`${API_BASE_URL}/api/talent/skills`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: authJsonHeaders(),
     body: JSON.stringify(data),
   });
 
@@ -83,9 +93,7 @@ export async function saveUserProfile(data: {
 }) {
   const response = await fetch(`${API_BASE_URL}/api/users/profiles`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: authJsonHeaders(),
     body: JSON.stringify(data),
   });
 
@@ -125,12 +133,11 @@ export async function createProof(data: {
   proofLink?: string;
   mediaUrl?: string;
   toolsUsed?: string;
+  challengeId?: string;
 }) {
   const response = await fetch(`${API_BASE_URL}/api/proofs`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: authJsonHeaders(),
     body: JSON.stringify(data),
   });
 
@@ -168,5 +175,574 @@ export async function getProofById(proofId: string) {
     throw new Error(result.message || "Failed to load proof");
   }
 
+  return result;
+}
+
+export type ProofReview = {
+  id: string;
+  proofId: string;
+  reviewerId: string;
+  reviewerName: string;
+  reviewerRole: string;
+  quality: number;
+  execution: number;
+  originality: number;
+  strengths: string;
+  suggestions?: string;
+  createdAt: string;
+};
+
+export async function getProofReviews(proofId: string): Promise<ProofReview[]> {
+  const response = await fetch(`${API_BASE_URL}/api/proofs/${proofId}/reviews`, {
+    cache: "no-store",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to load reviews");
+  }
+
+  return result;
+}
+
+export async function createProofReview(
+  proofId: string,
+  data: {
+    quality: number;
+    execution: number;
+    originality: number;
+    strengths: string;
+    suggestions?: string;
+  }
+): Promise<ProofReview> {
+  const response = await fetch(`${API_BASE_URL}/api/proofs/${proofId}/reviews`, {
+    method: "POST",
+    headers: authJsonHeaders(),
+    body: JSON.stringify(data),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to submit review");
+  }
+
+  return result;
+}
+
+export async function getReviewQueue(userId: string, limit = 5) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/proofs/review-queue?userId=${encodeURIComponent(userId)}&limit=${limit}`,
+    { cache: "no-store" }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to load proofs to review");
+  }
+
+  return result;
+}
+
+export type Challenge = {
+  id: string;
+  title: string;
+  brief: string;
+  deliverables: string;
+  careerCategory: string;
+  level: string;
+  deadline?: string | null;
+  creatorId: string;
+  creatorName: string;
+  creatorRole: string;
+  submissionCount: number;
+  open: boolean;
+  createdAt: string;
+};
+
+export type ChallengeSubmission = {
+  id: string;
+  userId: string;
+  ownerName?: string | null;
+  title: string;
+  verificationScore: number;
+  reviewCount?: number;
+  reviewStatus?: string;
+  createdAt: string;
+};
+
+export async function getChallenges(category?: string): Promise<Challenge[]> {
+  const query = category ? `?category=${encodeURIComponent(category)}` : "";
+  const response = await fetch(`${API_BASE_URL}/api/challenges${query}`, {
+    cache: "no-store",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to load challenges");
+  }
+
+  return result;
+}
+
+export async function getChallenge(challengeId: string): Promise<Challenge> {
+  const response = await fetch(`${API_BASE_URL}/api/challenges/${challengeId}`, {
+    cache: "no-store",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to load challenge");
+  }
+
+  return result;
+}
+
+export async function getChallengeSubmissions(challengeId: string): Promise<ChallengeSubmission[]> {
+  const response = await fetch(`${API_BASE_URL}/api/challenges/${challengeId}/submissions`, {
+    cache: "no-store",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to load submissions");
+  }
+
+  return result;
+}
+
+export async function createChallenge(data: {
+  title: string;
+  careerCategory: string;
+  level: string;
+  brief: string;
+  deliverables: string;
+  deadline?: string;
+}): Promise<Challenge> {
+  const response = await fetch(`${API_BASE_URL}/api/challenges`, {
+    method: "POST",
+    headers: authJsonHeaders(),
+    body: JSON.stringify(data),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to create challenge");
+  }
+
+  return result;
+}
+
+async function getJson<T>(path: string, fallbackMessage: string): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, { cache: "no-store" });
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.message || fallbackMessage);
+  }
+  return result;
+}
+
+async function postJson<T>(path: string, body: unknown, fallbackMessage: string): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    headers: authJsonHeaders(),
+    body: JSON.stringify(body),
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.message || fallbackMessage);
+  }
+  return result;
+}
+
+export type ProjectStatus = "LOOKING_FOR_MEMBERS" | "IN_PROGRESS" | "COMPLETED";
+
+export type Project = {
+  id: string;
+  title: string;
+  description?: string | null;
+  neededRoles?: string | null;
+  ownerId: string;
+  ownerName?: string | null;
+  ownerRole?: string | null;
+  status: ProjectStatus;
+  teamSize: number;
+  memberCount: number;
+  createdAt?: string | null;
+  completedAt?: string | null;
+};
+
+export type ProjectMember = {
+  id: string;
+  projectId: string;
+  userId: string;
+  name?: string | null;
+  userRole?: string | null;
+  teamRole: string;
+  note?: string | null;
+  status: "REQUESTED" | "ACCEPTED" | "DECLINED";
+  requestedAt?: string | null;
+  joinedAt?: string | null;
+};
+
+export type RatingPair = { raterId: string; rateeId: string };
+
+export type Reputation = {
+  ratingCount: number;
+  projectCount: number;
+  reliability: number | null;
+  contribution: number | null;
+  communication: number | null;
+  delivery: number | null;
+  overall: number | null;
+};
+
+export function getProjects(status?: ProjectStatus) {
+  const query = status ? `?status=${status}` : "";
+  return getJson<Project[]>(`/api/projects${query}`, "Failed to load projects");
+}
+
+export function getProject(projectId: string) {
+  return getJson<Project>(`/api/projects/${projectId}`, "Failed to load project");
+}
+
+export function getProjectMembers(projectId: string) {
+  return getJson<ProjectMember[]>(`/api/projects/${projectId}/members`, "Failed to load the team");
+}
+
+export function getProjectRatings(projectId: string) {
+  return getJson<RatingPair[]>(`/api/projects/${projectId}/ratings`, "Failed to load ratings");
+}
+
+export function getUserProjects(userId: string) {
+  return getJson<Project[]>(`/api/projects/user/${userId}`, "Failed to load projects");
+}
+
+export function getReputation(userId: string) {
+  return getJson<Reputation>(`/api/projects/reputation/${userId}`, "Failed to load reputation");
+}
+
+export function createProject(data: {
+  title: string;
+  description: string;
+  neededRoles?: string;
+  teamSize: number;
+  leadRole?: string;
+}) {
+  return postJson<Project>("/api/projects", data, "Failed to start the project");
+}
+
+export function requestToJoinProject(projectId: string, data: { teamRole: string; note?: string }) {
+  return postJson<ProjectMember>(`/api/projects/${projectId}/requests`, data, "Failed to send your request");
+}
+
+export function decideJoinRequest(projectId: string, memberId: string, accept: boolean) {
+  return postJson<ProjectMember>(
+    `/api/projects/${projectId}/requests/${memberId}/decision`,
+    { accept },
+    "Failed to answer the request"
+  );
+}
+
+export function setProjectStatus(projectId: string, status: ProjectStatus) {
+  return postJson<Project>(`/api/projects/${projectId}/status`, { status }, "Failed to update the project");
+}
+
+export function rateTeammate(
+  projectId: string,
+  data: {
+    rateeId: string;
+    reliability: number;
+    contribution: number;
+    communication: number;
+    delivery: number;
+  }
+) {
+  return postJson<RatingPair>(`/api/projects/${projectId}/ratings`, data, "Failed to save your rating");
+}
+
+export type LearningSession = {
+  id: string;
+  title: string;
+  summary: string;
+  format: string;
+  careerCategory: string;
+  startsAt: string;
+  durationMinutes: number;
+  capacity: number;
+  priceUsd: number;
+  platformFeeCents: number;
+  hostEarningsCents: number;
+  challengeId?: string | null;
+  hostId: string;
+  hostName: string;
+  cancelled: boolean;
+  open: boolean;
+  past: boolean;
+  seatsTaken: number;
+  createdAt: string;
+};
+
+export type Seat = {
+  id: string;
+  sessionId: string;
+  userId: string;
+  name: string;
+  priceUsd: number;
+  paid: boolean;
+  reservedAt: string;
+};
+
+export function getLearningSessions(filters: { category?: string; hostId?: string } = {}) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1]))
+  ).toString();
+  return getJson<LearningSession[]>(
+    `/api/learn/sessions${query ? `?${query}` : ""}`,
+    "Failed to load sessions"
+  );
+}
+
+export function getLearningSession(sessionId: string) {
+  return getJson<LearningSession>(`/api/learn/sessions/${sessionId}`, "Failed to load the session");
+}
+
+export function getSessionSeats(sessionId: string) {
+  return getJson<Seat[]>(`/api/learn/sessions/${sessionId}/seats`, "Failed to load seats");
+}
+
+export function getUserLearning(userId: string) {
+  return getJson<LearningSession[]>(`/api/learn/user/${userId}`, "Failed to load your sessions");
+}
+
+export function createLearningSession(data: {
+  title: string;
+  summary: string;
+  format: string;
+  careerCategory: string;
+  startsAt: string;
+  durationMinutes: number;
+  capacity: number;
+  priceUsd: number;
+  meetingLink: string;
+  challengeId?: string;
+}) {
+  return postJson<LearningSession>("/api/learn/sessions", data, "Failed to publish the session");
+}
+
+export function reserveSeat(sessionId: string) {
+  return postJson<Seat>(`/api/learn/sessions/${sessionId}/seats`, {}, "Failed to reserve a seat");
+}
+
+export function releaseSeat(sessionId: string) {
+  return postJson<{ success: boolean }>(
+    `/api/learn/sessions/${sessionId}/seats/release`,
+    {},
+    "Failed to give up your seat"
+  );
+}
+
+export function getSessionAccess(sessionId: string) {
+  return postJson<{ meetingLink: string }>(
+    `/api/learn/sessions/${sessionId}/access`,
+    {},
+    "Failed to get the meeting link"
+  );
+}
+
+export function cancelLearningSession(sessionId: string) {
+  return postJson<LearningSession>(`/api/learn/sessions/${sessionId}/cancel`, {}, "Failed to cancel the session");
+}
+
+export type Opportunity = {
+  id: string;
+  type: string;
+  title: string;
+  description: string;
+  careerCategory: string;
+  location?: string | null;
+  compensation?: string | null;
+  minVerifiedProofs: number;
+  minCollaborationScore?: number | null;
+  closesOn?: string | null;
+  closed: boolean;
+  open: boolean;
+  posterId: string;
+  posterName: string;
+  posterRole: string;
+  applicationCount: number;
+  createdAt: string;
+};
+
+export type ApplicationStatus =
+  | "APPLIED"
+  | "SHORTLISTED"
+  | "OFFERED"
+  | "ACCEPTED"
+  | "DECLINED"
+  | "WITHDRAWN";
+
+export type OpportunityApplication = {
+  id: string;
+  opportunityId: string;
+  applicantId: string;
+  applicantName: string;
+  note: string;
+  proofIds: string[];
+  verifiedProofs: number;
+  collaborationScore?: number | null;
+  collaborationRatings: number;
+  status: ApplicationStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MyApplication = {
+  application: OpportunityApplication;
+  opportunityTitle: string;
+  posterName: string;
+  type: string;
+};
+
+export type Trust = {
+  verifiedProofs: number;
+  collaborationScore?: number | null;
+  collaborationRatings: number;
+};
+
+export type Eligibility = { eligible: boolean; missing: string[]; trust: Trust };
+
+export function getOpportunities(filters: { type?: string; posterId?: string } = {}) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1]))
+  ).toString();
+  return getJson<Opportunity[]>(`/api/opportunities${query ? `?${query}` : ""}`, "Failed to load opportunities");
+}
+
+export function getOpportunity(opportunityId: string) {
+  return getJson<Opportunity>(`/api/opportunities/${opportunityId}`, "Failed to load the opportunity");
+}
+
+export function getTrust(userId: string) {
+  return getJson<Trust>(`/api/opportunities/trust/${userId}`, "Failed to load trust");
+}
+
+export function getEligibility(opportunityId: string, userId: string) {
+  return getJson<Eligibility>(
+    `/api/opportunities/${opportunityId}/eligibility/${userId}`,
+    "Failed to check eligibility"
+  );
+}
+
+export function createOpportunity(data: {
+  type: string;
+  title: string;
+  description: string;
+  careerCategory: string;
+  location?: string;
+  compensation?: string;
+  minVerifiedProofs: number;
+  minCollaborationScore?: number;
+  closesOn?: string;
+}) {
+  return postJson<Opportunity>("/api/opportunities", data, "Failed to post the opportunity");
+}
+
+export function applyToOpportunity(opportunityId: string, data: { note: string; proofIds: string[] }) {
+  return postJson<OpportunityApplication>(
+    `/api/opportunities/${opportunityId}/applications`,
+    data,
+    "Failed to send your application"
+  );
+}
+
+export function getOpportunityApplications(opportunityId: string) {
+  return postJson<OpportunityApplication[]>(
+    `/api/opportunities/${opportunityId}/applications/list`,
+    {},
+    "Failed to load applications"
+  );
+}
+
+export function getMyApplications() {
+  return postJson<MyApplication[]>("/api/opportunities/applications/mine", {}, "Failed to load your applications");
+}
+
+export function decideApplication(applicationId: string, status: ApplicationStatus) {
+  return postJson<OpportunityApplication>(
+    `/api/opportunities/applications/${applicationId}/decision`,
+    { status },
+    "Failed to update the application"
+  );
+}
+
+export function respondToApplication(applicationId: string, status: "ACCEPTED" | "WITHDRAWN") {
+  return postJson<OpportunityApplication>(
+    `/api/opportunities/applications/${applicationId}/response`,
+    { status },
+    "Failed to update your application"
+  );
+}
+
+export function closeOpportunity(opportunityId: string) {
+  return postJson<Opportunity>(`/api/opportunities/${opportunityId}/close`, {}, "Failed to close the opportunity");
+}
+
+export type PersonCard = { id: string; fullName: string; role: string; joinedAt: string };
+
+export function getPeople() {
+  return getJson<PersonCard[]>("/api/auth/people", "Failed to load people");
+}
+
+export function getPerson(userId: string) {
+  return getJson<PersonCard>(`/api/auth/people/${userId}`, "Failed to load this person");
+}
+
+export function getAllSkills() {
+  return getJson<{ userId: string; skillName: string }[]>("/api/talent/skills", "Failed to load skills");
+}
+
+export function getAllProfiles() {
+  return getJson<{ userId: string; headline?: string | null; location?: string | null }[]>(
+    "/api/users/profiles",
+    "Failed to load profiles"
+  );
+}
+
+export function getProofStats() {
+  return getJson<{ userId: string; proofCount: number; verifiedCount: number }[]>(
+    "/api/proofs/stats",
+    "Failed to load proof stats"
+  );
+}
+
+export function getReputations() {
+  return getJson<Record<string, Reputation>>("/api/projects/reputations", "Failed to load reputations");
+}
+
+export type FirstRead = {
+  proofId: string;
+  status: "PENDING" | "READY" | "UNAVAILABLE" | "FAILED";
+  evidence?: "STRONG" | "ADEQUATE" | "THIN" | null;
+  summary?: string | null;
+  strengths: string[];
+  gaps: string[];
+  reviewerChecks: string[];
+};
+
+/** The AI first read of a proof, or null when none was requested. */
+export async function getFirstRead(proofId: string): Promise<FirstRead | null> {
+  const response = await fetch(`${API_BASE_URL}/api/ai/assessments/${proofId}`, { cache: "no-store" });
+  if (response.status === 204) return null;
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to load the first read");
+  }
   return result;
 }

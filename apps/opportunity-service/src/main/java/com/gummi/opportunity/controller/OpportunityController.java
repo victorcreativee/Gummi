@@ -1,0 +1,83 @@
+package com.gummi.opportunity.controller;
+
+import com.gummi.opportunity.dto.*;
+import com.gummi.opportunity.model.Application;
+import com.gummi.opportunity.model.Opportunity;
+import com.gummi.opportunity.model.OpportunityType;
+import com.gummi.opportunity.service.OpportunityService;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/opportunities")
+public class OpportunityController {
+
+    private final OpportunityService opportunityService;
+
+    public OpportunityController(OpportunityService opportunityService) {
+        this.opportunityService = opportunityService;
+    }
+
+    @GetMapping
+    public List<Opportunity> getOpportunities(
+            @RequestParam(required = false) OpportunityType type,
+            @RequestParam(required = false) UUID posterId
+    ) {
+        return opportunityService.getOpportunities(type, posterId);
+    }
+
+    @PostMapping
+    public Opportunity createOpportunity(@Valid @RequestBody CreateOpportunityRequest request) {
+        return opportunityService.createOpportunity(request);
+    }
+
+    /** Verified proofs and collaboration score are already public on profiles. */
+    @GetMapping("/trust/{userId}")
+    public TrustSnapshot getTrust(@PathVariable UUID userId) {
+        return opportunityService.getTrust(userId);
+    }
+
+    @GetMapping("/{opportunityId}")
+    public Opportunity getOpportunity(@PathVariable UUID opportunityId) {
+        return opportunityService.getOpportunity(opportunityId);
+    }
+
+    @GetMapping("/{opportunityId}/eligibility/{userId}")
+    public Eligibility getEligibility(@PathVariable UUID opportunityId, @PathVariable UUID userId) {
+        return opportunityService.getEligibility(opportunityId, userId);
+    }
+
+    @PostMapping("/{opportunityId}/applications")
+    public Application apply(@PathVariable UUID opportunityId, @Valid @RequestBody ApplyRequest request) {
+        return opportunityService.apply(opportunityId, request);
+    }
+
+    /** POSTs so the gateway checks the token: applications are private to both sides. */
+    @PostMapping("/{opportunityId}/applications/list")
+    public List<Application> getApplications(@PathVariable UUID opportunityId, @Valid @RequestBody ActorRequest request) {
+        return opportunityService.getApplications(opportunityId, request.actor());
+    }
+
+    @PostMapping("/applications/mine")
+    public List<MyApplication> getMyApplications(@Valid @RequestBody ActorRequest request) {
+        return opportunityService.getMyApplications(request.actor());
+    }
+
+    @PostMapping("/applications/{applicationId}/decision")
+    public Application decide(@PathVariable UUID applicationId, @Valid @RequestBody StatusRequest request) {
+        return opportunityService.decide(applicationId, request);
+    }
+
+    @PostMapping("/applications/{applicationId}/response")
+    public Application respond(@PathVariable UUID applicationId, @Valid @RequestBody StatusRequest request) {
+        return opportunityService.respond(applicationId, request);
+    }
+
+    @PostMapping("/{opportunityId}/close")
+    public Opportunity close(@PathVariable UUID opportunityId, @Valid @RequestBody ActorRequest request) {
+        return opportunityService.close(opportunityId, request.actor());
+    }
+}

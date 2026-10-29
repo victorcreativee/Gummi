@@ -1,5 +1,6 @@
 package com.gummi.proof.model;
 
+import com.gummi.proof.service.VerificationPolicy;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
@@ -14,6 +15,20 @@ public class ProofSubmission {
 
     @Column(nullable = false)
     private UUID userId;
+
+    /** Copied from the owner's login when the proof is created. */
+    @Column(length = 120)
+    private String ownerName;
+
+    /** Set when this proof answers a challenge. */
+    private UUID challengeId;
+
+    /** Another member's proof this one looks like, for reviewers to check. */
+    private UUID duplicateOfProofId;
+
+    /** SAME_LINK or SIMILAR_TEXT; see DuplicateCheck. */
+    @Column(length = 20)
+    private String duplicateReason;
 
     @Column(nullable = false, length = 160)
     private String title;
@@ -62,6 +77,9 @@ public class ProofSubmission {
     private UUID reviewedBy;
 
     private Instant reviewedAt;
+
+    @Column(nullable = false, columnDefinition = "integer not null default 0")
+    private Integer reviewCount = 0;
     public String getReviewStatus() {
         return reviewStatus;
     }
@@ -93,6 +111,35 @@ public class ProofSubmission {
 
     public void setUserId(UUID userId) {
         this.userId = userId;
+    }
+
+    public String getOwnerName() {
+        return ownerName;
+    }
+
+    public void setOwnerName(String ownerName) {
+        this.ownerName = clean(ownerName);
+    }
+
+    public UUID getChallengeId() {
+        return challengeId;
+    }
+
+    public void setChallengeId(UUID challengeId) {
+        this.challengeId = challengeId;
+    }
+
+    public UUID getDuplicateOfProofId() {
+        return duplicateOfProofId;
+    }
+
+    public String getDuplicateReason() {
+        return duplicateReason;
+    }
+
+    public void flagDuplicateOf(UUID proofId, String reason) {
+        this.duplicateOfProofId = proofId;
+        this.duplicateReason = reason;
     }
 
     public String getTitle() {
@@ -188,6 +235,21 @@ public class ProofSubmission {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Integer getReviewCount() {
+        return reviewCount;
+    }
+
+    /** Recomputed from all reviews each time a new one arrives. */
+    public void applyVerdict(VerificationPolicy.Verdict verdict, int reviewCount, UUID lastReviewerId, Instant lastReviewedAt) {
+        this.verificationScore = verdict.score();
+        this.reviewStatus = verdict.reviewStatus();
+        this.status = verdict.status();
+        this.reviewCount = reviewCount;
+        this.reviewedBy = lastReviewerId;
+        this.reviewedAt = lastReviewedAt;
+        touch();
     }
 
     public void touch() {

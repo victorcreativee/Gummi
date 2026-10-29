@@ -1,0 +1,272 @@
+package com.gummi.project.service;
+
+import com.gummi.project.dto.*;
+import com.gummi.project.model.*;
+import com.gummi.project.repository.ProjectMemberRepository;
+import com.gummi.project.repository.ProjectRepository;
+import com.gummi.project.repository.TeammateRatingRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
+
+@Service
+public class ProjectService {
+
+    private static final Set<String> STARTER_ROLES = Set.of("MEMBER", "EXPERT", "ORGANIZATION");
+    private static final Set<String> JOINER_ROLES = Set.of("MEMBER", "EXPERT");
+
+    private final ProjectRepository projects;
+    private final ProjectMemberRepository members;
+    private final TeammateRatingRepository ratings;
+
+    public ProjectService(ProjectRepository projects, ProjectMemberRepository members, TeammateRatingRepository ratings) {
+        this.projects = projects;
+        this.members = members;
+        this.ratings = ratings;
+    }
+
+    @Transactional
+    public Project createProject(CreateProjectRequest request) {
+        Actor actor = request.actor();
+        if (!STARTER_ROLES.contains(actor.role())) {
+            throw new NotAllowedException("Projects are started by Members, Experts and Organizations.");
+        }
+        refreshIdentity(actor);
+
+        Project project = new Project();
+        project.setTitle(request.title());
+        project.setDescription(request.description());
+        project.setNeededRoles(request.neededRoles());
+        project.setTeamSize(request.teamSize());
+        project.setOwnerId(actor.id());
+        project.setOwnerName(actor.displayName());
+        project.setOwnerRole(actor.role());
+        projects.save(project);
+
+        ProjectMember lead = new ProjectMember();
+        lead.setProjectId(project.getId());
+        lead.setUserId(actor.id());
+        lead.setName(actor.displayName());
+        lead.setUserRole(actor.role());
+        lead.setTeamRole(request.leadRole() == null || request.leadRole().isBlank()
+                ? ("ORGANIZATION".equals(actor.role()) ? "Sponsor" : "Lead")
+                : request.leadRole());
+        lead.accept();
+        members.save(lead);
+
+        return project.withMemberCount(1);
+    }
+
+    public List<Project> getProjects(ProjectStatus status) {
+        List<Project> found = status == null
+                ? projects.findAllByOrderByCreatedAtDesc()
+                : projects.findByStatusOrderByCreatedAtDesc(status);
+        return withCounts(found);
+    }
+
+    public Project getProject(UUID projectId) {
+        Project project = projects.findById(projectId)
+                .orElseThrow(() -> new NotFoundException("We couldn't find that project."));
+        return project.withMemberCount((int) members.countByProjectIdAndStatus(projectId, MemberStatus.ACCEPTED));
+    }
+
+    /** The team first, in the order they joined, then open requests. Declined requests aren't shown. */
+    public List<ProjectMember> getMembers(UUID projectId) {
+        getProject(projectId);
+        return members.findByProjectId(projectId).stream()
+                .filter(m -> m.getStatus() != MemberStatus.DECLINED)
+                .sorted(Comparator
+                        .comparing((ProjectMember m) -> m.getStatus() == MemberStatus.ACCEPTED ? 0 : 1)
+                        .thenComparing(m -> Optional.ofNullable(m.getJoinedAt()).orElse(m.getRequestedAt()),
+                                Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+    }
+
+    public List<Project> getUserProjects(UUID userId) {
+        Set<UUID> ids = members.findByUserIdAndStatus(userId, MemberStatus.ACCEPTED).stream()
+                .map(ProjectMember::getProjectId)
+                .collect(Collectors.toSet());
+        return ids.isEmpty() ? List.of() : withCounts(projects.findByIdInOrderByCreatedAtDesc(ids));
+    }
+
+    @Transactional
+    public ProjectMember requestToJoin(UUID projectId, JoinRequest request) {
+        Actor actor = request.actor();
+        Project project = getProject(projectId);
+
+        if (!JOINER_ROLES.contains(actor.role())) {
+            throw new NotAllowedException("Teams are joined by Members and Experts.");
+        }
+        if (project.getStatus() != ProjectStatus.LOOKING_FOR_MEMBERS) {
+            throw new NotAllowedException("This team isn't taking new members.");
+        }
+        if (project.getMemberCount() >= project.getTeamSize()) {
+            throw new NotAllowedException("This team is full.");
+        }
+
+        Optional<ProjectMember> existing = members.findByProjectIdAndUserId(projectId, actor.id());
+        if (existing.isPresent()) {
+            throw new NotAllowedException(switch (existing.get().getStatus()) {
+                case ACCEPTED -> "You're already on this team.";
+                case REQUESTED -> "You've already asked to join. The lead will reply.";
+                case DECLINED -> "The lead has already answered your request.";
+            });
+        }
+        refreshIdentity(actor);
+
+        ProjectMember member = new ProjectMember();
+        member.setProjectId(projectId);
+        member.setUserId(actor.id());
+        member.setName(actor.displayName());
+        member.setUserRole(actor.role());
+        member.setTeamRole(request.teamRole());
+        member.setNote(request.note());
+        member.request();
+        return members.save(member);
+    }
+
+    @Transactional
+    public ProjectMember decide(UUID projectId, UUID memberId, DecisionRequest request) {
+        Project project = requireLead(projectId, request.actor());
+        ProjectMember member = members.findById(memberId)
+                .filter(m -> m.getProjectId().equals(projectId))
+                .orElseThrow(() -> new NotFoundException("We couldn't find that request."));
+
+        if (member.getStatus() != MemberStatus.REQUESTED) {
+            throw new NotAllowedException("This request has already been answered.");
+        }
+        if (request.accept()) {
+            if (project.getMemberCount() >= project.getTeamSize()) {
+                throw new NotAllowedException("The team is full. Raise the team size or decline.");
+            }
+            member.accept();
+        } else {
+            member.decline();
+        }
+        return members.save(member);
+    }
+
+    @Transactional
+    public Project setStatus(UUID projectId, StatusRequest request) {
+        Project project = requireLead(projectId, request.actor());
+
+        if (project.getStatus() == ProjectStatus.COMPLETED) {
+            throw new NotAllowedException("A completed project can't be reopened.");
+        }
+        if (request.status() == ProjectStatus.COMPLETED) {
+            if (project.getMemberCount() < 2) {
+                throw new NotAllowedException("A project needs at least two teammates to be completed.");
+            }
+            // Nobody else can join now; close any open requests.
+            members.findByProjectIdAndStatus(projectId, MemberStatus.REQUESTED).forEach(ProjectMember::decline);
+        }
+        project.setStatus(request.status());
+        return projects.save(project).withMemberCount(project.getMemberCount());
+    }
+
+    @Transactional
+    public RatingPair rate(UUID projectId, RatingRequest request) {
+        Actor actor = request.actor();
+        Project project = getProject(projectId);
+
+        if (project.getStatus() != ProjectStatus.COMPLETED) {
+            throw new NotAllowedException("Teammates are rated once the project is completed.");
+        }
+        if (actor.id().equals(request.rateeId())) {
+            throw new NotAllowedException("You can't rate yourself.");
+        }
+        if (!isTeammate(projectId, actor.id())) {
+            throw new NotAllowedException("Only people on the team can rate teammates.");
+        }
+        if (!isTeammate(projectId, request.rateeId())) {
+            throw new NotAllowedException("That person wasn't on this team.");
+        }
+        if (ratings.existsByProjectIdAndRaterIdAndRateeId(projectId, actor.id(), request.rateeId())) {
+            throw new NotAllowedException("You've already rated this teammate.");
+        }
+
+        ratings.save(new TeammateRating(projectId, actor.id(), request.rateeId(),
+                request.reliability(), request.contribution(), request.communication(), request.delivery()));
+        return new RatingPair(actor.id(), request.rateeId());
+    }
+
+    public List<RatingPair> getRatingProgress(UUID projectId) {
+        return ratings.findByProjectId(projectId).stream()
+                .map(r -> new RatingPair(r.getRaterId(), r.getRateeId()))
+                .toList();
+    }
+
+    public Reputation getReputation(UUID userId) {
+        return reputationOf(ratings.findByRateeId(userId));
+    }
+
+    /** Everyone who has been rated, with their reputation, for Explore. */
+    public Map<UUID, Reputation> getReputations() {
+        return ratings.findAll().stream()
+                .collect(Collectors.groupingBy(TeammateRating::getRateeId))
+                .entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> reputationOf(e.getValue())));
+    }
+
+    static Reputation reputationOf(List<TeammateRating> received) {
+        if (received.isEmpty()) {
+            return new Reputation(0, 0, null, null, null, null, null);
+        }
+        double reliability = average(received, TeammateRating::getReliability);
+        double contribution = average(received, TeammateRating::getContribution);
+        double communication = average(received, TeammateRating::getCommunication);
+        double delivery = average(received, TeammateRating::getDelivery);
+        int projectCount = (int) received.stream().map(TeammateRating::getProjectId).distinct().count();
+
+        return new Reputation(
+                received.size(),
+                projectCount,
+                round(reliability),
+                round(contribution),
+                round(communication),
+                round(delivery),
+                round((reliability + contribution + communication + delivery) / 4)
+        );
+    }
+
+    private static double average(List<TeammateRating> ratings, ToIntFunction<TeammateRating> score) {
+        return ratings.stream().mapToInt(score).average().orElse(0);
+    }
+
+    private static double round(double value) {
+        return Math.round(value * 10) / 10.0;
+    }
+
+    private Project requireLead(UUID projectId, Actor actor) {
+        Project project = getProject(projectId);
+        if (!actor.id().equals(project.getOwnerId())) {
+            throw new NotAllowedException("Only the project lead can do that.");
+        }
+        refreshIdentity(actor);
+        // The bulk update above bypasses this already-loaded entity.
+        project.setOwnerName(actor.displayName());
+        return project;
+    }
+
+    private boolean isTeammate(UUID projectId, UUID userId) {
+        return members.findByProjectIdAndUserId(projectId, userId)
+                .map(m -> m.getStatus() == MemberStatus.ACCEPTED)
+                .orElse(false);
+    }
+
+    private void refreshIdentity(Actor actor) {
+        if (actor.name() == null || actor.name().isBlank()) return;
+        members.refreshIdentity(actor.id(), actor.displayName(), actor.role());
+        projects.refreshOwnerName(actor.id(), actor.displayName());
+    }
+
+    private List<Project> withCounts(List<Project> found) {
+        Map<UUID, Long> counts = members.countByProject(MemberStatus.ACCEPTED).stream()
+                .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
+        found.forEach(p -> p.withMemberCount(counts.getOrDefault(p.getId(), 0L).intValue()));
+        return found;
+    }
+}

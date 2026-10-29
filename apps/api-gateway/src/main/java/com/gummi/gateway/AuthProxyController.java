@@ -5,6 +5,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -44,6 +45,23 @@ public class AuthProxyController {
                 .uri(authServiceUrl + "/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
+                .retrieve()
+                .body(Map.class);
+    }
+
+    /** Public directory for Explore: names and roles only. */
+    @GetMapping("/people")
+    public List getPeople() {
+        return restClient.get()
+                .uri(authServiceUrl + "/api/auth/people")
+                .retrieve()
+                .body(List.class);
+    }
+
+    @GetMapping("/people/{userId}")
+    public Map getPerson(@PathVariable String userId) {
+        return restClient.get()
+                .uri(authServiceUrl + "/api/auth/people/{id}", userId)
                 .retrieve()
                 .body(Map.class);
     }

@@ -36,6 +36,12 @@ public class BuilderSkillController {
         return builderSkillService.addSkill(request);
     }
 
+    /** Every declared skill, for Explore's search. */
+    @GetMapping
+    public List<BuilderSkill> getAllSkills() {
+        return builderSkillService.getAllSkills();
+    }
+
     @GetMapping("/{userId}")
     public List<BuilderSkill> getSkills(@PathVariable UUID userId) {
         return builderSkillService.getSkills(userId);

@@ -3,12 +3,15 @@
 import { FormEvent, useState } from "react";
 import { registerUser } from "../../lib/api";
 import { useRouter } from "next/navigation";
+import AuthShell from "../../components/auth/AuthShell";
+import { Role, SIGNUP_ROLES } from "../../lib/roles";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<Role>("MEMBER");
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -19,12 +22,12 @@ export default function RegisterPage() {
     setMessage("");
 
     try {
-      const result = await registerUser({ fullName, email, password });
+      const result = await registerUser({ fullName, email, password, role });
 
       localStorage.setItem("gummi_token", result.token);
       localStorage.setItem("gummi_user", JSON.stringify(result));
 
-      router.push("/dashboard");
+      router.push("/home");
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Something went wrong"
@@ -35,112 +38,116 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] text-[#102848]">
-      <section className="grid min-h-screen grid-cols-1 lg:grid-cols-[0.95fr_1.05fr]">
-        <div className="hidden bg-[#102848] p-10 text-white lg:flex lg:flex-col lg:justify-between">
-          <a href="/" className="text-xl font-black tracking-tight">
-            GUMMI
+    <AuthShell
+      title="Create your proof profile"
+      subtitle="Free to join. Add your skills, share real work, and let it speak for you."
+      quote="No empty certificates. Just the things you've actually made."
+      footer={
+        <>
+          Already have an account?{" "}
+          <a href="/login" className="link font-medium">
+            Log in
           </a>
-
-          <div>
-            <p className="w-fit rounded-full border border-white/15 px-4 py-2 text-sm font-black text-[#72C7F4]">
-              Start your proof profile
-            </p>
-
-            <h1 className="mt-8 max-w-xl text-6xl font-black leading-[0.95] tracking-tight">
-              Show what you can do.
-            </h1>
-
-            <p className="mt-6 max-w-lg text-lg leading-8 text-white/60">
-              Create your GUMMI identity. Add skills, build projects, submit
-              proof, and become easier to discover.
-            </p>
-          </div>
-
-          <div className="rounded-[2rem] bg-white/5 p-6">
-            <p className="text-sm font-bold text-[#72C7F4]">
-              No fake noise. No empty certificates.
-            </p>
-            <p className="mt-3 text-2xl font-black leading-tight">
-              Your work becomes your signal.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center px-6 py-10">
-          <div className="w-full max-w-md rounded-[2rem] border border-[#DCE7F2] bg-white p-6 shadow-xl md:p-8">
-            <a href="/" className="text-sm font-black text-[#0890E0] lg:hidden">
-              ← Back to GUMMI
-            </a>
-
-            <p className="text-sm font-black uppercase tracking-wide text-[#102848]/40">
-              Create account
-            </p>
-
-            <h2 className="mt-3 text-4xl font-black leading-tight">
-              Build your GUMMI profile.
-            </h2>
-
-            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-              <div>
-                <label className="text-sm font-black">Full name</label>
-                <input
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  required
-                  placeholder="Victor Creative"
-                  className="mt-2 w-full rounded-2xl border border-[#DCE7F2] bg-[#F8FAFC] px-4 py-4 text-sm font-bold outline-none focus:border-[#0890E0]"
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-black">Email</label>
-                <input
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  type="email"
-                  placeholder="you@gummi.app"
-                  className="mt-2 w-full rounded-2xl border border-[#DCE7F2] bg-[#F8FAFC] px-4 py-4 text-sm font-bold outline-none focus:border-[#0890E0]"
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-black">Password</label>
-                <input
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  type="password"
-                  minLength={8}
-                  placeholder="At least 8 characters"
-                  className="mt-2 w-full rounded-2xl border border-[#DCE7F2] bg-[#F8FAFC] px-4 py-4 text-sm font-bold outline-none focus:border-[#0890E0]"
-                />
-              </div>
-
-              <button
-                disabled={loading}
-                className="w-full rounded-full bg-[#0890E0] px-6 py-4 font-black text-white transition hover:scale-[1.01] disabled:opacity-50"
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <fieldset>
+          <legend className="label">I&apos;m joining as</legend>
+          <div className="grid gap-2">
+            {SIGNUP_ROLES.map((option) => (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 ${
+                  role === option.value
+                    ? "border-brand bg-brand-soft"
+                    : "border-line hover:bg-paper"
+                }`}
               >
-                {loading ? "Creating profile..." : "Create proof profile"}
-              </button>
-            </form>
-
-            {message && (
-              <p className="mt-5 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">
-                {message}
-              </p>
-            )}
-
-            <p className="mt-6 text-sm font-bold text-[#102848]/55">
-              Already have an account?{" "}
-              <a href="/login" className="text-[#0890E0]">
-                Log in
-              </a>
-            </p>
+                <input
+                  type="radio"
+                  name="role"
+                  value={option.value}
+                  checked={role === option.value}
+                  onChange={() => setRole(option.value)}
+                  className="mt-1 accent-[var(--brand)]"
+                />
+                <span>
+                  <span className="block text-sm font-medium">{option.label}</span>
+                  <span className="block text-xs text-ink-2">
+                    {option.description}
+                  </span>
+                </span>
+              </label>
+            ))}
           </div>
+          <p className="hint mt-2">
+            Experienced professional? Join as a Member. Expert status is earned
+            through verified work.
+          </p>
+        </fieldset>
+
+        <div>
+          <label htmlFor="fullName" className="label">
+            {role === "MEMBER" ? "Full name" : "Your name"}
+          </label>
+          <input
+            id="fullName"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            required
+            autoComplete="name"
+            placeholder="Amani Uwase"
+            className="input h-10"
+          />
         </div>
-      </section>
-    </main>
+
+        <div>
+          <label htmlFor="email" className="label">
+            Email
+          </label>
+          <input
+            id="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            className="input h-10"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="password" className="label">
+            Password
+          </label>
+          <input
+            id="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            type="password"
+            minLength={8}
+            autoComplete="new-password"
+            placeholder="At least 8 characters"
+            className="input h-10"
+          />
+        </div>
+
+        {message && (
+          <p
+            role="alert"
+            className="rounded-md border border-danger/20 bg-danger-soft px-3 py-2 text-sm text-danger"
+          >
+            {message}
+          </p>
+        )}
+
+        <button disabled={loading} className="btn btn-primary h-10 w-full">
+          {loading ? "Creating your profile…" : "Create account"}
+        </button>
+      </form>
+    </AuthShell>
   );
 }

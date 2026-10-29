@@ -1,7 +1,12 @@
 package com.gummi.proof.controller;
 
 import com.gummi.proof.dto.CreateProofRequest;
+import com.gummi.proof.dto.CreateReviewRequest;
+import com.gummi.proof.dto.ProofStats;
+import com.gummi.proof.model.ProofReview;
 import com.gummi.proof.model.ProofSubmission;
+import com.gummi.proof.service.AiClient;
+import com.gummi.proof.service.ProofReviewService;
 import com.gummi.proof.service.ProofSubmissionService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -16,9 +21,17 @@ import java.util.UUID;
 public class ProofSubmissionController {
 
     private final ProofSubmissionService proofSubmissionService;
+    private final ProofReviewService proofReviewService;
+    private final AiClient aiClient;
 
-    public ProofSubmissionController(ProofSubmissionService proofSubmissionService) {
+    public ProofSubmissionController(
+            ProofSubmissionService proofSubmissionService,
+            ProofReviewService proofReviewService,
+            AiClient aiClient
+    ) {
         this.proofSubmissionService = proofSubmissionService;
+        this.proofReviewService = proofReviewService;
+        this.aiClient = aiClient;
     }
 
     @GetMapping("/health")
@@ -33,16 +46,45 @@ public class ProofSubmissionController {
 
     @PostMapping
     public ProofSubmission createProof(@Valid @RequestBody CreateProofRequest request) {
-        return proofSubmissionService.createProof(request);
+        ProofSubmission proof = proofSubmissionService.createProof(request);
+        // After the proof is committed, so the AI service can read it.
+        aiClient.requestFirstRead(proof.getId());
+        return proof;
+    }
+
+    /** Per-person proof counts, for Explore. */
+    @GetMapping("/stats")
+    public List<ProofStats> getStats() {
+        return proofSubmissionService.getStats();
     }
 
     @GetMapping("/user/{userId}")
     public List<ProofSubmission> getUserProofs(@PathVariable UUID userId) {
         return proofSubmissionService.getUserProofs(userId);
     }
-    @GetMapping("/{proofId}")   
+    @GetMapping("/review-queue")
+    public List<ProofSubmission> getReviewQueue(
+            @RequestParam UUID userId,
+            @RequestParam(defaultValue = "5") int limit
+    ) {
+        return proofReviewService.getReviewQueue(userId, limit);
+    }
 
+    @GetMapping("/{proofId}")
     public ProofSubmission getProofById(@PathVariable UUID proofId) {
         return proofSubmissionService.getProofById(proofId);
+    }
+
+    @GetMapping("/{proofId}/reviews")
+    public List<ProofReview> getReviews(@PathVariable UUID proofId) {
+        return proofReviewService.getReviews(proofId);
+    }
+
+    @PostMapping("/{proofId}/reviews")
+    public ProofReview createReview(
+            @PathVariable UUID proofId,
+            @Valid @RequestBody CreateReviewRequest request
+    ) {
+        return proofReviewService.createReview(proofId, request);
     }
 }

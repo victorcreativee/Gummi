@@ -1,5 +1,6 @@
 package com.gummi.gateway;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -30,13 +31,25 @@ public class ProofProxyController {
     }
 
     @PostMapping
-    public Map createProof(@RequestBody Map<String, Object> body) {
+    public Map createProof(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        AuthenticatedUser owner = AuthenticatedUser.from(request);
+        body.put("userId", owner.userId());
+        body.put("userRole", owner.role());
+        body.put("ownerName", owner.name());
         return restClient.post()
                 .uri(proofServiceUrl + "/api/proofs")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
                 .body(Map.class);
+    }
+
+    @GetMapping("/stats")
+    public List getStats() {
+        return restClient.get()
+                .uri(proofServiceUrl + "/api/proofs/stats")
+                .retrieve()
+                .body(List.class);
     }
 
     @GetMapping("/user/{userId}")
@@ -46,11 +59,47 @@ public class ProofProxyController {
                 .retrieve()
                 .body(List.class);
     }
+    @GetMapping("/review-queue")
+    public List getReviewQueue(@RequestParam String userId, @RequestParam(defaultValue = "5") int limit) {
+        return restClient.get()
+                .uri(proofServiceUrl + "/api/proofs/review-queue?userId={userId}&limit={limit}", userId, limit)
+                .retrieve()
+                .body(List.class);
+    }
+
     @GetMapping("/{proofId}")
     public Map getProofById(@PathVariable String proofId) {
         return restClient.get()
-            .uri(proofServiceUrl + "/api/proofs/" + proofId)
-            .retrieve()
-            .body(Map.class);
-}
+                .uri(proofServiceUrl + "/api/proofs/" + proofId)
+                .retrieve()
+                .body(Map.class);
+    }
+
+    @GetMapping("/{proofId}/reviews")
+    public List getReviews(@PathVariable String proofId) {
+        return restClient.get()
+                .uri(proofServiceUrl + "/api/proofs/" + proofId + "/reviews")
+                .retrieve()
+                .body(List.class);
+    }
+
+    /** The reviewer is whoever the token says, whatever the body claims. */
+    @PostMapping("/{proofId}/reviews")
+    public Map createReview(
+            @PathVariable String proofId,
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        AuthenticatedUser reviewer = AuthenticatedUser.from(request);
+        body.put("reviewerId", reviewer.userId());
+        body.put("reviewerRole", reviewer.role());
+        body.put("reviewerName", reviewer.name());
+
+        return restClient.post()
+                .uri(proofServiceUrl + "/api/proofs/" + proofId + "/reviews")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
+    }
 }

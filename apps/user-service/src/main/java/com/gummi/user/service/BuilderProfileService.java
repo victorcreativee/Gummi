@@ -5,6 +5,7 @@ import com.gummi.user.model.BuilderProfile;
 import com.gummi.user.repository.BuilderProfileRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,6 +32,10 @@ public class BuilderProfileService {
         profile.touch();
 
         return profileRepository.save(profile);
+    }
+
+    public List<BuilderProfile> getAllProfiles() {
+        return profileRepository.findAll();
     }
 
     public Optional<BuilderProfile> getProfile(UUID userId) {

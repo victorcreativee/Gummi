@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -33,6 +34,12 @@ public class BuilderProfileController {
     @PostMapping
     public BuilderProfile upsertProfile(@Valid @RequestBody UpsertProfileRequest request) {
         return profileService.upsertProfile(request);
+    }
+
+    /** Every profile, for Explore. Profiles are already public one at a time. */
+    @GetMapping
+    public List<BuilderProfile> getAllProfiles() {
+        return profileService.getAllProfiles();
     }
 
     @GetMapping("/{userId}")

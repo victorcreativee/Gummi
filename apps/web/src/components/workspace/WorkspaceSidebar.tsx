@@ -1,52 +1,97 @@
-export default function WorkspaceSidebar() {
+import Link from "next/link";
+import Logo from "../ui/Logo";
+import {
+  BookIcon,
+  BriefcaseIcon,
+  CompassIcon,
+  FolderIcon,
+  HomeIcon,
+  LogoutIcon,
+  PlusIcon,
+  RouteIcon,
+  SearchIcon,
+  TargetIcon,
+} from "../ui/Icons";
+
+export type WorkspaceSection = "home" | "explore" | "learn" | "challenges" | "projects" | "opportunities" | "journey";
+
+type WorkspaceSidebarProps = {
+  active: WorkspaceSection;
+  onNewProof?: () => void;
+  onLogout?: () => void;
+};
+
+// The blueprint's navigation, in its order: the Member's journey, not the services behind it.
+const NAV = [
+  { section: "home", label: "Home", icon: HomeIcon, href: "/home" },
+  { section: "explore", label: "Explore", icon: CompassIcon, href: "/explore" },
+  { section: "learn", label: "Learn", icon: BookIcon, href: "/learn" },
+  { section: "challenges", label: "Challenges", icon: TargetIcon, href: "/challenges" },
+  { section: "projects", label: "Projects", icon: FolderIcon, href: "/projects" },
+  { section: "opportunities", label: "Opportunities", icon: BriefcaseIcon, href: "/opportunities" },
+  { section: "journey", label: "My Journey", icon: RouteIcon, href: "/dashboard" },
+] as const;
+
+/** Notion-style workspace sidebar. */
+export default function WorkspaceSidebar({
+  active,
+  onNewProof,
+  onLogout,
+}: WorkspaceSidebarProps) {
   return (
-    <aside className="flex h-full flex-col rounded-[2.5rem] border border-white/10 bg-white/[0.03] p-5 text-[#F5F1E8]">
-      <div>
-        <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-[#C7FF6B] text-2xl font-black text-black">
-          G
-        </div>
-
-        <div className="mt-8">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-[#F5F1E8]/35">
-            Workspace
-          </p>
-
-          <h2 className="mt-3 text-2xl font-black leading-tight">GUMMI</h2>
-
-          <p className="mt-3 text-sm leading-7 text-[#F5F1E8]/50">
-            Proof-of-work ecosystem for hidden talent.
-          </p>
-        </div>
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-paper lg:flex">
+      <div className="flex h-14 items-center px-4">
+        <Logo href="/home" />
       </div>
 
-      <nav className="mt-12 flex flex-1 flex-col gap-2">
-        {[
-          "Overview",
-          "Proofs",
-          "Projects",
-          "Collaborations",
-          "Challenges",
-          "Messages",
-        ].map((item) => (
+      <div className="px-2">
+        <Link
+          href="/explore"
+          className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-ink-2 hover:bg-paper-2"
+        >
+          <SearchIcon size={15} />
+          Search
+        </Link>
+        {onNewProof && (
           <button
-            key={item}
-            className="rounded-2xl px-4 py-4 text-left text-sm font-bold text-[#F5F1E8]/65 transition hover:bg-white/5 hover:text-[#F5F1E8]"
+            type="button"
+            onClick={onNewProof}
+            className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-ink-2 hover:bg-paper-2"
           >
-            {item}
+            <PlusIcon size={15} />
+            New proof
           </button>
+        )}
+      </div>
+
+      <nav className="mt-5 px-2">
+        <p className="px-2 pb-1 text-xs font-medium text-ink-3">Workspace</p>
+        {NAV.map(({ section, label, icon: Icon, href }) => (
+          <a
+            key={label}
+            href={href}
+            aria-current={active === section ? "page" : undefined}
+            className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${
+              active === section
+                ? "bg-paper-2 font-medium text-ink"
+                : "text-ink-2 hover:bg-paper-2"
+            }`}
+          >
+            <Icon size={15} />
+            {label}
+          </a>
         ))}
       </nav>
 
-      <div className="rounded-[2rem] bg-white/[0.04] p-5">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-[#F5F1E8]/35">
-          Momentum
-        </p>
-
-        <h3 className="mt-3 text-4xl font-black text-[#C7FF6B]">07</h3>
-
-        <p className="mt-2 text-sm leading-6 text-[#F5F1E8]/50">
-          Active contribution days this month.
-        </p>
+      <div className="mt-auto border-t border-line p-2">
+        <button
+          type="button"
+          onClick={onLogout}
+          className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-ink-2 hover:bg-paper-2"
+        >
+          <LogoutIcon size={15} />
+          Log out
+        </button>
       </div>
     </aside>
   );

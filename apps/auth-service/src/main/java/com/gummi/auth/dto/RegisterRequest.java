@@ -17,6 +17,9 @@ public class RegisterRequest {
     @NotBlank(message = "Password is required")
     private String password;
 
+    /** MEMBER, ORGANIZATION or PARTNER. Defaults to MEMBER when omitted. */
+    private String role;
+
     public String getFullName() {
         return fullName;
     }
@@ -27,5 +30,9 @@ public class RegisterRequest {
 
     public String getPassword() {
         return password;
+    }
+
+    public String getRole() {
+        return role;
     }
 }

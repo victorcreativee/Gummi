@@ -1,0 +1,71 @@
+package com.gummi.gateway;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import javax.crypto.SecretKey;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Reads are public (profiles and proofs are meant to be seen). Every write must
+ * carry a valid token, and the gateway — not the browser — decides who the caller is.
+ */
+@Component
+public class AuthInterceptor implements HandlerInterceptor {
+
+    private final SecretKey key;
+
+    public AuthInterceptor(@Value("${gummi.jwt.secret}") String jwtSecret) {
+        this.key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
+            throws IOException {
+        String method = request.getMethod();
+        if (HttpMethod.GET.matches(method) || HttpMethod.OPTIONS.matches(method)) {
+            return true;
+        }
+
+        String header = request.getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer ")) {
+            return reject(response, "Please log in to continue.");
+        }
+
+        try {
+            Claims claims = Jwts.parser()
+                    .verifyWith(key)
+                    .build()
+                    .parseSignedClaims(header.substring(7))
+                    .getPayload();
+            request.setAttribute(
+                    AuthenticatedUser.ATTRIBUTE,
+                    new AuthenticatedUser(
+                            claims.getSubject(),
+                            claims.get("role", String.class),
+                            claims.get("name", String.class)
+                    )
+            );
+            return true;
+        } catch (JwtException | IllegalArgumentException ex) {
+            return reject(response, "Your session has expired. Please log in again.");
+        }
+    }
+
+    private boolean reject(HttpServletResponse response, String message) throws IOException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.getWriter().write("{\"success\":false,\"message\":\"" + message + "\"}");
+        return false;
+    }
+}

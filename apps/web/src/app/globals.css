@@ -1,26 +1,158 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------
+   GUMMI design tokens
+   Calm, warm neutrals (paper) + ink text + one brand accent (blue).
+   ------------------------------------------------------------------ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --canvas: #ffffff;
+  --paper: #f7f6f3;
+  --paper-2: #efede8;
+  --ink: #1f2328;
+  --ink-2: #57606a;
+  --ink-3: #8b929a;
+  --line: #e8e6e1;
+  --line-2: #d6d3cc;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --brand: #0890e0;
+  --brand-ink: #0670b8;
+  --brand-soft: #e7f3fc;
+
+  --ok: #1a7f37;
+  --ok-soft: #e6f4ea;
+  --warn: #9a6700;
+  --warn-soft: #fbf3db;
+  --danger: #c4314b;
+  --danger-soft: #fdecee;
+
+  --graph-0: #ebe9e4;
+  --graph-1: #b5dcf6;
+  --graph-2: #5cb4ec;
+  --graph-3: #0890e0;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --canvas: #191919;
+    --paper: #202020;
+    --paper-2: #2a2a2a;
+    --ink: #e8e6e3;
+    --ink-2: #a8a49e;
+    --ink-3: #75716b;
+    --line: #2f2f2f;
+    --line-2: #3d3d3d;
+
+    --brand: #3aa7ec;
+    --brand-ink: #6cbdf2;
+    --brand-soft: #16293a;
+
+    --ok: #57c27a;
+    --ok-soft: #17291d;
+    --warn: #d9a440;
+    --warn-soft: #2d2513;
+    --danger: #f0738a;
+    --danger-soft: #331a1f;
+
+    --graph-0: #2a2a2a;
+    --graph-1: #1d4766;
+    --graph-2: #1f78b4;
+    --graph-3: #3aa7ec;
   }
 }
 
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+}
+
+html {
+  color-scheme: light dark;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------
+   Reusable primitives
+   ------------------------------------------------------------------ */
+@layer components {
+  .btn {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-lg {
+    @apply h-11 px-5 text-[15px];
+  }
+  .btn-sm {
+    @apply h-8 px-2.5 text-[13px];
+  }
+  .btn-primary {
+    @apply bg-ink text-canvas hover:bg-ink/85;
+  }
+  .btn-brand {
+    @apply bg-brand text-white hover:bg-brand-ink;
+  }
+  .btn-secondary {
+    @apply border border-line bg-canvas text-ink shadow-[0_1px_0_rgba(0,0,0,0.03)] hover:bg-paper;
+  }
+  .btn-ghost {
+    @apply text-ink-2 hover:bg-paper-2 hover:text-ink;
+  }
+
+  .input,
+  .textarea {
+    @apply w-full rounded-md border border-line bg-canvas px-3 text-sm text-ink transition outline-none placeholder:text-ink-3 hover:border-line-2 focus:border-brand focus:ring-3 focus:ring-brand/15;
+  }
+  .input {
+    @apply h-9;
+  }
+  .textarea {
+    @apply py-2 leading-6;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+  .hint {
+    @apply mt-1.5 text-xs text-ink-3;
+  }
+
+  .card {
+    @apply rounded-lg border border-line bg-canvas;
+  }
+  .eyebrow {
+    @apply text-xs font-medium text-ink-3;
+  }
+  .link {
+    @apply text-brand-ink underline-offset-4 hover:underline;
+  }
+  .kbd {
+    @apply rounded border border-line bg-canvas px-1.5 font-mono text-[11px] text-ink-3;
+  }
 }

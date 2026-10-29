@@ -10,7 +10,24 @@ import {
   createProof,
   getUserProofs,
 } from "../../lib/api";
-import WorkspaceTopbar from "../../components/workspace/WorkspaceTopbar";
+import { firstName, greeting } from "../../lib/format";
+import WorkspaceSidebar from "../../components/workspace/WorkspaceSidebar";
+import AccountChip from "../../components/workspace/AccountChip";
+import ActivityGraph from "../../components/workspace/ActivityGraph";
+import ProofCard from "../../components/proof/ProofCard";
+import Avatar from "../../components/ui/Avatar";
+import Logo from "../../components/ui/Logo";
+import Modal from "../../components/ui/Modal";
+import {
+  CheckIcon,
+  ClockIcon,
+  ExternalIcon,
+  LedgerIcon,
+  LogoutIcon,
+  PencilIcon,
+  PinIcon,
+  PlusIcon,
+} from "../../components/ui/Icons";
 
 type GummiUser = {
   id?: string;
@@ -40,6 +57,7 @@ type ProofSubmission = {
   toolsUsed?: string;
   status: string;
   verificationScore: number;
+  reviewCount?: number;
   createdAt: string;
   reviewStatus?: string;
   reviewNotes?: string;
@@ -100,14 +118,13 @@ export default function DashboardPage() {
     const parsedUser = JSON.parse(storedUser);
     const currentUserId = parsedUser.id || parsedUser.userId;
 
-    setUser(parsedUser);
-
     Promise.all([
       getBuilderSkills(currentUserId).catch(() => []),
       getUserProfile(currentUserId).catch(() => null),
       getUserProofs(currentUserId).catch(() => []),
     ])
       .then(([loadedSkills, loadedProfile, loadedProofs]) => {
+        setUser(parsedUser);
         setSkills(loadedSkills);
         setProofs(loadedProofs);
 
@@ -144,7 +161,7 @@ export default function DashboardPage() {
       });
 
       setSkills((currentSkills) => [savedSkill, ...currentSkills]);
-      setSkillMessage(`${skillName} added to your GUMMI profile.`);
+      setSkillMessage(`${skillName} added to your profile.`);
     } catch (error) {
       setSkillMessage(
         error instanceof Error ? error.message : "Could not add skill"
@@ -191,7 +208,7 @@ export default function DashboardPage() {
         story,
       });
 
-      setProfileMessage("Your GUMMI profile has been saved.");
+      setProfileMessage("");
       setProfileSaved(true);
       setEditingProfile(false);
     } catch (error) {
@@ -230,9 +247,7 @@ export default function DashboardPage() {
       });
 
       setProofs((currentProofs) => [savedProof, ...currentProofs]);
-      setProofMessage(
-        "Proof added. Your profile now has one more real signal."
-      );
+      setProofMessage("Proof added — your profile has one more real signal.");
 
       setProofTitle("");
       setCareerCategory("TECH_BUILDER");
@@ -258,457 +273,277 @@ export default function DashboardPage() {
     router.push("/login");
   }
 
+  function openProofForm() {
+    setProofMessage("");
+    setShowProofForm(true);
+  }
+
   if (checkingAuth) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-[#102848]">
-        <p className="text-sm font-bold text-[#102848]/60">
-          Opening your GUMMI workspace...
-        </p>
+      <main className="flex min-h-screen items-center justify-center bg-canvas">
+        <div className="flex items-center gap-3 text-sm text-ink-3">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-brand" />
+          Opening your workspace…
+        </div>
       </main>
     );
   }
 
+  const userId = getCurrentUserId();
+  const name = user?.fullName || "GUMMI member";
+  const activityDates = [
+    ...proofs.map((p) => p.createdAt),
+    ...skills.map((s) => s.createdAt),
+  ];
+
+  const checklist = [
+    {
+      label: "Tell people who you are",
+      done: profileSaved && Boolean(headline),
+      action: () => setEditingProfile(true),
+    },
+    {
+      label: "Add at least 3 skills",
+      done: skills.length >= 3,
+      action: () => document.getElementById("skill-input")?.focus(),
+    },
+    {
+      label: "Submit your first proof",
+      done: proofs.length > 0,
+      action: openProofForm,
+    },
+  ];
+  const doneCount = checklist.filter((c) => c.done).length;
+
   return (
-    <main className="min-h-screen bg-[#F8FAFC] text-[#102848]">
-      <WorkspaceTopbar fullName={user?.fullName} />
+    <div className="flex min-h-screen bg-canvas text-ink">
+      <WorkspaceSidebar
+        active="journey"
+        onNewProof={openProofForm}
+        onLogout={handleLogout}
+      />
 
-      <div className="grid min-h-[calc(100vh-4rem)] grid-cols-1 lg:grid-cols-[260px_1fr]">
-        <aside className="hidden border-r border-[#DCE7F2] bg-[#EEF5FB] p-5 lg:block">
-          <nav className="space-y-3">
-            {["Profile", "Learning", "Projects", "Proof Ledger"].map(
-              (item, index) => (
-                <button
-                  key={item}
-                  className={`w-full rounded-2xl px-5 py-4 text-left text-sm font-black ${
-                    index === 0
-                      ? "bg-[#0890E0] text-white"
-                      : "text-[#102848]/70 hover:bg-white"
-                  }`}
-                >
-                  {item}
-                </button>
-              )
+      <div className="min-w-0 flex-1">
+        {/* Top bar */}
+        <div className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur md:px-6">
+          <div className="flex items-center gap-3">
+            <span className="lg:hidden">
+              <Logo href="/home" />
+            </span>
+            <p className="hidden text-sm text-ink-3 lg:block">
+              <span className="text-ink">My Journey</span>
+            </p>
+          </div>
+          <div className="flex items-center gap-1">
+            {userId && (
+              <a href={`/profile/${userId}`} className="btn btn-ghost btn-sm">
+                <ExternalIcon size={14} />
+                <span className="hidden sm:inline">Public profile</span>
+              </a>
             )}
-          </nav>
+            <button
+              onClick={() => setEditingProfile(true)}
+              className="btn btn-ghost btn-sm"
+            >
+              <PencilIcon size={14} />
+              <span className="hidden sm:inline">Edit</span>
+            </button>
+            <button
+              onClick={handleLogout}
+              aria-label="Log out"
+              className="btn btn-ghost btn-sm lg:hidden"
+            >
+              <LogoutIcon size={14} />
+            </button>
+            <AccountChip fullName={user?.fullName} role={user?.role} />
+          </div>
+        </div>
 
-          <button
-            onClick={handleLogout}
-            className="mt-[55vh] w-full rounded-2xl bg-[#102848] px-5 py-4 text-sm font-black text-white"
-          >
-            Logout
-          </button>
-        </aside>
+        <main className="mx-auto max-w-5xl px-4 pt-10 pb-24 md:px-8 md:pt-14">
+          {/* Page header */}
+          <header>
+            <p className="font-serif text-xl text-ink-2 italic">
+              {greeting()}
+              {firstName(user?.fullName) ? `, ${firstName(user?.fullName)}` : ""}.
+            </p>
 
-        <section className="bg-[radial-gradient(#DCE7F2_0.8px,transparent_0.8px)] bg-[length:18px_18px] p-6">
-          <div className="mx-auto grid max-w-7xl gap-6 xl:grid-cols-[1fr_300px]">
-            <section>
-              <div className="flex flex-col justify-between gap-5 rounded-[1.5rem] bg-white p-5 shadow-sm ring-1 ring-[#DCE7F2] md:flex-row md:items-center">
-                <div className="flex items-center gap-5">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-[1.4rem] bg-[#0890E0] text-3xl font-black text-white shadow-sm">
-                    {user?.fullName?.[0]?.toUpperCase() || "G"}
-                  </div>
-
-                  <div>
-                    <h1 className="text-2xl font-black">
-                      {user?.fullName || "GUMMI Talent"}
-                    </h1>
-
-                    <p className="mt-1 text-lg font-black text-[#0890E0]">
-                      {headline || "Complete your GUMMI profile"}
-                    </p>
-
-                    <p className="mt-2 text-sm font-bold text-[#102848]/60">
-                      {location || "Location not added"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <a
-                    href={`/profile/${getCurrentUserId()}`}
-                    className="rounded-2xl border border-[#DCE7F2] bg-white px-5 py-3 text-sm font-black"
-                  >
-                    View public profile
-                  </a>
-
-                  <button
-                    onClick={() => setEditingProfile(true)}
-                    className="rounded-2xl bg-[#102848] px-5 py-3 text-sm font-black text-white"
-                  >
-                    Edit profile
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-6 rounded-[1.5rem] bg-white/90 p-6 shadow-sm ring-1 ring-[#DCE7F2]">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-black">Proffessional activity</h2>
-
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#102848]/60">
-                    <span>Less</span>
-                    <span className="h-4 w-4 rounded bg-[#DCE7F2]" />
-                    <span className="h-4 w-4 rounded bg-[#72C7F4]" />
-                    <span className="h-4 w-4 rounded bg-[#0890E0]" />
-                    <span>More</span>
-                  </div>
-                </div>
-
-                <div className="mt-5 grid grid-cols-14 gap-1.5">
-                  {Array.from({ length: 98 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className={`h-3 rounded ${
-                        index % 5 === 0
-                          ? "bg-[#0890E0]"
-                          : index % 3 === 0
-                          ? "bg-[#72C7F4]"
-                          : "bg-[#DCE7F2]"
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <p className="mt-5 text-sm font-bold text-[#102848]/70">
-                  {skills.length * 12 || 0} profile signals collected so far.
+            <div className="mt-5 flex items-start gap-5">
+              <Avatar name={name} size={64} />
+              <div className="min-w-0">
+                <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
+                <p className="mt-1 text-[15px] text-ink-2">
+                  {headline || (
+                    <button
+                      onClick={() => setEditingProfile(true)}
+                      className="text-ink-3 hover:text-ink-2"
+                    >
+                      Add a headline…
+                    </button>
+                  )}
                 </p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-3">
+                  <span className="inline-flex items-center gap-1.5">
+                    <PinIcon size={14} />
+                    {location || "No location"}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <ClockIcon size={14} />
+                    {availability || "Availability not set"}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <LedgerIcon size={14} />
+                    <span className="text-ink">{proofs.length}</span> proofs ·{" "}
+                    <span className="text-ink">{skills.length}</span> skills
+                  </span>
+                </div>
               </div>
+            </div>
+          </header>
 
-              <div className="mt-6">
-                <div className="mt-6 flex items-end justify-between gap-4">
+          {/* Getting started */}
+          {doneCount < checklist.length && (
+            <section className="mt-10 rounded-lg border border-line bg-paper p-5">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-sm font-semibold">Getting started</h2>
+                  <p className="mt-0.5 text-sm text-ink-2">
+                    Three small steps to a profile people trust.
+                  </p>
+                </div>
+                <span className="text-xs text-ink-3">
+                  {doneCount} of {checklist.length}
+                </span>
+              </div>
+              <div className="mt-3 h-1 overflow-hidden rounded-full bg-paper-2">
+                <div
+                  className="h-full rounded-full bg-brand transition-all"
+                  style={{ width: `${(doneCount / checklist.length) * 100}%` }}
+                />
+              </div>
+              <ul className="mt-4 space-y-1">
+                {checklist.map((item) => (
+                  <li key={item.label}>
+                    <button
+                      type="button"
+                      onClick={item.action}
+                      disabled={item.done}
+                      className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-paper-2 disabled:hover:bg-transparent"
+                    >
+                      <span
+                        className={`grid h-4 w-4 place-items-center rounded border ${
+                          item.done
+                            ? "border-brand bg-brand text-white"
+                            : "border-line-2 bg-canvas"
+                        }`}
+                      >
+                        {item.done && <CheckIcon size={11} strokeWidth={3} />}
+                      </span>
+                      <span
+                        className={item.done ? "text-ink-3 line-through" : "text-ink"}
+                      >
+                        {item.label}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_260px]">
+            {/* Main column */}
+            <div className="min-w-0 space-y-12">
+              <section>
+                <h2 className="text-sm font-semibold">Activity</h2>
+                <div className="card mt-3 p-5">
+                  <ActivityGraph dates={activityDates} />
+                </div>
+              </section>
+
+              <section id="ledger" className="scroll-mt-16">
+                <div className="flex items-end justify-between gap-4">
                   <div>
-                    <h2 className="text-xl font-black">Proof Ledger</h2>
-                    <p className="mt-1 text-sm font-bold text-[#102848]/55">
-                      Work you have submitted as evidence of real skill.
+                    <h2 className="text-sm font-semibold">Proof ledger</h2>
+                    <p className="mt-0.5 text-sm text-ink-2">
+                      Work you&apos;ve shared as evidence of real skill.
                     </p>
                   </div>
-
-                  <button
-                    onClick={() => setShowProofForm((current) => !current)}
-                    className="rounded-xl bg-[#0890E0] px-4 py-3 text-sm font-black text-white"
-                  >
-                    {showProofForm ? "Close form" : "Submit proof"}
+                  <button onClick={openProofForm} className="btn btn-primary btn-sm">
+                    <PlusIcon size={14} /> New proof
                   </button>
                 </div>
-                {showProofForm && (
-                  <form
-                    onSubmit={handleCreateProof}
-                    className="mt-4 rounded-[1.5rem] bg-white p-5 shadow-sm ring-1 ring-[#DCE7F2]"
-                  >
-                    <p className="text-xs font-black uppercase tracking-[0.2em] text-[#0890E0]">
-                      Submit proof
-                    </p>
 
-                    <h3 className="mt-2 text-2xl font-black">
-                      What did you build, design, shoot, edit, or publish?
-                    </h3>
+                {proofMessage && !showProofForm && (
+                  <p className="mt-3 flex items-center gap-2 text-sm text-ok">
+                    <CheckIcon size={14} /> {proofMessage}
+                  </p>
+                )}
 
-                    <p className="mt-2 text-sm leading-7 text-[#102848]/60">
-                      Add proof that helps people understand your real ability.
-                      Links are better than claims.
-                    </p>
-
-                    <div className="mt-4 grid gap-3">
-                      <input
-                        value={proofTitle}
-                        onChange={(e) => setProofTitle(e.target.value)}
-                        required
-                        placeholder="Example: Portfolio website for a photographer"
-                        className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                      />
-
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <select
-                          value={careerCategory}
-                          onChange={(e) => setCareerCategory(e.target.value)}
-                          className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                        >
-                          <option value="TECH_BUILDER">Tech Builder</option>
-                          <option value="CREATIVE_DESIGNER">
-                            Creative Designer
-                          </option>
-                          <option value="VISUAL_MEDIA_CREATOR">
-                            Visual Media Creator
-                          </option>
-                          <option value="CONTENT_DIGITAL_MARKETER">
-                            Content & Digital Marketer
-                          </option>
-                        </select>
-                        <p className="text-xs font-bold text-[#102848]/45 md:col-span-2">
-                          Choose the career family that best matches this proof.
-                        </p>
-                        <select
-                          value={proofType}
-                          onChange={(e) => setProofType(e.target.value)}
-                          className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                        >
-                          <option value="PROJECT">Project</option>
-                          <option value="CASE_STUDY">Case Study</option>
-                          <option value="PORTFOLIO_LINK">Portfolio Link</option>
-                          <option value="CHALLENGE_SUBMISSION">
-                            Challenge Submission
-                          </option>
-                          <option value="COLLABORATION_WORK">
-                            Collaboration Work
-                          </option>
-                        </select>
+                <div className="card mt-3 divide-y divide-line overflow-hidden">
+                  {proofs.length === 0 ? (
+                    <div className="px-6 py-12 text-center">
+                      <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-paper text-ink-3">
+                        <LedgerIcon size={18} />
                       </div>
-
-                      <textarea
-                        value={proofDescription}
-                        onChange={(e) => setProofDescription(e.target.value)}
-                        required
-                        rows={4}
-                        placeholder="Explain the problem, what you did, and what changed because of your work."
-                        className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                      />
-                      <textarea
-                        value={challenge}
-                        onChange={(e) => setChallenge(e.target.value)}
-                        rows={3}
-                        placeholder="Challenge: What problem, need, or creative goal were you solving?"
-                        className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                      />
-
-                      <textarea
-                        value={process}
-                        onChange={(e) => setProcess(e.target.value)}
-                        rows={4}
-                        placeholder="Process: How did you approach the work? What decisions did you make?"
-                        className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                      />
-
-                      <textarea
-                        value={outcome}
-                        onChange={(e) => setOutcome(e.target.value)}
-                        rows={3}
-                        placeholder="Outcome: What changed, improved, shipped, or got delivered?"
-                        className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                      />
-                      <input
-                        value={proofLink}
-                        onChange={(e) => setProofLink(e.target.value)}
-                        placeholder="GitHub, live website, Behance, YouTube, Google Drive, portfolio link"
-                        className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                      />
-
-                      <input
-                        value={toolsUsed}
-                        onChange={(e) => setToolsUsed(e.target.value)}
-                        placeholder="Tools used e.g. Next.js, Figma, Photoshop, Premiere Pro"
-                        className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                      />
-
+                      <h3 className="mt-4 text-sm font-semibold">
+                        Your ledger is empty — for now
+                      </h3>
+                      <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-ink-2">
+                        Start with one real thing you&apos;ve built, designed,
+                        filmed, written or marketed. Small is fine.
+                      </p>
                       <button
-                        disabled={savingProof}
-                        className="w-fit rounded-xl bg-[#102848] px-5 py-3 text-sm font-black text-white disabled:opacity-40"
+                        onClick={openProofForm}
+                        className="btn btn-secondary btn-sm mt-5"
                       >
-                        {savingProof ? "Submitting..." : "Submit proof"}
+                        <PlusIcon size={14} /> Add your first proof
                       </button>
                     </div>
-
-                    {proofMessage && (
-                      <p className="mt-4 text-sm font-bold text-[#102848]/60">
-                        {proofMessage}
-                      </p>
-                    )}
-                  </form>
-                )}
-
-                <div className="mt-4 space-y-4 border-l-2 border-[#0890E0]/25 pl-7">
-                  {proofs.length === 0 ? (
-                    <div className="rounded-[1.5rem] bg-white p-6 shadow-sm ring-1 ring-[#DCE7F2]">
-                      <h3 className="text-lg font-black">
-                        No proof submitted yet
-                      </h3>
-                      <p className="mt-3 text-sm leading-7 text-[#102848]/70">
-                        Your proof ledger is empty. Start with one real thing
-                        you have built, designed, edited, filmed, written,
-                        marketed, or contributed to.
-                      </p>
-                    </div>
                   ) : (
-                    proofs.map((proof) => (
-                      <div
-                        key={proof.id}
-                        className="relative rounded-[1.5rem] bg-white p-6 shadow-sm ring-1 ring-[#DCE7F2]"
-                      >
-                        <span className="absolute -left-[37px] top-7 h-4 w-4 rounded-full bg-[#0890E0]" />
-
-                        <div className="flex flex-col justify-between gap-3 md:flex-row">
-                          <div>
-                            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#0890E0]">
-                              {proof.careerCategory.replaceAll("_", " ")}
-                            </p>
-
-                            <h3 className="mt-2 text-xl font-black">
-                              {proof.title}
-                            </h3>
-
-                            <p className="mt-2 text-xs font-black uppercase tracking-wide text-[#102848]/40">
-                              {proof.proofType.replaceAll("_", " ")}
-                            </p>
-                          </div>
-
-                          <div className="flex flex-wrap gap-2">
-                            <span className="h-fit rounded-full bg-[#EAF3FF] px-4 py-2 text-xs font-black text-[#0890E0]">
-                              {proof.status}
-                            </span>
-
-                            <span className="h-fit rounded-full bg-[#F8FAFC] px-4 py-2 text-xs font-black text-[#102848]/60 ring-1 ring-[#DCE7F2]">
-                              {proof.reviewStatus?.replaceAll("_", " ") ||
-                                "PENDING REVIEW"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <p className="mt-4 text-sm leading-7 text-[#102848]/70">
-                          {proof.description}
-                        </p>
-                        {proof.reviewNotes && (
-                          <div className="mt-4 rounded-2xl bg-[#F8FAFC] px-4 py-3">
-                            <p className="text-xs font-black uppercase tracking-wide text-[#102848]/35">
-                              Review note
-                            </p>
-                            <p className="mt-1 text-sm font-bold text-[#102848]/70">
-                              {proof.reviewNotes}
-                            </p>
-                          </div>
-                        )}
-
-                        {proof.toolsUsed && (
-                          <div className="mt-4 rounded-2xl bg-[#F8FAFC] px-4 py-3">
-                            <p className="text-xs font-black uppercase tracking-wide text-[#102848]/35">
-                              Tools used
-                            </p>
-                            <p className="mt-1 text-sm font-bold text-[#102848]/70">
-                              {proof.toolsUsed}
-                            </p>
-                          </div>
-                        )}
-                        <a
-                          href={`/proofs/${proof.id}`}
-                          className="mt-4 mr-3 inline-flex rounded-full bg-[#0890E0] px-5 py-3 text-sm font-black text-white"
-                        >
-                          View proof details
-                        </a>
-                        {proof.proofLink && (
-                          <a
-                            href={proof.proofLink}
-                            target="_blank"
-                            className="mt-4 inline-flex rounded-full bg-[#102848] px-5 py-3 text-sm font-black text-white"
-                          >
-                            Open proof →
-                          </a>
-                        )}
-                      </div>
-                    ))
+                    proofs.map((proof) => <ProofCard key={proof.id} proof={proof} />)
                   )}
                 </div>
-              </div>
-            </section>
+              </section>
+            </div>
 
-            <aside className="space-y-4">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-2xl bg-[#DFF3FF] p-4 text-center">
-                  <p className="text-2xl font-black">
-                    {skills.length + proofs.length}
-                  </p>
-                  <p className="mt-1 text-[10px] font-black uppercase tracking-wide">
-                    Signals
-                  </p>
+            {/* Side column */}
+            <aside className="space-y-8 text-sm">
+              <section>
+                <h2 className="eyebrow">Building now</h2>
+                <p className="mt-2 leading-6 text-ink">
+                  {buildingNow || (
+                    <span className="text-ink-3">
+                      Tell people what you&apos;re working on.
+                    </span>
+                  )}
+                </p>
+              </section>
+
+              <section className="border-t border-line pt-6">
+                <h2 className="eyebrow">Story</h2>
+                <p className="mt-2 leading-6 whitespace-pre-line text-ink-2">
+                  {story || (
+                    <span className="text-ink-3">
+                      A few honest lines about your direction and ambition.
+                    </span>
+                  )}
+                </p>
+              </section>
+
+              <section className="border-t border-line pt-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="eyebrow">Skills</h2>
+                  <span className="text-xs text-ink-3">{skills.length}</span>
                 </div>
 
-                <div className="rounded-2xl bg-[#EAF3FF] p-4 text-center">
-                  <p className="text-2xl font-black">{skills.length}</p>
-                  <p className="mt-1 text-[10px] font-black uppercase tracking-wide">
-                    Skills
-                  </p>
-                </div>
-
-                <div className="rounded-2xl bg-white p-4 text-center ring-1 ring-[#DCE7F2]">
-                  <p className="text-2xl font-black">{proofs.length}</p>
-                  <p className="mt-1 text-[10px] font-black uppercase tracking-wide">
-                    Proofs
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-[1.5rem] bg-[#182838] p-6 text-white">
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-white/50">
-                  Building now
-                </p>
-                <div className="mt-5 rounded-2xl bg-white/5 p-4">
-                  <p className="text-xs font-black uppercase tracking-wide text-white/35">
-                    Current GUMMI status
-                  </p>
-
-                  <p className="mt-2 text-sm font-bold text-white/70">
-                    {proofs.length > 0
-                      ? "Proof activity has started."
-                      : "No proof submitted yet."}
-                  </p>
-                </div>
-
-                <h3 className="mt-4 text-xl font-black">
-                  {buildingNow || "Tell people what you are working on"}
-                </h3>
-
-                <p className="mt-4 text-sm leading-7 text-white/65">
-                  {story ||
-                    "Add a short human story so people understand your work, direction, and ambition."}
-                </p>
-              </div>
-              <div className="rounded-[1.5rem] bg-white/90 p-6 shadow-sm ring-1 ring-[#DCE7F2]">
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-[#102848]/45">
-                  Latest proof
-                </p>
-
-                {proofs.length === 0 ? (
-                  <p className="mt-4 text-sm font-bold text-[#102848]/55">
-                    No proof submitted yet.
-                  </p>
-                ) : (
-                  <>
-                    <h3 className="mt-4 text-xl font-black">
-                      {proofs[0].title}
-                    </h3>
-
-                    <p className="mt-2 text-xs font-black uppercase tracking-wide text-[#0890E0]">
-                      {proofs[0].careerCategory.replaceAll("_", " ")} ·{" "}
-                      {proofs[0].proofType.replaceAll("_", " ")}
-                    </p>
-
-                    <p className="mt-3 line-clamp-4 text-sm leading-7 text-[#102848]/60">
-                      {proofs[0].description}
-                    </p>
-
-                    {proofs[0].proofLink && (
-                      <a
-                        href={proofs[0].proofLink}
-                        target="_blank"
-                        className="mt-4 inline-block text-sm font-black text-[#0890E0]"
-                      >
-                        Open proof →
-                      </a>
-                    )}
-                  </>
-                )}
-              </div>
-              <div className="rounded-[1.5rem] bg-white/90 p-6 shadow-sm ring-1 ring-[#DCE7F2]">
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-[#102848]/45">
-                  Skills
-                </p>
-
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-3 flex flex-wrap gap-1.5">
                   {skills.length === 0 ? (
-                    <p className="text-sm font-bold text-[#102848]/55">
-                      No skills added yet.
-                    </p>
+                    <p className="text-ink-3">No skills yet.</p>
                   ) : (
                     skills.map((skill) => (
                       <span
                         key={skill.id}
-                        className="rounded-full border border-[#0890E0]/25 bg-white px-4 py-2 text-sm font-bold"
+                        className="rounded-md bg-paper-2 px-2 py-1 text-[13px] text-ink"
                       >
                         {skill.skillName}
                       </span>
@@ -716,98 +551,303 @@ export default function DashboardPage() {
                   )}
                 </div>
 
-                <form
-                  onSubmit={handleCustomSkillSubmit}
-                  className="mt-5 flex gap-2"
-                >
+                <form onSubmit={handleCustomSkillSubmit} className="mt-3 flex gap-1.5">
                   <input
+                    id="skill-input"
                     value={customSkill}
                     onChange={(e) => setCustomSkill(e.target.value)}
-                    placeholder="Add skill"
-                    className="min-w-0 flex-1 rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
+                    placeholder="Add a skill…"
+                    className="input h-8 min-w-0 flex-1"
                   />
-
                   <button
                     disabled={savingSkill}
-                    className="rounded-xl bg-[#0890E0] px-4 py-3 text-sm font-black text-white disabled:opacity-40"
+                    className="btn btn-secondary btn-sm"
+                    aria-label="Add skill"
                   >
-                    Add
+                    <PlusIcon size={14} />
                   </button>
                 </form>
 
                 {skillMessage && (
-                  <p className="mt-4 text-sm font-bold text-[#102848]/60">
-                    {skillMessage}
-                  </p>
+                  <p className="mt-2 text-xs text-ink-3">{skillMessage}</p>
                 )}
-              </div>
-
-              {editingProfile && (
-                <form
-                  onSubmit={handleSaveProfile}
-                  className="rounded-[1.5rem] bg-white p-5 shadow-sm ring-1 ring-[#DCE7F2]"
-                >
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-[#0890E0]">
-                    Edit profile
-                  </p>
-
-                  <div className="mt-4 grid gap-3">
-                    <input
-                      value={headline}
-                      onChange={(e) => setHeadline(e.target.value)}
-                      placeholder="Headline"
-                      className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                    />
-
-                    <input
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      placeholder="Location"
-                      className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                    />
-
-                    <input
-                      value={availability}
-                      onChange={(e) => setAvailability(e.target.value)}
-                      placeholder="Availability"
-                      className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                    />
-
-                    <textarea
-                      value={buildingNow}
-                      onChange={(e) => setBuildingNow(e.target.value)}
-                      placeholder="What are you building?"
-                      rows={3}
-                      className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                    />
-
-                    <textarea
-                      value={story}
-                      onChange={(e) => setStory(e.target.value)}
-                      placeholder="Your story"
-                      rows={4}
-                      className="rounded-xl border border-[#DCE7F2] px-4 py-3 text-sm font-bold outline-none focus:border-[#0890E0]"
-                    />
-
-                    <button
-                      disabled={savingProfile}
-                      className="rounded-xl bg-[#102848] px-5 py-3 text-sm font-black text-white"
-                    >
-                      {savingProfile ? "Saving..." : "Save profile"}
-                    </button>
-                  </div>
-
-                  {profileMessage && (
-                    <p className="mt-4 text-sm font-bold text-[#102848]/60">
-                      {profileMessage}
-                    </p>
-                  )}
-                </form>
-              )}
+              </section>
             </aside>
           </div>
-        </section>
+        </main>
       </div>
-    </main>
+
+      {/* New proof */}
+      <Modal
+        open={showProofForm}
+        onClose={() => setShowProofForm(false)}
+        title="New proof"
+        description="What did you build, design, shoot, edit or publish? Links beat claims."
+        width="max-w-2xl"
+      >
+        <form onSubmit={handleCreateProof} className="space-y-4">
+          <div>
+            <label htmlFor="proofTitle" className="label">
+              Title
+            </label>
+            <input
+              id="proofTitle"
+              value={proofTitle}
+              onChange={(e) => setProofTitle(e.target.value)}
+              required
+              placeholder="e.g. Portfolio website for a photographer"
+              className="input"
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="careerCategory" className="label">
+                Career family
+              </label>
+              <select
+                id="careerCategory"
+                value={careerCategory}
+                onChange={(e) => setCareerCategory(e.target.value)}
+                className="input"
+              >
+                <option value="TECH_BUILDER">Tech Builder</option>
+                <option value="CREATIVE_DESIGNER">Creative Designer</option>
+                <option value="VISUAL_MEDIA_CREATOR">Visual Media Creator</option>
+                <option value="CONTENT_DIGITAL_MARKETER">
+                  Content & Digital Marketer
+                </option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="proofType" className="label">
+                Type
+              </label>
+              <select
+                id="proofType"
+                value={proofType}
+                onChange={(e) => setProofType(e.target.value)}
+                className="input"
+              >
+                <option value="PROJECT">Project</option>
+                <option value="CASE_STUDY">Case Study</option>
+                <option value="PORTFOLIO_LINK">Portfolio Link</option>
+                <option value="CHALLENGE_SUBMISSION">Challenge Submission</option>
+                <option value="COLLABORATION_WORK">Collaboration Work</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="proofDescription" className="label">
+              Summary
+            </label>
+            <textarea
+              id="proofDescription"
+              value={proofDescription}
+              onChange={(e) => setProofDescription(e.target.value)}
+              required
+              rows={3}
+              placeholder="In a few sentences: the problem, what you did, and what changed."
+              className="textarea"
+            />
+          </div>
+
+          <details className="group rounded-md border border-line">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium">
+              Tell the full story
+              <span className="text-xs font-normal text-ink-3 group-open:hidden">
+                Challenge · Process · Outcome (optional)
+              </span>
+            </summary>
+            <div className="space-y-4 border-t border-line p-3">
+              <div>
+                <label htmlFor="challenge" className="label">
+                  Challenge
+                </label>
+                <textarea
+                  id="challenge"
+                  value={challenge}
+                  onChange={(e) => setChallenge(e.target.value)}
+                  rows={2}
+                  placeholder="What problem, need or creative goal were you solving?"
+                  className="textarea"
+                />
+              </div>
+              <div>
+                <label htmlFor="process" className="label">
+                  Process
+                </label>
+                <textarea
+                  id="process"
+                  value={process}
+                  onChange={(e) => setProcess(e.target.value)}
+                  rows={3}
+                  placeholder="How did you approach it? What decisions did you make?"
+                  className="textarea"
+                />
+              </div>
+              <div>
+                <label htmlFor="outcome" className="label">
+                  Outcome
+                </label>
+                <textarea
+                  id="outcome"
+                  value={outcome}
+                  onChange={(e) => setOutcome(e.target.value)}
+                  rows={2}
+                  placeholder="What shipped, improved or got delivered?"
+                  className="textarea"
+                />
+              </div>
+            </div>
+          </details>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="proofLink" className="label">
+                Link
+              </label>
+              <input
+                id="proofLink"
+                value={proofLink}
+                onChange={(e) => setProofLink(e.target.value)}
+                placeholder="GitHub, Behance, YouTube, live site…"
+                className="input"
+              />
+            </div>
+            <div>
+              <label htmlFor="toolsUsed" className="label">
+                Tools used
+              </label>
+              <input
+                id="toolsUsed"
+                value={toolsUsed}
+                onChange={(e) => setToolsUsed(e.target.value)}
+                placeholder="Figma, Next.js, Premiere Pro"
+                className="input"
+              />
+              <p className="hint">Separate with commas.</p>
+            </div>
+          </div>
+
+          {proofMessage && (
+            <p className="rounded-md border border-danger/20 bg-danger-soft px-3 py-2 text-sm text-danger">
+              {proofMessage}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
+            <button
+              type="button"
+              onClick={() => setShowProofForm(false)}
+              className="btn btn-ghost"
+            >
+              Cancel
+            </button>
+            <button disabled={savingProof} className="btn btn-primary">
+              {savingProof ? "Submitting…" : "Submit proof"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit profile */}
+      <Modal
+        open={editingProfile}
+        onClose={() => setEditingProfile(false)}
+        title={profileSaved ? "Edit profile" : "Set up your profile"}
+        description="This is what people see first. Keep it human and specific."
+      >
+        <form onSubmit={handleSaveProfile} className="space-y-4">
+          <div>
+            <label htmlFor="headline" className="label">
+              Headline
+            </label>
+            <input
+              id="headline"
+              value={headline}
+              onChange={(e) => setHeadline(e.target.value)}
+              placeholder="Product designer focused on fintech"
+              className="input"
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="location" className="label">
+                Location
+              </label>
+              <input
+                id="location"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Kigali, Rwanda"
+                className="input"
+              />
+            </div>
+            <div>
+              <label htmlFor="availability" className="label">
+                Availability
+              </label>
+              <input
+                id="availability"
+                value={availability}
+                onChange={(e) => setAvailability(e.target.value)}
+                placeholder="Open to collaborate"
+                className="input"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="buildingNow" className="label">
+              What are you building right now?
+            </label>
+            <textarea
+              id="buildingNow"
+              value={buildingNow}
+              onChange={(e) => setBuildingNow(e.target.value)}
+              rows={2}
+              placeholder="A booking app for local salons"
+              className="textarea"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="story" className="label">
+              Your story
+            </label>
+            <textarea
+              id="story"
+              value={story}
+              onChange={(e) => setStory(e.target.value)}
+              rows={4}
+              placeholder="Where you started, what you care about, where you're heading."
+              className="textarea"
+            />
+          </div>
+
+          {profileMessage && (
+            <p className="rounded-md border border-danger/20 bg-danger-soft px-3 py-2 text-sm text-danger">
+              {profileMessage}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
+            <button
+              type="button"
+              onClick={() => setEditingProfile(false)}
+              className="btn btn-ghost"
+            >
+              {profileSaved ? "Cancel" : "Later"}
+            </button>
+            <button disabled={savingProfile} className="btn btn-primary">
+              {savingProfile ? "Saving…" : "Save profile"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
   );
 }

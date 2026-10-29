@@ -21,8 +21,9 @@ public class User {
     @Column(nullable = false)
     private String passwordHash;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
-    private String role = "BUILDER";
+    private Role role = Role.MEMBER;
 
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
@@ -55,8 +56,12 @@ public class User {
         this.passwordHash = passwordHash;
     }
 
-    public String getRole() {
+    public Role getRole() {
         return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
     }
 
     public Instant getCreatedAt() {

@@ -1,5 +1,6 @@
 package com.gummi.gateway;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -30,7 +31,8 @@ public class TalentProxyController {
     }
 
     @PostMapping("/skills")
-    public Map addSkill(@RequestBody Map<String, Object> body) {
+    public Map addSkill(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        body.put("userId", AuthenticatedUser.from(request).userId());
         return restClient.post()
                 .uri(talentServiceUrl + "/api/talent/skills")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -43,6 +45,14 @@ public class TalentProxyController {
     public List getSkills(@PathVariable String userId) {
         return restClient.get()
                 .uri(talentServiceUrl + "/api/talent/skills/" + userId)
+                .retrieve()
+                .body(List.class);
+    }
+
+    @GetMapping("/skills")
+    public List getAllSkills() {
+        return restClient.get()
+                .uri(talentServiceUrl + "/api/talent/skills")
                 .retrieve()
                 .body(List.class);
     }

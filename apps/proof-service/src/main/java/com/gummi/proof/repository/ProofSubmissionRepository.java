@@ -1,11 +1,40 @@
 package com.gummi.proof.repository;
 
 import com.gummi.proof.model.ProofSubmission;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface ProofSubmissionRepository extends JpaRepository<ProofSubmission, UUID> {
     List<ProofSubmission> findByUserIdOrderByCreatedAtDesc(UUID userId);
+
+    /** Strongest work first; ties go to whoever submitted earlier. */
+    List<ProofSubmission> findByChallengeIdOrderByVerificationScoreDescCreatedAtAsc(UUID challengeId);
+
+    boolean existsByChallengeIdAndUserId(UUID challengeId, UUID userId);
+
+    /** userId, proofs, verified proofs: one row per person with any proof. */
+    @Query("""
+            select p.userId, count(p), sum(case when p.reviewStatus = 'VERIFIED' then 1 else 0 end)
+            from ProofSubmission p
+            group by p.userId
+            """)
+    List<Object[]> countByUser();
+
+    /** Other people's unverified proofs this user hasn't reviewed yet, least-reviewed first. */
+    @Query("""
+            select p from ProofSubmission p
+            where p.userId <> :userId
+              and p.reviewStatus <> 'VERIFIED'
+              and not exists (
+                  select r.id from ProofReview r
+                  where r.proofId = p.id and r.reviewerId = :userId
+              )
+            order by p.reviewCount asc, p.createdAt desc
+            """)
+    List<ProofSubmission> findReviewQueue(@Param("userId") UUID userId, Pageable pageable);
 }

@@ -33,6 +33,12 @@ public class CreateProofRequest {
     private String mediaUrl;
     private String toolsUsed;
 
+    /** Stamped by the gateway from the login token. */
+    private String userRole;
+    private String ownerName;
+
+    private UUID challengeId;
+
     public UUID getUserId() {
         return userId;
     }
@@ -74,5 +80,17 @@ public class CreateProofRequest {
 
     public String getToolsUsed() {
         return toolsUsed;
+    }
+
+    public String getUserRole() {
+        return userRole;
+    }
+
+    public String getOwnerName() {
+        return ownerName;
+    }
+
+    public UUID getChallengeId() {
+        return challengeId;
     }
 }

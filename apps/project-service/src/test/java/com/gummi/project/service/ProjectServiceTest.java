@@ -1,0 +1,150 @@
+package com.gummi.project.service;
+
+import com.gummi.project.dto.*;
+import com.gummi.project.model.*;
+import com.gummi.project.repository.ProjectMemberRepository;
+import com.gummi.project.repository.ProjectRepository;
+import com.gummi.project.repository.TeammateRatingRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class ProjectServiceTest {
+
+    private final UUID projectId = UUID.randomUUID();
+    private final UUID leadId = UUID.randomUUID();
+    private final UUID memberId = UUID.randomUUID();
+    private final UUID outsiderId = UUID.randomUUID();
+
+    private ProjectMemberRepository members;
+    private TeammateRatingRepository ratings;
+    private ProjectService service;
+    private Project project;
+
+    @BeforeEach
+    void setUp() {
+        ProjectRepository projects = mock(ProjectRepository.class);
+        members = mock(ProjectMemberRepository.class);
+        ratings = mock(TeammateRatingRepository.class);
+        service = new ProjectService(projects, members, ratings);
+
+        project = new Project();
+        project.setOwnerId(leadId);
+        project.setTeamSize(3);
+        when(projects.findById(projectId)).thenReturn(Optional.of(project));
+        when(projects.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(members.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(members.findByProjectIdAndUserId(any(), any())).thenReturn(Optional.empty());
+        teamOf(1);
+    }
+
+    private void teamOf(long size) {
+        when(members.countByProjectIdAndStatus(projectId, MemberStatus.ACCEPTED)).thenReturn(size);
+    }
+
+    private void onTeam(UUID userId) {
+        ProjectMember member = new ProjectMember();
+        member.setUserId(userId);
+        member.accept();
+        when(members.findByProjectIdAndUserId(projectId, userId)).thenReturn(Optional.of(member));
+    }
+
+    private JoinRequest join(UUID userId, String role) {
+        return new JoinRequest(userId, "Someone", role, "Designer", null);
+    }
+
+    private RatingRequest rating(UUID rater, UUID ratee) {
+        return new RatingRequest(rater, "Someone", "MEMBER", ratee, 5, 4, 4, 5);
+    }
+
+    @Test
+    void memberCanAskToJoinARecruitingTeam() {
+        ProjectMember request = service.requestToJoin(projectId, join(memberId, "MEMBER"));
+        assertEquals(MemberStatus.REQUESTED, request.getStatus());
+    }
+
+    @Test
+    void organizationsAndPartnersCannotJoinTeams() {
+        assertThrows(NotAllowedException.class, () -> service.requestToJoin(projectId, join(memberId, "ORGANIZATION")));
+        assertThrows(NotAllowedException.class, () -> service.requestToJoin(projectId, join(memberId, "PARTNER")));
+    }
+
+    @Test
+    void fullTeamTakesNoRequests() {
+        teamOf(3);
+        assertThrows(NotAllowedException.class, () -> service.requestToJoin(projectId, join(memberId, "MEMBER")));
+    }
+
+    @Test
+    void onlyTheLeadDecidesRequests() {
+        DecisionRequest decision = new DecisionRequest(outsiderId, "Someone", "MEMBER", true);
+        assertThrows(NotAllowedException.class, () -> service.decide(projectId, UUID.randomUUID(), decision));
+    }
+
+    @Test
+    void soloProjectCannotBeCompleted() {
+        StatusRequest complete = new StatusRequest(leadId, "Lead", "MEMBER", ProjectStatus.COMPLETED);
+        assertThrows(NotAllowedException.class, () -> service.setStatus(projectId, complete));
+    }
+
+    @Test
+    void completedProjectStaysCompleted() {
+        teamOf(2);
+        service.setStatus(projectId, new StatusRequest(leadId, "Lead", "MEMBER", ProjectStatus.COMPLETED));
+        assertThrows(NotAllowedException.class, () -> service.setStatus(projectId,
+                new StatusRequest(leadId, "Lead", "MEMBER", ProjectStatus.IN_PROGRESS)));
+    }
+
+    @Test
+    void ratingsWaitUntilTheProjectIsCompleted() {
+        onTeam(leadId);
+        onTeam(memberId);
+        assertThrows(NotAllowedException.class, () -> service.rate(projectId, rating(leadId, memberId)));
+    }
+
+    @Test
+    void teammatesRateEachOtherOnceAfterCompletion() {
+        project.setStatus(ProjectStatus.COMPLETED);
+        onTeam(leadId);
+        onTeam(memberId);
+
+        assertEquals(memberId, service.rate(projectId, rating(leadId, memberId)).rateeId());
+
+        when(ratings.existsByProjectIdAndRaterIdAndRateeId(projectId, leadId, memberId)).thenReturn(true);
+        assertThrows(NotAllowedException.class, () -> service.rate(projectId, rating(leadId, memberId)));
+    }
+
+    @Test
+    void outsidersAndSelfRatingsAreRefused() {
+        project.setStatus(ProjectStatus.COMPLETED);
+        onTeam(leadId);
+        onTeam(memberId);
+
+        assertThrows(NotAllowedException.class, () -> service.rate(projectId, rating(outsiderId, memberId)));
+        assertThrows(NotAllowedException.class, () -> service.rate(projectId, rating(leadId, outsiderId)));
+        assertThrows(NotAllowedException.class, () -> service.rate(projectId, rating(leadId, leadId)));
+    }
+
+    @Test
+    void reputationAveragesEveryRatingReceived() {
+        UUID other = UUID.randomUUID();
+        Reputation reputation = ProjectService.reputationOf(List.of(
+                new TeammateRating(projectId, leadId, memberId, 5, 4, 3, 5),
+                new TeammateRating(other, leadId, memberId, 4, 4, 4, 4)
+        ));
+
+        assertEquals(2, reputation.ratingCount());
+        assertEquals(2, reputation.projectCount());
+        assertEquals(4.5, reputation.reliability());
+        assertEquals(3.5, reputation.communication());
+        assertEquals(4.1, reputation.overall());
+        assertNull(ProjectService.reputationOf(List.of()).overall());
+    }
+}

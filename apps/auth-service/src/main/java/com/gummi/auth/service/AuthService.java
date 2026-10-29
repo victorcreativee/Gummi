@@ -2,11 +2,19 @@ package com.gummi.auth.service;
 
 import com.gummi.auth.dto.AuthResponse;
 import com.gummi.auth.dto.LoginRequest;
+import com.gummi.auth.dto.PersonCard;
 import com.gummi.auth.dto.RegisterRequest;
+import com.gummi.auth.model.Role;
 import com.gummi.auth.model.User;
 import com.gummi.auth.repository.UserRepository;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.UUID;
 
 @Service
 public class AuthService {
@@ -25,6 +33,18 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
+    public List<PersonCard> getPeople() {
+        return userRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).stream()
+                .map(PersonCard::of)
+                .toList();
+    }
+
+    public PersonCard getPerson(UUID userId) {
+        return userRepository.findById(userId)
+                .map(PersonCard::of)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We couldn't find that person."));
+    }
+
     public AuthResponse register(RegisterRequest request) {
         String cleanEmail = request.getEmail().toLowerCase().trim();
 
@@ -36,6 +56,7 @@ public class AuthService {
         user.setFullName(request.getFullName().trim());
         user.setEmail(cleanEmail);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setRole(resolveSignupRole(request.getRole()));
 
         User savedUser = userRepository.save(user);
         String token = jwtService.generateToken(savedUser);
@@ -44,7 +65,7 @@ public class AuthService {
                 savedUser.getId(),
                 savedUser.getFullName(),
                 savedUser.getEmail(),
-                savedUser.getRole(),
+                savedUser.getRole().name(),
                 token
         );
     }
@@ -70,8 +91,27 @@ public class AuthService {
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
-                user.getRole(),
+                user.getRole().name(),
                 token
         );
+    }
+
+    private Role resolveSignupRole(String requested) {
+        if (requested == null || requested.isBlank()) {
+            return Role.MEMBER;
+        }
+
+        Role role;
+        try {
+            role = Role.valueOf(requested.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Choose Member, Organization or Partner");
+        }
+
+        if (!role.isSelfAssignable()) {
+            throw new IllegalArgumentException("Expert status is earned through verified work. Join as a Member first.");
+        }
+
+        return role;
     }
 }
