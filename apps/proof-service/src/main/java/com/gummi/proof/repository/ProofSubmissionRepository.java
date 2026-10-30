@@ -3,6 +3,7 @@ package com.gummi.proof.repository;
 import com.gummi.proof.model.ProofSubmission;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -29,7 +30,7 @@ public interface ProofSubmissionRepository extends JpaRepository<ProofSubmission
     @Query("""
             select p from ProofSubmission p
             where p.userId <> :userId
-              and p.reviewStatus <> 'VERIFIED'
+              and coalesce(p.reviewStatus, 'PENDING_REVIEW') <> 'VERIFIED'
               and not exists (
                   select r.id from ProofReview r
                   where r.proofId = p.id and r.reviewerId = :userId
@@ -37,4 +38,8 @@ public interface ProofSubmissionRepository extends JpaRepository<ProofSubmission
             order by p.reviewCount asc, p.createdAt desc
             """)
     List<ProofSubmission> findReviewQueue(@Param("userId") UUID userId, Pageable pageable);
+
+    @Modifying
+    @Query("update ProofSubmission p set p.ownerName = :name where p.userId = :userId")
+    void refreshOwnerName(@Param("userId") UUID userId, @Param("name") String name);
 }

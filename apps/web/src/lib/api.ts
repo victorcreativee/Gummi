@@ -348,17 +348,23 @@ async function getJson<T>(path: string, fallbackMessage: string): Promise<T> {
   return result;
 }
 
+/** Some actions answer 204 with no body, which `response.json()` can't parse. */
+async function readResult(response: Response, fallbackMessage: string) {
+  const text = await response.text();
+  const result = text ? JSON.parse(text) : null;
+  if (!response.ok) {
+    throw new Error(result?.message || fallbackMessage);
+  }
+  return result;
+}
+
 async function postJson<T>(path: string, body: unknown, fallbackMessage: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
     headers: authJsonHeaders(),
     body: JSON.stringify(body),
   });
-  const result = await response.json();
-  if (!response.ok) {
-    throw new Error(result.message || fallbackMessage);
-  }
-  return result;
+  return readResult(response, fallbackMessage);
 }
 
 export type ProjectStatus = "LOOKING_FOR_MEMBERS" | "IN_PROGRESS" | "COMPLETED";
@@ -452,6 +458,40 @@ export function decideJoinRequest(projectId: string, memberId: string, accept: b
 
 export function setProjectStatus(projectId: string, status: ProjectStatus) {
   return postJson<Project>(`/api/projects/${projectId}/status`, { status }, "Failed to update the project");
+}
+
+export type ProjectInput = {
+  title: string;
+  description: string;
+  neededRoles?: string;
+  teamSize: number;
+};
+
+/** Lead only, until the project is completed. */
+export function updateProject(projectId: string, data: ProjectInput) {
+  return sendJson<Project>("PUT", `/api/projects/${projectId}`, data, "Failed to save the project");
+}
+
+/** The signed-in person's own place on a project, or null. Includes a declined request. */
+export function getMyMembership(projectId: string) {
+  return postJson<ProjectMember | null>(
+    `/api/projects/${projectId}/membership`,
+    {},
+    "Failed to load your place on this team"
+  );
+}
+
+/** Withdraw a request or leave the team. */
+export function leaveProject(projectId: string) {
+  return postJson<null>(`/api/projects/${projectId}/leave`, {}, "Failed to leave the team");
+}
+
+export function removeTeammate(projectId: string, memberId: string) {
+  return postJson<null>(
+    `/api/projects/${projectId}/members/${memberId}/remove`,
+    {},
+    "Failed to remove this teammate"
+  );
 }
 
 export function rateTeammate(
@@ -745,4 +785,38 @@ export async function getFirstRead(proofId: string): Promise<FirstRead | null> {
     throw new Error(result.message || "Failed to load the first read");
   }
   return result;
+}
+
+async function sendJson<T>(method: "PUT" | "DELETE", path: string, body: unknown, fallbackMessage: string): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: authJsonHeaders(),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return readResult(response, fallbackMessage);
+}
+
+export type ProofInput = {
+  title: string;
+  careerCategory: string;
+  proofType: string;
+  description: string;
+  challenge?: string;
+  process?: string;
+  outcome?: string;
+  proofLink?: string;
+  toolsUsed?: string;
+};
+
+/** Owner only, until the proof's first review. */
+export function updateProof(proofId: string, data: ProofInput) {
+  return sendJson<{ id: string }>("PUT", `/api/proofs/${proofId}`, data, "Failed to save your changes");
+}
+
+export function deleteProof(proofId: string) {
+  return sendJson<{ success: boolean }>("DELETE", `/api/proofs/${proofId}`, undefined, "Failed to delete the proof");
+}
+
+export function removeSkill(skillId: string) {
+  return sendJson<{ success: boolean }>("DELETE", `/api/talent/skills/${skillId}`, undefined, "Failed to remove the skill");
 }

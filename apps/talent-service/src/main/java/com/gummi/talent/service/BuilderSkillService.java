@@ -18,9 +18,10 @@ public class BuilderSkillService {
     }
 
     public BuilderSkill addSkill(AddSkillRequest request) {
+        String skillName = request.getSkillName().trim();
         boolean exists = builderSkillRepository.existsByUserIdAndSkillNameIgnoreCase(
                 request.getUserId(),
-                request.getSkillName()
+                skillName
         );
 
         if (exists) {
@@ -29,9 +30,19 @@ public class BuilderSkillService {
 
         BuilderSkill skill = new BuilderSkill();
         skill.setUserId(request.getUserId());
-        skill.setSkillName(request.getSkillName());
+        skill.setSkillName(skillName);
 
         return builderSkillRepository.save(skill);
+    }
+
+    /** Only the person who added a skill can remove it. */
+    public void removeSkill(UUID skillId, UUID userId) {
+        BuilderSkill skill = builderSkillRepository.findById(skillId)
+                .orElseThrow(() -> new IllegalArgumentException("That skill isn't on your profile"));
+        if (!skill.getUserId().equals(userId)) {
+            throw new IllegalArgumentException("That skill isn't on your profile");
+        }
+        builderSkillRepository.delete(skill);
     }
 
     public List<BuilderSkill> getAllSkills() {

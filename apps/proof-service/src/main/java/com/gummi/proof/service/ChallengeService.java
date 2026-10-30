@@ -84,4 +84,12 @@ public class ChallengeService {
         challenge.recordSubmission();
         return challengeRepository.save(challenge);
     }
+
+    /** A submission was deleted; its seat in the count goes with it. */
+    public void releaseSubmission(UUID challengeId) {
+        challengeRepository.findById(challengeId).ifPresent(challenge -> {
+            challenge.releaseSubmission();
+            challengeRepository.save(challenge);
+        });
+    }
 }

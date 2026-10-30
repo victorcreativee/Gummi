@@ -147,4 +147,67 @@ class ProjectServiceTest {
         assertEquals(4.1, reputation.overall());
         assertNull(ProjectService.reputationOf(List.of()).overall());
     }
+
+    private UpdateProjectRequest edit(UUID actor, int teamSize) {
+        return new UpdateProjectRequest(actor, "Someone", "MEMBER", "New name",
+                "A longer description of what the team will build together.", null, teamSize);
+    }
+
+    @Test
+    void onlyTheLeadEditsAndNotBelowTheCurrentTeam() {
+        assertThrows(NotAllowedException.class, () -> service.updateProject(projectId, edit(outsiderId, 4)));
+
+        teamOf(3);
+        assertThrows(NotAllowedException.class, () -> service.updateProject(projectId, edit(leadId, 2)));
+
+        Project updated = service.updateProject(projectId, edit(leadId, 5));
+        assertEquals("New name", updated.getTitle());
+        assertEquals(5, updated.getTeamSize());
+    }
+
+    @Test
+    void completedProjectCannotBeEdited() {
+        project.setStatus(ProjectStatus.COMPLETED);
+        assertThrows(NotAllowedException.class, () -> service.updateProject(projectId, edit(leadId, 4)));
+    }
+
+    @Test
+    void membersCanLeaveUntilCompletionButTheLeadCannot() {
+        Actor lead = new Actor(leadId, "Lead", "MEMBER");
+        Actor member = new Actor(memberId, "Someone", "MEMBER");
+        assertThrows(NotAllowedException.class, () -> service.leave(projectId, lead));
+        assertThrows(NotFoundException.class, () -> service.leave(projectId, member));
+
+        onTeam(memberId);
+        service.leave(projectId, member);
+        verify(members).delete(any());
+
+        project.setStatus(ProjectStatus.COMPLETED);
+        assertThrows(NotAllowedException.class, () -> service.leave(projectId, member));
+    }
+
+    @Test
+    void leadRemovesTeammatesButNotThemselves() {
+        ProjectMember mate = new ProjectMember();
+        mate.setProjectId(projectId);
+        mate.setUserId(memberId);
+        mate.accept();
+        UUID mateRow = UUID.randomUUID();
+        when(members.findById(mateRow)).thenReturn(Optional.of(mate));
+
+        Actor outsider = new Actor(outsiderId, "Someone", "MEMBER");
+        assertThrows(NotAllowedException.class, () -> service.removeMember(projectId, mateRow, outsider));
+
+        service.removeMember(projectId, mateRow, new Actor(leadId, "Lead", "MEMBER"));
+        assertEquals(MemberStatus.DECLINED, mate.getStatus());
+
+        ProjectMember leadRow = new ProjectMember();
+        leadRow.setProjectId(projectId);
+        leadRow.setUserId(leadId);
+        leadRow.accept();
+        UUID leadRowId = UUID.randomUUID();
+        when(members.findById(leadRowId)).thenReturn(Optional.of(leadRow));
+        assertThrows(NotAllowedException.class,
+                () -> service.removeMember(projectId, leadRowId, new Actor(leadId, "Lead", "MEMBER")));
+    }
 }

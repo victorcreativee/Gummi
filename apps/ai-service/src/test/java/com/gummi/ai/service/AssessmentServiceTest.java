@@ -39,14 +39,14 @@ class AssessmentServiceTest {
     @Test
     void withoutAKeyNothingIsSentToTheModel() {
         when(reader.isConfigured()).thenReturn(false);
-        assertEquals(AssessmentStatus.UNAVAILABLE, service.request(proofId).getStatus());
+        assertEquals(AssessmentStatus.UNAVAILABLE, service.request(proofId, false).getStatus());
         verifyNoInteractions(runner);
     }
 
     @Test
     void withAKeyTheReadStartsInTheBackground() {
         when(reader.isConfigured()).thenReturn(true);
-        assertEquals(AssessmentStatus.PENDING, service.request(proofId).getStatus());
+        assertEquals(AssessmentStatus.PENDING, service.request(proofId, false).getStatus());
         verify(runner).run(proofId);
     }
 
@@ -55,11 +55,21 @@ class AssessmentServiceTest {
         when(reader.isConfigured()).thenReturn(true);
         ProofAssessment running = new ProofAssessment(proofId, AssessmentStatus.PENDING);
         when(assessments.findByProofId(proofId)).thenReturn(Optional.of(running));
-        service.request(proofId);
+        service.request(proofId, false);
 
         running.complete(new FirstRead(EvidenceStrength.ADEQUATE, "s", List.of(), List.of(), List.of()), "m");
-        service.request(proofId);
+        service.request(proofId, false);
         verifyNoInteractions(runner);
+    }
+
+    @Test
+    void editedProofGetsAFreshRead() {
+        when(reader.isConfigured()).thenReturn(true);
+        ProofAssessment ready = new ProofAssessment(proofId, AssessmentStatus.PENDING);
+        ready.complete(new FirstRead(EvidenceStrength.STRONG, "s", List.of(), List.of(), List.of()), "m");
+        when(assessments.findByProofId(proofId)).thenReturn(Optional.of(ready));
+        assertEquals(AssessmentStatus.PENDING, service.request(proofId, true).getStatus());
+        verify(runner).run(proofId);
     }
 
     @Test
@@ -68,7 +78,7 @@ class AssessmentServiceTest {
         ProofAssessment failed = new ProofAssessment(proofId, AssessmentStatus.PENDING);
         failed.fail("boom");
         when(assessments.findByProofId(proofId)).thenReturn(Optional.of(failed));
-        assertEquals(AssessmentStatus.PENDING, service.request(proofId).getStatus());
+        assertEquals(AssessmentStatus.PENDING, service.request(proofId, false).getStatus());
         verify(runner).run(proofId);
     }
 

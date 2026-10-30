@@ -17,10 +17,10 @@ public class AssessmentController {
         this.assessmentService = assessmentService;
     }
 
-    /** Called by the proof service when a proof is created. */
+    /** Called by the proof service when a proof is created, and with refresh=true when it's edited. */
     @PostMapping("/{proofId}")
-    public ProofAssessment request(@PathVariable UUID proofId) {
-        return assessmentService.request(proofId);
+    public ProofAssessment request(@PathVariable UUID proofId, @RequestParam(defaultValue = "false") boolean refresh) {
+        return assessmentService.request(proofId, refresh);
     }
 
     @GetMapping("/{proofId}")

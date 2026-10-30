@@ -1,6 +1,6 @@
 import Badge from "../ui/Badge";
 import { ExternalIcon } from "../ui/Icons";
-import { formatDate, humanize, statusTone } from "../../lib/format";
+import { categoryLabel, formatDate, humanize, proofStatus, safeLink } from "../../lib/format";
 
 export type Proof = {
   id: string;
@@ -24,7 +24,8 @@ type ProofCardProps = {
 
 /** One row in a proof list — modelled on GitHub's repository list. */
 export default function ProofCard({ proof }: ProofCardProps) {
-  const review = proof.reviewStatus || "PENDING_REVIEW";
+  const status = proofStatus(proof);
+  const link = safeLink(proof.proofLink);
   const tools = (proof.toolsUsed || "")
     .split(",")
     .map((t) => t.trim())
@@ -41,26 +42,22 @@ export default function ProofCard({ proof }: ProofCardProps) {
             {proof.title}
           </a>
           <p className="mt-0.5 text-xs text-ink-3">
-            {humanize(proof.careerCategory)} · {humanize(proof.proofType)}
+            {categoryLabel(proof.careerCategory)} · {humanize(proof.proofType)}
             {proof.createdAt && <> · {formatDate(proof.createdAt)}</>}
             {proof.reviewCount ? (
               <>
                 {" "}·{" "}
                 <a href={`/proofs/${proof.id}#feedback`} className="hover:text-ink-2">
-                  {proof.reviewCount} {proof.reviewCount === 1 ? "review" : "reviews"} · score{" "}
-                  {proof.verificationScore}
+                  score {proof.verificationScore} / 100
                 </a>
               </>
             ) : null}
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap gap-1.5">
-          {proof.status && (
-            <Badge tone={statusTone(proof.status)}>{humanize(proof.status)}</Badge>
-          )}
-          <Badge tone={statusTone(review)} dot>
-            {humanize(review)}
+        <div className="shrink-0">
+          <Badge tone={status.tone} dot>
+            {status.label}
           </Badge>
         </div>
       </div>
@@ -76,7 +73,7 @@ export default function ProofCard({ proof }: ProofCardProps) {
         </p>
       )}
 
-      {(tools.length > 0 || proof.proofLink) && (
+      {(tools.length > 0 || link) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           {tools.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -90,9 +87,9 @@ export default function ProofCard({ proof }: ProofCardProps) {
               ))}
             </div>
           )}
-          {proof.proofLink && (
+          {link && (
             <a
-              href={proof.proofLink}
+              href={link}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-xs font-medium text-brand-ink hover:underline"

@@ -25,10 +25,13 @@ public class AssessmentService {
         this.runner = runner;
     }
 
-    /** Starts a first read, or retries one that failed, was skipped, or was abandoned. */
-    public ProofAssessment request(UUID proofId) {
+    /**
+     * Starts a first read, or retries one that failed, was skipped, or was abandoned.
+     * {@code refresh} replaces a ready read, after the proof was edited.
+     */
+    public ProofAssessment request(UUID proofId, boolean refresh) {
         Optional<ProofAssessment> existing = assessments.findByProofId(proofId);
-        if (existing.isPresent() && existing.get().isSettledOrRunning(PATIENCE)) {
+        if (existing.isPresent() && !refresh && existing.get().isSettledOrRunning(PATIENCE)) {
             return existing.get();
         }
 

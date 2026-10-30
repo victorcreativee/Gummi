@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, ReactNode, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Avatar from "../ui/Avatar";
 import ScoreInput from "../ui/ScoreInput";
 import { CheckIcon } from "../ui/Icons";
+import EditProjectButton from "./EditProjectButton";
 import {
   decideJoinRequest,
+  getMyMembership,
+  leaveProject,
   rateTeammate,
+  removeTeammate,
   requestToJoinProject,
   setProjectStatus,
   type Project,
@@ -55,6 +59,16 @@ function ErrorText({ message }: { message: string }) {
 /** What the viewer can do on a project depends on who they are to it. */
 export default function ProjectPanel({ project, members, ratings }: ProjectPanelProps) {
   const user = useStoredUser();
+  const userId = user?.id;
+  // The public team list hides declined requests, so the viewer's own answer is fetched privately.
+  const [declined, setDeclined] = useState<ProjectMember | null>(null);
+
+  useEffect(() => {
+    if (!userId || userId === project.ownerId) return;
+    getMyMembership(project.id)
+      .then((member) => setDeclined(member?.status === "DECLINED" ? member : null))
+      .catch(() => setDeclined(null));
+  }, [userId, project.id, project.ownerId]);
 
   if (!user) {
     return (
@@ -68,13 +82,27 @@ export default function ProjectPanel({ project, members, ratings }: ProjectPanel
   }
 
   const team = members.filter((m) => m.status === "ACCEPTED");
-  const mine = members.find((m) => m.userId === user.id);
+  const mine = members.find((m) => m.userId === user.id) ?? (declined?.userId === user.id ? declined : undefined);
   const onTeam = mine?.status === "ACCEPTED";
   const isLead = user.id === project.ownerId;
 
   return (
     <div className="space-y-6">
       {isLead && <LeadTools project={project} members={members} />}
+
+      {onTeam && !isLead && project.status !== "COMPLETED" && mine && (
+        <section className="flex flex-col gap-3 rounded-lg border border-line p-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-ink-2">
+            You&apos;re on this team as <span className="font-medium text-ink">{mine.teamRole}</span>.
+          </p>
+          <LeaveButton
+            projectId={project.id}
+            label="Leave team"
+            busyLabel="Leaving…"
+            confirmText="Leave this team? You'd need to ask the lead again to rejoin."
+          />
+        </section>
+      )}
 
       {project.status === "COMPLETED" && onTeam && (
         <RateTeammates
@@ -102,9 +130,26 @@ function JoinSection({
 }) {
   if (request?.status === "REQUESTED") {
     return (
+      <section className="flex flex-col gap-3 rounded-lg border border-line bg-paper px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-ink-2">
+          You&apos;ve asked to join as <span className="font-medium text-ink">{request.teamRole}</span>.
+          The lead will reply.
+        </p>
+        <LeaveButton
+          projectId={project.id}
+          label="Withdraw request"
+          busyLabel="Withdrawing…"
+          confirmText="Withdraw your request to join?"
+        />
+      </section>
+    );
+  }
+  if (request?.status === "DECLINED") {
+    return (
       <Note>
-        You&apos;ve asked to join as <span className="font-medium text-ink">{request.teamRole}</span>.
-        The lead will reply.
+        {request.joinedAt
+          ? "The lead took you off this team."
+          : "The lead didn't take your request this time. Other teams are recruiting."}
       </Note>
     );
   }
@@ -203,6 +248,7 @@ function JoinForm({ project }: { project: Project }) {
 function LeadTools({ project, members }: { project: Project; members: ProjectMember[] }) {
   const router = useRouter();
   const requests = members.filter((m) => m.status === "REQUESTED");
+  const teammates = members.filter((m) => m.status === "ACCEPTED" && m.userId !== project.ownerId);
   const full = project.memberCount >= project.teamSize;
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
@@ -234,7 +280,10 @@ function LeadTools({ project, members }: { project: Project; members: ProjectMem
 
   return (
     <section className="rounded-lg border border-line p-5">
-      <h3 className="text-sm font-semibold">You lead this project</h3>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold">You lead this project</h3>
+        <EditProjectButton project={project} />
+      </div>
 
       {project.status === "LOOKING_FOR_MEMBERS" && (
         <div className="mt-4">
@@ -273,7 +322,7 @@ function LeadTools({ project, members }: { project: Project; members: ProjectMem
                     <button
                       type="button"
                       disabled={Boolean(busy) || full}
-                      title={full ? "The team is full" : undefined}
+                      title={full ? "The team is full. Raise the team size with Edit project." : undefined}
                       onClick={() => run(`yes-${request.id}`, () => decideJoinRequest(project.id, request.id, true))}
                       className="btn btn-secondary btn-sm"
                     >
@@ -284,6 +333,36 @@ function LeadTools({ project, members }: { project: Project; members: ProjectMem
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      {teammates.length > 0 && (
+        <div className="mt-5">
+          <p className="text-xs font-medium text-ink-3">Teammates · {teammates.length}</p>
+          <ul className="mt-2 divide-y divide-line rounded-md border border-line">
+            {teammates.map((mate) => (
+              <li key={mate.id} className="flex items-center gap-3 px-3 py-2.5">
+                <Avatar name={mate.name || undefined} size={24} />
+                <p className="min-w-0 flex-1 truncate text-sm">
+                  {mate.name || "GUMMI member"}
+                  <span className="text-ink-3"> · {mate.teamRole}</span>
+                </p>
+                <button
+                  type="button"
+                  disabled={Boolean(busy)}
+                  onClick={() => {
+                    const name = mate.name || "this teammate";
+                    if (window.confirm(`Remove ${name} from the team? They won't be able to ask to join again.`)) {
+                      run(`remove-${mate.id}`, () => removeTeammate(project.id, mate.id));
+                    }
+                  }}
+                  className="btn btn-ghost btn-sm text-danger"
+                >
+                  {busy === `remove-${mate.id}` ? "Removing…" : "Remove"}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -419,5 +498,47 @@ function RateCard({ projectId, mate }: { projectId: string; mate: ProjectMember 
         </div>
       </form>
     </li>
+  );
+}
+
+function LeaveButton({
+  projectId,
+  label,
+  busyLabel,
+  confirmText,
+}: {
+  projectId: string;
+  label: string;
+  busyLabel: string;
+  confirmText: string;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function handleClick() {
+    if (!window.confirm(confirmText)) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await leaveProject(projectId);
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Something went wrong");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="shrink-0 text-right">
+      <button type="button" onClick={handleClick} disabled={busy} className="btn btn-ghost btn-sm text-danger">
+        {busy ? busyLabel : label}
+      </button>
+      {message && (
+        <p role="alert" className="mt-1 text-xs text-danger">
+          {message}
+        </p>
+      )}
+    </div>
   );
 }

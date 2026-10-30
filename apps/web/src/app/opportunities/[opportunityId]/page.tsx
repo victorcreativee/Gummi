@@ -20,7 +20,7 @@ type OpportunityPageProps = {
 
 function Property({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[120px_1fr] items-start gap-3 py-1.5 text-sm sm:grid-cols-[160px_1fr]">
+    <div className="grid grid-cols-[120px_1fr] items-start gap-3 py-1.5 text-sm sm:grid-cols-[160px_1fr] lg:grid-cols-[96px_1fr]">
       <dt className="pt-0.5 text-ink-3">{label}</dt>
       <dd className="min-w-0 text-ink">{children}</dd>
     </div>
@@ -62,44 +62,54 @@ export default async function OpportunityPage({ params }: OpportunityPageProps) 
 
   return (
     <WorkspaceShell active="opportunities" title={crumb}>
-      <article className="mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-12">
+      <article className="page-detail">
         <Link href="/opportunities" className="btn btn-ghost btn-sm -ml-2.5">
           <ArrowLeftIcon size={14} /> All opportunities
         </Link>
 
-        <p className="eyebrow mt-10">
-          {opportunityTypeLabel(opportunity.type)} / {categoryLabel(opportunity.careerCategory)}
-        </p>
-        <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
-          {opportunity.title}
-        </h1>
+        <div className="detail-grid mt-10">
+          <header className="min-w-0">
+            <p className="eyebrow">
+              {opportunityTypeLabel(opportunity.type)} / {categoryLabel(opportunity.careerCategory)}
+            </p>
+            <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
+              {opportunity.title}
+            </h1>
+          </header>
 
-        <dl className="mt-8 border-y border-line py-3">
-          <Property label="Offered by">
-            {opportunity.posterName}
-            <span className="text-ink-3"> · {ROLE_LABELS[normalizeRole(opportunity.posterRole)]}</span>
-          </Property>
-          <Property label="Status">
-            {opportunity.open ? (
-              <Badge tone="ok" dot>
-                Open
-              </Badge>
-            ) : (
-              <Badge>Closed</Badge>
-            )}
-          </Property>
-          {opportunity.location && <Property label="Location">{opportunity.location}</Property>}
-          {opportunity.compensation && <Property label="Pay or amount">{opportunity.compensation}</Property>}
-          <Property label="Unlocks with">{requirementsLabel(opportunity)}</Property>
-          {opportunity.closesOn && <Property label="Closes">{formatDay(opportunity.closesOn)}</Property>}
-          <Property label="Posted">{formatDate(opportunity.createdAt)}</Property>
-        </dl>
+          <aside className="detail-side">
+            <div className="lg:sticky lg:top-20">
+              <dl className="border-y border-line py-3">
+                <Property label="Offered by">
+                  {opportunity.posterName}
+                  <span className="text-ink-3"> · {ROLE_LABELS[normalizeRole(opportunity.posterRole)]}</span>
+                </Property>
+                <Property label="Status">
+                  {opportunity.open ? (
+                    <Badge tone="ok" dot>
+                      Open
+                    </Badge>
+                  ) : (
+                    <Badge>Closed</Badge>
+                  )}
+                </Property>
+                {opportunity.location && <Property label="Location">{opportunity.location}</Property>}
+                {opportunity.compensation && <Property label="Pay or amount">{opportunity.compensation}</Property>}
+                <Property label="Unlocks with">{requirementsLabel(opportunity)}</Property>
+                {opportunity.closesOn && <Property label="Closes">{formatDay(opportunity.closesOn)}</Property>}
+                <Property label="Posted">{formatDate(opportunity.createdAt)}</Property>
+              </dl>
+            </div>
+          </aside>
 
-        <p className="mt-10 text-[17px] leading-8 whitespace-pre-line text-ink">{opportunity.description}</p>
+          <div className="min-w-0">
+            <p className="mt-10 text-[17px] leading-8 whitespace-pre-line text-ink">{opportunity.description}</p>
 
-        <section className="mt-16 border-t border-line pt-10">
-          <OpportunityPanel opportunity={opportunity} />
-        </section>
+            <section className="mt-16 border-t border-line pt-10">
+              <OpportunityPanel opportunity={opportunity} />
+            </section>
+          </div>
+        </div>
       </article>
     </WorkspaceShell>
   );

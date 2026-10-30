@@ -112,7 +112,9 @@ public class ProjectService {
             throw new NotAllowedException(switch (existing.get().getStatus()) {
                 case ACCEPTED -> "You're already on this team.";
                 case REQUESTED -> "You've already asked to join. The lead will reply.";
-                case DECLINED -> "The lead has already answered your request.";
+                case DECLINED -> existing.get().getJoinedAt() != null
+                        ? "The lead took you off this team."
+                        : "The lead has already answered your request.";
             });
         }
         refreshIdentity(actor);
@@ -126,6 +128,66 @@ public class ProjectService {
         member.setNote(request.note());
         member.request();
         return members.save(member);
+    }
+
+    /** The lead can change the pitch and team size until the project is completed. */
+    @Transactional
+    public Project updateProject(UUID projectId, UpdateProjectRequest request) {
+        Project project = requireLead(projectId, request.actor());
+        if (project.getStatus() == ProjectStatus.COMPLETED) {
+            throw new NotAllowedException("A completed project can't be edited.");
+        }
+        if (request.teamSize() < project.getMemberCount()) {
+            throw new NotAllowedException("The team already has " + project.getMemberCount()
+                    + " people, so the size can't be smaller than that.");
+        }
+        project.setTitle(request.title());
+        project.setDescription(request.description());
+        project.setNeededRoles(request.neededRoles());
+        project.setTeamSize(request.teamSize());
+        return projects.save(project).withMemberCount(project.getMemberCount());
+    }
+
+    /** The viewer's own place on a project, including a declined request, which the public team list hides. */
+    public Optional<ProjectMember> getMembership(UUID projectId, UUID userId) {
+        getProject(projectId);
+        return members.findByProjectIdAndUserId(projectId, userId);
+    }
+
+    /**
+     * Withdraw a request, or leave the team. Leaving is closed once the project is completed,
+     * because teammate ratings depend on who was on it. The lead can't leave their own project.
+     */
+    @Transactional
+    public void leave(UUID projectId, Actor actor) {
+        Project project = getProject(projectId);
+        if (actor.id().equals(project.getOwnerId())) {
+            throw new NotAllowedException("The lead can't leave their own project.");
+        }
+        ProjectMember member = members.findByProjectIdAndUserId(projectId, actor.id())
+                .filter(m -> m.getStatus() != MemberStatus.DECLINED)
+                .orElseThrow(() -> new NotFoundException("You're not on this team."));
+        if (member.getStatus() == MemberStatus.ACCEPTED && project.getStatus() == ProjectStatus.COMPLETED) {
+            throw new NotAllowedException("This project is completed, so its team is final.");
+        }
+        members.delete(member);
+    }
+
+    /** The lead can take someone off the team before the project is completed. */
+    @Transactional
+    public void removeMember(UUID projectId, UUID memberId, Actor actor) {
+        Project project = requireLead(projectId, actor);
+        ProjectMember member = members.findById(memberId)
+                .filter(m -> m.getProjectId().equals(projectId) && m.getStatus() == MemberStatus.ACCEPTED)
+                .orElseThrow(() -> new NotFoundException("We couldn't find that teammate."));
+        if (member.getUserId().equals(project.getOwnerId())) {
+            throw new NotAllowedException("The lead can't be removed.");
+        }
+        if (project.getStatus() == ProjectStatus.COMPLETED) {
+            throw new NotAllowedException("This project is completed, so its team is final.");
+        }
+        member.remove();
+        members.save(member);
     }
 
     @Transactional
@@ -194,6 +256,7 @@ public class ProjectService {
     }
 
     public List<RatingPair> getRatingProgress(UUID projectId) {
+        getProject(projectId);
         return ratings.findByProjectId(projectId).stream()
                 .map(r -> new RatingPair(r.getRaterId(), r.getRateeId()))
                 .toList();

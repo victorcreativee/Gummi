@@ -23,9 +23,13 @@ public class AiClient {
         this.aiServiceUrl = aiServiceUrl;
     }
 
-    public void requestFirstRead(UUID proofId) {
+    /** {@code refresh} asks for a new read after an edit, replacing any earlier one. */
+    public void requestFirstRead(UUID proofId, boolean refresh) {
         try {
-            restClient.post().uri(aiServiceUrl + "/api/ai/assessments/{id}", proofId).retrieve().toBodilessEntity();
+            restClient.post()
+                    .uri(aiServiceUrl + "/api/ai/assessments/{id}?refresh={refresh}", proofId, refresh)
+                    .retrieve()
+                    .toBodilessEntity();
         } catch (RestClientException e) {
             log.warn("Could not request a first read for proof {}: {}", proofId, e.getMessage());
         }

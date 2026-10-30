@@ -41,6 +41,15 @@ public class TalentProxyController {
                 .body(Map.class);
     }
 
+    @DeleteMapping("/skills/{skillId}")
+    public Map removeSkill(@PathVariable String skillId, HttpServletRequest request) {
+        return restClient.delete()
+                .uri(talentServiceUrl + "/api/talent/skills/{id}?userId={userId}", skillId,
+                        AuthenticatedUser.from(request).userId())
+                .retrieve()
+                .body(Map.class);
+    }
+
     @GetMapping("/skills/{userId}")
     public List getSkills(@PathVariable String userId) {
         return restClient.get()

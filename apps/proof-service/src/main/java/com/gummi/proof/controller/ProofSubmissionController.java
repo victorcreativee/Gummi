@@ -48,11 +48,25 @@ public class ProofSubmissionController {
     public ProofSubmission createProof(@Valid @RequestBody CreateProofRequest request) {
         ProofSubmission proof = proofSubmissionService.createProof(request);
         // After the proof is committed, so the AI service can read it.
-        aiClient.requestFirstRead(proof.getId());
+        aiClient.requestFirstRead(proof.getId(), false);
         return proof;
     }
 
     /** Per-person proof counts, for Explore. */
+    /** Owner only, until the first review. The gateway sets userId from the login. */
+    @PutMapping("/{proofId}")
+    public ProofSubmission updateProof(@PathVariable UUID proofId, @Valid @RequestBody CreateProofRequest request) {
+        ProofSubmission proof = proofSubmissionService.updateProof(proofId, request);
+        aiClient.requestFirstRead(proof.getId(), true);
+        return proof;
+    }
+
+    @DeleteMapping("/{proofId}")
+    public Map<String, Object> deleteProof(@PathVariable UUID proofId, @RequestParam UUID userId) {
+        proofSubmissionService.deleteProof(proofId, userId);
+        return Map.of("success", true);
+    }
+
     @GetMapping("/stats")
     public List<ProofStats> getStats() {
         return proofSubmissionService.getStats();

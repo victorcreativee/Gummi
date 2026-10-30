@@ -19,7 +19,7 @@ export default async function OpportunitiesPage({ searchParams }: OpportunitiesP
 
   return (
     <WorkspaceShell active="opportunities" title="Opportunities">
-      <main className="mx-auto max-w-4xl px-4 pt-10 pb-24 md:px-8 md:pt-14">
+      <main className="page">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight">Opportunities</h1>
@@ -52,7 +52,7 @@ export default async function OpportunitiesPage({ searchParams }: OpportunitiesP
         </nav>
 
         {opportunities.length > 0 ? (
-          <ul className="mt-6 divide-y divide-line rounded-lg border border-line">
+          <ul className="card-list mt-6">
             {opportunities.map((opportunity) => (
               <OpportunityRow key={opportunity.id} opportunity={opportunity} />
             ))}

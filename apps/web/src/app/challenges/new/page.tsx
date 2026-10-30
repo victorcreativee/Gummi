@@ -80,7 +80,7 @@ export default function NewChallengePage() {
 
   return (
     <WorkspaceShell active="challenges" title={crumb}>
-      <main className="mx-auto max-w-2xl px-4 pt-8 pb-24 md:px-8 md:pt-12">
+      <main className="page-form">
         <Link href="/challenges" className="btn btn-ghost btn-sm -ml-2.5">
           <ArrowLeftIcon size={14} /> All challenges
         </Link>

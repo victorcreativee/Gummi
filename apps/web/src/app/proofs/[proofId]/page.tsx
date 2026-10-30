@@ -1,17 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import WorkspaceTopbar from "../../../components/workspace/WorkspaceTopbar";
+import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import Badge from "../../../components/ui/Badge";
 import Avatar from "../../../components/ui/Avatar";
 import ReviewPanel from "../../../components/proof/ReviewPanel";
 import FirstReadPanel from "../../../components/proof/FirstReadPanel";
+import OwnerActions from "../../../components/proof/OwnerActions";
 import {
   ArrowLeftIcon,
   ExternalIcon,
   SparkIcon,
 } from "../../../components/ui/Icons";
-import { getChallenge, getProofById, getProofReviews, type ProofReview } from "../../../lib/api";
-import { formatDate, humanize, statusTone } from "../../../lib/format";
+import { getChallenge, getPerson, getProofById, getProofReviews, type ProofReview } from "../../../lib/api";
+import { categoryLabel, formatDate, humanize, proofStatus, safeLink } from "../../../lib/format";
 
 type ProofDetailPageProps = {
   params: Promise<{
@@ -21,7 +22,7 @@ type ProofDetailPageProps = {
 
 function Property({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[120px_1fr] items-start gap-3 py-1.5 text-sm sm:grid-cols-[160px_1fr]">
+    <div className="grid grid-cols-[120px_1fr] items-start gap-3 py-1.5 text-sm sm:grid-cols-[160px_1fr] lg:grid-cols-[96px_1fr]">
       <dt className="pt-0.5 text-ink-3">{label}</dt>
       <dd className="min-w-0 text-ink">{children}</dd>
     </div>
@@ -83,8 +84,7 @@ export default async function ProofDetailPage({
 
   if (!proof) {
     return (
-      <main className="min-h-screen bg-canvas text-ink">
-        <WorkspaceTopbar />
+      <WorkspaceShell active="journey" title="Proof">
         <section className="mx-auto max-w-md px-4 py-24 text-center">
           <p className="font-serif text-4xl italic">Hmm.</p>
           <h1 className="mt-4 text-xl font-semibold">We couldn&apos;t find that proof</h1>
@@ -95,168 +95,201 @@ export default async function ProofDetailPage({
             Back to workspace
           </a>
         </section>
-      </main>
+      </WorkspaceShell>
     );
   }
 
-  const challenge = proof.challengeId
-    ? await getChallenge(proof.challengeId).catch(() => null)
-    : null;
-  const review = proof.reviewStatus || "PENDING_REVIEW";
+  const [challenge, owner] = await Promise.all([
+    proof.challengeId ? getChallenge(proof.challengeId).catch(() => null) : null,
+    // Older proofs didn't store a name; the directory has it.
+    proof.ownerName ? null : getPerson(proof.userId).catch(() => null),
+  ]);
+  const ownerName = proof.ownerName || owner?.fullName;
+  const status = proofStatus(proof);
+  const link = safeLink(proof.proofLink);
   const tools: string[] = (proof.toolsUsed || "")
     .split(",")
     .map((t: string) => t.trim())
     .filter(Boolean);
 
   return (
-    <main className="min-h-screen bg-canvas text-ink">
-      <WorkspaceTopbar />
-
-      <article className="mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-12">
+    <WorkspaceShell active="journey" title={proof.title}>
+      <article className="page-detail">
         <a href="/dashboard" className="btn btn-ghost btn-sm -ml-2.5">
           <ArrowLeftIcon size={14} /> Back to workspace
         </a>
 
-        <p className="eyebrow mt-10">
-          {humanize(proof.careerCategory)} / {humanize(proof.proofType)}
-        </p>
-        <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
-          {proof.title}
-        </h1>
-
-        {/* Notion-style properties */}
-        <dl className="mt-8 border-y border-line py-3">
-          {proof.ownerName && <Property label="By">{proof.ownerName}</Property>}
-          {challenge && (
-            <Property label="Challenge">
-              <Link href={`/challenges/${challenge.id}#submissions`} className="link">
-                {challenge.title}
-              </Link>
-            </Property>
-          )}
-          <Property label="Status">
-            <Badge tone={statusTone(proof.status)}>{humanize(proof.status) || "—"}</Badge>
-          </Property>
-          <Property label="Review">
-            <Badge tone={statusTone(review)} dot>
-              {humanize(review)}
-            </Badge>
-          </Property>
-          {reviews.length > 0 && (
-            <Property label="Verification">
-              <span className="tabular-nums">{proof.verificationScore} / 100</span>
-              <span className="text-ink-3">
-                {" "}· {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
-              </span>
-            </Property>
-          )}
-          {proof.createdAt && (
-            <Property label="Submitted">{formatDate(proof.createdAt)}</Property>
-          )}
-          {tools.length > 0 && (
-            <Property label="Tools">
-              <span className="flex flex-wrap gap-1.5">
-                {tools.map((tool) => (
-                  <span
-                    key={tool}
-                    className="rounded-md bg-paper-2 px-1.5 py-0.5 font-mono text-xs text-ink-2"
-                  >
-                    {tool}
-                  </span>
-                ))}
-              </span>
-            </Property>
-          )}
-          {proof.proofLink && (
-            <Property label="Link">
-              <a
-                href={proof.proofLink}
-                target="_blank"
-                rel="noreferrer"
-                className="link inline-flex max-w-full items-center gap-1 break-all"
-              >
-                {proof.proofLink.replace(/^https?:\/\//, "")}
-                <ExternalIcon size={13} className="shrink-0" />
-              </a>
-            </Property>
-          )}
-        </dl>
-
-        {proof.duplicateOfProofId && (
-          <aside className="mt-8 rounded-lg border border-warn/30 bg-warn-soft p-4">
-            <p className="text-sm font-medium text-warn">Looks like another member&apos;s proof</p>
-            <p className="mt-1 text-sm leading-6 text-ink-2">
-              {proof.duplicateReason === "SAME_LINK"
-                ? "It links to the same work as a proof someone else submitted."
-                : "Its write-up is very close to a proof someone else submitted."}{" "}
-              Reviewers, please compare before rating.{" "}
-              <Link href={`/proofs/${proof.duplicateOfProofId}`} className="link">
-                Open the other proof
-              </Link>
+        <div className="detail-grid mt-10">
+          <header className="min-w-0">
+            <p className="eyebrow">
+              {categoryLabel(proof.careerCategory)} / {humanize(proof.proofType)}
             </p>
-          </aside>
-        )}
+            <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
+              {proof.title}
+            </h1>
 
-        {proof.reviewNotes && (
-          <aside className="mt-8 flex gap-3 rounded-lg bg-paper p-4">
-            <SparkIcon size={18} className="mt-0.5 shrink-0 text-brand" />
-            <div>
-              <p className="text-sm font-medium">Reviewer note</p>
-              <p className="mt-1 text-sm leading-6 text-ink-2">{proof.reviewNotes}</p>
-            </div>
-          </aside>
-        )}
-
-        <p className="mt-10 text-[17px] leading-8 whitespace-pre-line text-ink">
-          {proof.description}
-        </p>
-
-        <Section title="The challenge" body={proof.challenge} />
-        <Section title="The process" body={proof.process} />
-        <Section title="The outcome" body={proof.outcome} />
-
-        {proof.proofLink && (
-          <div className="mt-12 border-t border-line pt-8">
-            <a
-              href={proof.proofLink}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-primary"
-            >
-              Open the original work <ExternalIcon size={14} />
-            </a>
-          </div>
-        )}
-
-        <section id="feedback" className="mt-16 scroll-mt-20 border-t border-line pt-10">
-          <h2 className="text-lg font-semibold tracking-tight">Feedback</h2>
-          <p className="mt-1 text-sm text-ink-2">
-            Verified after one Expert review, or three peer reviews, averaging 3.5 or more.
-          </p>
-
-          <div className="mt-6">
-            <FirstReadPanel proofId={proof.id} />
-          </div>
-
-          {reviews.length > 0 ? (
-            <ul className="mt-4 divide-y divide-line">
-              {reviews.map((review) => (
-                <ReviewItem key={review.id} review={review} />
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-6 text-sm text-ink-3">No feedback yet.</p>
-          )}
-
-          <div className="mt-6">
-            <ReviewPanel
+            {/* Notion-style properties */}
+            <OwnerActions
               proofId={proof.id}
               ownerId={proof.userId}
-              reviewerIds={reviews.map((r) => r.reviewerId)}
+              reviewCount={reviews.length}
+              isChallengeAnswer={Boolean(proof.challengeId)}
+              current={{
+                title: proof.title,
+                careerCategory: proof.careerCategory,
+                proofType: proof.proofType,
+                description: proof.description,
+                challenge: proof.challenge,
+                process: proof.process,
+                outcome: proof.outcome,
+                proofLink: proof.proofLink,
+                toolsUsed: proof.toolsUsed,
+              }}
             />
+          </header>
+
+          <aside className="detail-side">
+            <div className="lg:sticky lg:top-20">
+              <dl className="border-y border-line py-3">
+                {ownerName && (
+                  <Property label="By">
+                    <Link href={`/profile/${proof.userId}`} className="hover:underline">
+                      {ownerName}
+                    </Link>
+                  </Property>
+                )}
+                {challenge && (
+                  <Property label="Challenge">
+                    <Link href={`/challenges/${challenge.id}#submissions`} className="link">
+                      {challenge.title}
+                    </Link>
+                  </Property>
+                )}
+                <Property label="Status">
+                  <Badge tone={status.tone} dot>
+                    {status.label}
+                  </Badge>
+                </Property>
+                {reviews.length > 0 && (
+                  <Property label="Verification">
+                    <span className="tabular-nums">{proof.verificationScore} / 100</span>
+                    <span className="text-ink-3">
+                      {" "}· {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+                    </span>
+                  </Property>
+                )}
+                {proof.createdAt && (
+                  <Property label="Submitted">{formatDate(proof.createdAt)}</Property>
+                )}
+                {tools.length > 0 && (
+                  <Property label="Tools">
+                    <span className="flex flex-wrap gap-1.5">
+                      {tools.map((tool) => (
+                        <span
+                          key={tool}
+                          className="rounded-md bg-paper-2 px-1.5 py-0.5 font-mono text-xs text-ink-2"
+                        >
+                          {tool}
+                        </span>
+                      ))}
+                    </span>
+                  </Property>
+                )}
+                {link && (
+                  <Property label="Link">
+                    <a
+                      href={link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="link inline-flex max-w-full items-center gap-1 break-all"
+                    >
+                      {link.replace(/^https?:\/\//, "")}
+                      <ExternalIcon size={13} className="shrink-0" />
+                    </a>
+                  </Property>
+                )}
+              </dl>
+            </div>
+          </aside>
+
+          <div className="min-w-0">
+            {proof.duplicateOfProofId && (
+              <aside className="mt-8 rounded-lg border border-warn/30 bg-warn-soft p-4">
+                <p className="text-sm font-medium text-warn">Looks like another member&apos;s proof</p>
+                <p className="mt-1 text-sm leading-6 text-ink-2">
+                  {proof.duplicateReason === "SAME_LINK"
+                    ? "It links to the same work as a proof someone else submitted."
+                    : "Its write-up is very close to a proof someone else submitted."}{" "}
+                  Reviewers, please compare before rating.{" "}
+                  <Link href={`/proofs/${proof.duplicateOfProofId}`} className="link">
+                    Open the other proof
+                  </Link>
+                </p>
+              </aside>
+            )}
+
+            {proof.reviewNotes && (
+              <aside className="mt-8 flex gap-3 rounded-lg bg-paper p-4">
+                <SparkIcon size={18} className="mt-0.5 shrink-0 text-brand" />
+                <div>
+                  <p className="text-sm font-medium">Reviewer note</p>
+                  <p className="mt-1 text-sm leading-6 text-ink-2">{proof.reviewNotes}</p>
+                </div>
+              </aside>
+            )}
+
+            <p className="mt-10 text-[17px] leading-8 whitespace-pre-line text-ink">
+              {proof.description}
+            </p>
+
+            <Section title="The challenge" body={proof.challenge} />
+            <Section title="The process" body={proof.process} />
+            <Section title="The outcome" body={proof.outcome} />
+
+            {link && (
+              <div className="mt-12 border-t border-line pt-8">
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-primary"
+                >
+                  Open the original work <ExternalIcon size={14} />
+                </a>
+              </div>
+            )}
+
+            <section id="feedback" className="mt-16 scroll-mt-20 border-t border-line pt-10">
+              <h2 className="text-lg font-semibold tracking-tight">Feedback</h2>
+              <p className="mt-1 text-sm text-ink-2">
+                Verified after one Expert review, or three peer reviews, averaging 3.5 or more.
+              </p>
+
+              <div className="mt-6">
+                <FirstReadPanel proofId={proof.id} />
+              </div>
+
+              {reviews.length > 0 ? (
+                <ul className="mt-4 divide-y divide-line">
+                  {reviews.map((review) => (
+                    <ReviewItem key={review.id} review={review} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-6 text-sm text-ink-3">No feedback yet.</p>
+              )}
+
+              <div className="mt-6">
+                <ReviewPanel
+                  proofId={proof.id}
+                  ownerId={proof.userId}
+                  reviewerIds={reviews.map((r) => r.reviewerId)}
+                />
+              </div>
+            </section>
           </div>
-        </section>
+        </div>
       </article>
-    </main>
+    </WorkspaceShell>
   );
 }

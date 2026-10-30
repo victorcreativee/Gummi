@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface ProofReviewRepository extends JpaRepository<ProofReview, UUID> {
     List<ProofReview> findByProofIdOrderByCreatedAtDesc(UUID proofId);
     boolean existsByProofIdAndReviewerId(UUID proofId, UUID reviewerId);
+
+    void deleteByProofId(UUID proofId);
 }

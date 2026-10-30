@@ -408,7 +408,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <main className="mx-auto max-w-5xl px-4 pt-10 pb-24 md:px-8 md:pt-14">
+        <main className="page">
           <header>
             <p className="font-serif text-xl text-ink-2 italic">
               {greeting()}

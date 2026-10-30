@@ -19,7 +19,7 @@ export default async function ChallengesPage({ searchParams }: ChallengesPagePro
 
   return (
     <WorkspaceShell active="challenges" title="Challenges">
-      <main className="mx-auto max-w-4xl px-4 pt-10 pb-24 md:px-8 md:pt-14">
+      <main className="page">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight">Challenges</h1>
@@ -52,7 +52,7 @@ export default async function ChallengesPage({ searchParams }: ChallengesPagePro
         </nav>
 
         {open.length > 0 ? (
-          <ul className="mt-6 divide-y divide-line rounded-lg border border-line">
+          <ul className="card-list mt-6">
             {open.map((challenge) => (
               <ChallengeRow key={challenge.id} challenge={challenge} />
             ))}
@@ -71,7 +71,7 @@ export default async function ChallengesPage({ searchParams }: ChallengesPagePro
         {closed.length > 0 && (
           <section className="mt-12">
             <h2 className="text-sm font-semibold">Closed</h2>
-            <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
+            <ul className="card-list mt-3">
               {closed.map((challenge) => (
                 <ChallengeRow key={challenge.id} challenge={challenge} />
               ))}

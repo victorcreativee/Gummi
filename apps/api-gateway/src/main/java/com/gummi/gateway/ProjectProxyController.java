@@ -3,9 +3,11 @@ package com.gummi.gateway;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -100,6 +102,57 @@ public class ProjectProxyController {
         return post("/api/projects/" + projectId + "/ratings", body, request);
     }
 
+    @PutMapping("/{projectId}")
+    public Map updateProject(@PathVariable String projectId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        stampActor(body, request);
+        return restClient.put()
+                .uri(projectServiceUrl + "/api/projects/{id}", projectId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
+    }
+
+    /** The caller's own membership; 204 when they have none. */
+    @PostMapping("/{projectId}/membership")
+    public ResponseEntity<Map> getMembership(@PathVariable String projectId, HttpServletRequest request) {
+        return postForEntity("/api/projects/" + projectId + "/membership", request);
+    }
+
+    @PostMapping("/{projectId}/leave")
+    public ResponseEntity<Map> leave(@PathVariable String projectId, HttpServletRequest request) {
+        return postForEntity("/api/projects/" + projectId + "/leave", request);
+    }
+
+    @PostMapping("/{projectId}/members/{memberId}/remove")
+    public ResponseEntity<Map> removeMember(
+            @PathVariable String projectId,
+            @PathVariable String memberId,
+            HttpServletRequest request
+    ) {
+        return postForEntity("/api/projects/" + projectId + "/members/" + memberId + "/remove", request);
+    }
+
+    private ResponseEntity<Map> postForEntity(String path, HttpServletRequest request) {
+        Map<String, Object> body = new HashMap<>();
+        stampActor(body, request);
+        ResponseEntity<Map> response = restClient.post()
+                .uri(projectServiceUrl + path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toEntity(Map.class);
+        return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
+    }
+
+    /** The actor is whoever the token says, whatever the body claims. */
+    private static void stampActor(Map<String, Object> body, HttpServletRequest request) {
+        AuthenticatedUser actor = AuthenticatedUser.from(request);
+        body.put("actorId", actor.userId());
+        body.put("actorName", actor.name());
+        body.put("actorRole", actor.role());
+    }
+
     private List getList(String path, String id) {
         return restClient.get()
                 .uri(projectServiceUrl + path, id)
@@ -107,12 +160,8 @@ public class ProjectProxyController {
                 .body(List.class);
     }
 
-    /** The actor is whoever the token says, whatever the body claims. */
     private Map post(String path, Map<String, Object> body, HttpServletRequest request) {
-        AuthenticatedUser actor = AuthenticatedUser.from(request);
-        body.put("actorId", actor.userId());
-        body.put("actorName", actor.name());
-        body.put("actorRole", actor.role());
+        stampActor(body, request);
 
         return restClient.post()
                 .uri(projectServiceUrl + path)

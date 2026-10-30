@@ -19,7 +19,7 @@ type ChallengePageProps = {
 
 function Property({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[120px_1fr] items-start gap-3 py-1.5 text-sm sm:grid-cols-[160px_1fr]">
+    <div className="grid grid-cols-[120px_1fr] items-start gap-3 py-1.5 text-sm sm:grid-cols-[160px_1fr] lg:grid-cols-[96px_1fr]">
       <dt className="pt-0.5 text-ink-3">{label}</dt>
       <dd className="min-w-0 text-ink">{children}</dd>
     </div>
@@ -97,76 +97,86 @@ export default async function ChallengePage({ params }: ChallengePageProps) {
 
   return (
     <WorkspaceShell active="challenges" title={crumb}>
-      <article className="mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-12">
+      <article className="page-detail">
         <Link href="/challenges" className="btn btn-ghost btn-sm -ml-2.5">
           <ArrowLeftIcon size={14} /> All challenges
         </Link>
 
-        <p className="eyebrow mt-10">
-          {categoryLabel(challenge.careerCategory)} / {humanize(challenge.level)}
-        </p>
-        <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
-          {challenge.title}
-        </h1>
+        <div className="detail-grid mt-10">
+          <header className="min-w-0">
+            <p className="eyebrow">
+              {categoryLabel(challenge.careerCategory)} / {humanize(challenge.level)}
+            </p>
+            <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
+              {challenge.title}
+            </h1>
+          </header>
 
-        <dl className="mt-8 border-y border-line py-3">
-          <Property label="Status">
-            {challenge.open ? <Badge tone="ok" dot>Open</Badge> : <Badge>Closed</Badge>}
-          </Property>
-          <Property label="Deadline">
-            {challenge.deadline ? formatDay(challenge.deadline) : "None"}
-          </Property>
-          <Property label="Set by">
-            {challenge.creatorName}
-            <span className="text-ink-3">
-              {" "}· {ROLE_LABELS[normalizeRole(challenge.creatorRole)]}
-            </span>
-          </Property>
-          <Property label="Posted">{formatDate(challenge.createdAt)}</Property>
-        </dl>
+          <aside className="detail-side">
+            <div className="lg:sticky lg:top-20">
+              <dl className="border-y border-line py-3">
+                <Property label="Status">
+                  {challenge.open ? <Badge tone="ok" dot>Open</Badge> : <Badge>Closed</Badge>}
+                </Property>
+                <Property label="Deadline">
+                  {challenge.deadline ? formatDay(challenge.deadline) : "None"}
+                </Property>
+                <Property label="Set by">
+                  {challenge.creatorName}
+                  <span className="text-ink-3">
+                    {" "}· {ROLE_LABELS[normalizeRole(challenge.creatorRole)]}
+                  </span>
+                </Property>
+                <Property label="Posted">{formatDate(challenge.createdAt)}</Property>
+              </dl>
+            </div>
+          </aside>
 
-        <section className="mt-10">
-          <h2 className="text-lg font-semibold tracking-tight">The brief</h2>
-          <p className="mt-3 text-[15px] leading-7 whitespace-pre-line text-ink-2">
-            {challenge.brief}
-          </p>
-        </section>
+          <div className="min-w-0">
+            <section className="mt-10">
+              <h2 className="text-lg font-semibold tracking-tight">The brief</h2>
+              <p className="mt-3 text-[15px] leading-7 whitespace-pre-line text-ink-2">
+                {challenge.brief}
+              </p>
+            </section>
 
-        <section className="mt-10">
-          <h2 className="text-lg font-semibold tracking-tight">What to submit</h2>
-          <p className="mt-3 text-[15px] leading-7 whitespace-pre-line text-ink-2">
-            {challenge.deliverables}
-          </p>
-        </section>
+            <section className="mt-10">
+              <h2 className="text-lg font-semibold tracking-tight">What to submit</h2>
+              <p className="mt-3 text-[15px] leading-7 whitespace-pre-line text-ink-2">
+                {challenge.deliverables}
+              </p>
+            </section>
 
-        <section id="submissions" className="mt-16 scroll-mt-20 border-t border-line pt-10">
-          <h2 className="text-lg font-semibold tracking-tight">
-            Submissions <span className="font-normal text-ink-3">{submissions.length}</span>
-          </h2>
-          <p className="mt-1 text-sm text-ink-2">
-            Ranked by verification score from peer and Expert reviews. Open one to review it.
-          </p>
+            <section id="submissions" className="mt-16 scroll-mt-20 border-t border-line pt-10">
+              <h2 className="text-lg font-semibold tracking-tight">
+                Submissions <span className="font-normal text-ink-3">{submissions.length}</span>
+              </h2>
+              <p className="mt-1 text-sm text-ink-2">
+                Ranked by verification score from peer and Expert reviews. Open one to review it.
+              </p>
 
-          {submissions.length > 0 ? (
-            <ol className="mt-4 divide-y divide-line rounded-lg border border-line">
-              {submissions.map((submission, index) => (
-                <SubmissionRow key={submission.id} submission={submission} rank={index + 1} />
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-6 text-sm text-ink-3">No submissions yet. Be the first.</p>
-          )}
+              {submissions.length > 0 ? (
+                <ol className="mt-4 divide-y divide-line rounded-lg border border-line">
+                  {submissions.map((submission, index) => (
+                    <SubmissionRow key={submission.id} submission={submission} rank={index + 1} />
+                  ))}
+                </ol>
+              ) : (
+                <p className="mt-6 text-sm text-ink-3">No submissions yet. Be the first.</p>
+              )}
 
-          <div className="mt-6">
-            <SubmitWorkPanel
-              challengeId={challenge.id}
-              careerCategory={challenge.careerCategory}
-              creatorId={challenge.creatorId}
-              open={challenge.open}
-              submitterIds={submissions.map((s) => s.userId)}
-            />
+              <div className="mt-6">
+                <SubmitWorkPanel
+                  challengeId={challenge.id}
+                  careerCategory={challenge.careerCategory}
+                  creatorId={challenge.creatorId}
+                  open={challenge.open}
+                  submitterIds={submissions.map((s) => s.userId)}
+                />
+              </div>
+            </section>
           </div>
-        </section>
+        </div>
       </article>
     </WorkspaceShell>
   );

@@ -6,7 +6,15 @@ import ChallengeRow from "../../components/challenge/ChallengeRow";
 import Avatar from "../../components/ui/Avatar";
 import Badge from "../../components/ui/Badge";
 import { SearchIcon } from "../../components/ui/Icons";
-import { getChallenges, getProjects, type Challenge, type Project } from "../../lib/api";
+import {
+  getChallenges,
+  getPeople,
+  getProjects,
+  type Challenge,
+  type PersonCard,
+  type Project,
+} from "../../lib/api";
+import { namedProject } from "../../lib/names";
 import { byTrust, getExplorePeople, matches, type ExplorePerson } from "../../lib/explore";
 import { ROLE_LABELS, type Role } from "../../lib/roles";
 
@@ -125,9 +133,13 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
       .filter((p) => matches(q, p.name, p.headline, p.location, ...p.skills))
       .sort(byTrust);
   } else if (tab === "projects") {
-    projects = (await getProjects().catch((): Project[] => [])).filter((p) =>
-      matches(q, p.title, p.description, p.neededRoles, p.ownerName)
-    );
+    const [found, directory] = await Promise.all([
+      getProjects().catch((): Project[] => []),
+      getPeople().catch((): PersonCard[] => []),
+    ]);
+    projects = found
+      .map((project) => namedProject(project, directory))
+      .filter((p) => matches(q, p.title, p.description, p.neededRoles, p.ownerName));
   } else {
     challenges = (await getChallenges().catch((): Challenge[] => []))
       .filter((c) => c.open)
@@ -136,7 +148,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
 
   return (
     <WorkspaceShell active="explore" title="Explore">
-      <main className="mx-auto max-w-4xl px-4 pt-10 pb-24 md:px-8 md:pt-14">
+      <main className="page">
         <header>
           <h1 className="text-3xl font-semibold tracking-tight">Explore</h1>
           <p className="mt-2 max-w-xl text-sm text-ink-2">
@@ -204,7 +216,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
                 <p className="mt-6 text-xs text-ink-3">
                   {people.length} {people.length === 1 ? "person" : "people"} · Proven work first
                 </p>
-                <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
+                <ul className="card-list mt-2">
                   {people.map((person) => (
                     <PersonRow key={person.id} person={person} />
                   ))}
@@ -218,7 +230,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
 
         {tab === "projects" &&
           (projects.length > 0 ? (
-            <ul className="mt-6 divide-y divide-line rounded-lg border border-line">
+            <ul className="card-list mt-6">
               {projects.map((project) => (
                 <ProjectRow key={project.id} project={project} />
               ))}
@@ -229,7 +241,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
 
         {tab === "challenges" &&
           (challenges.length > 0 ? (
-            <ul className="mt-6 divide-y divide-line rounded-lg border border-line">
+            <ul className="card-list mt-6">
               {challenges.map((challenge) => (
                 <ChallengeRow key={challenge.id} challenge={challenge} />
               ))}

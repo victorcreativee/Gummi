@@ -2,6 +2,8 @@ package com.gummi.learning.controller;
 
 import com.gummi.learning.service.NotAllowedException;
 import com.gummi.learning.service.NotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -15,6 +17,8 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
@@ -41,14 +45,11 @@ public class GlobalExceptionHandler {
         return message(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
+    /** The details stay in the log; callers get a plain message, never SQL or stack traces. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneral(Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-                "success", false,
-                "message", "Learning service error",
-                "details", String.valueOf(ex.getMessage()),
-                "timestamp", Instant.now().toString()
-        ));
+        log.error("Unexpected error", ex);
+        return message(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Please try again.");
     }
 
     private ResponseEntity<Map<String, Object>> message(HttpStatus status, String message) {

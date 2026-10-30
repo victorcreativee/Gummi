@@ -44,6 +44,30 @@ public class ProofProxyController {
                 .body(Map.class);
     }
 
+    /** The owner is whoever the token says; the proof service checks it's theirs. */
+    @PutMapping("/{proofId}")
+    public Map updateProof(@PathVariable String proofId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        AuthenticatedUser owner = AuthenticatedUser.from(request);
+        body.put("userId", owner.userId());
+        body.put("userRole", owner.role());
+        body.put("ownerName", owner.name());
+        return restClient.put()
+                .uri(proofServiceUrl + "/api/proofs/{id}", proofId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
+    }
+
+    @DeleteMapping("/{proofId}")
+    public Map deleteProof(@PathVariable String proofId, HttpServletRequest request) {
+        return restClient.delete()
+                .uri(proofServiceUrl + "/api/proofs/{id}?userId={userId}", proofId,
+                        AuthenticatedUser.from(request).userId())
+                .retrieve()
+                .body(Map.class);
+    }
+
     @GetMapping("/stats")
     public List getStats() {
         return restClient.get()

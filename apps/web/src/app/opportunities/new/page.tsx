@@ -88,7 +88,7 @@ export default function NewOpportunityPage() {
 
   return (
     <WorkspaceShell active="opportunities" title={crumb}>
-      <main className="mx-auto max-w-2xl px-4 pt-8 pb-24 md:px-8 md:pt-12">
+      <main className="page-form">
         <Link href="/opportunities" className="btn btn-ghost btn-sm -ml-2.5">
           <ArrowLeftIcon size={14} /> All opportunities
         </Link>

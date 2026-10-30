@@ -1,4 +1,4 @@
-import WorkspaceTopbar from "../../../components/workspace/WorkspaceTopbar";
+import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import ActivityGraph from "../../../components/workspace/ActivityGraph";
 import ProofCard, { type Proof } from "../../../components/proof/ProofCard";
 import ProjectRow from "../../../components/project/ProjectRow";
@@ -55,10 +55,8 @@ export default async function PublicProfilePage({
   ];
 
   return (
-    <main className="min-h-screen bg-canvas text-ink">
-      <WorkspaceTopbar />
-
-      <div className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10">
+    <WorkspaceShell active="explore" title={name}>
+      <div className="page-detail">
         <a href="/dashboard" className="btn btn-ghost btn-sm -ml-2.5">
           <ArrowLeftIcon size={14} /> Back to workspace
         </a>
@@ -150,7 +148,7 @@ export default async function PublicProfilePage({
             <section>
               <h2 className="text-sm font-semibold">Activity</h2>
               <div className="card mt-3 p-5">
-                <ActivityGraph dates={activityDates} />
+                <ActivityGraph dates={activityDates} weeks={52} />
               </div>
             </section>
 
@@ -203,6 +201,6 @@ export default async function PublicProfilePage({
           </div>
         </div>
       </div>
-    </main>
+    </WorkspaceShell>
   );
 }

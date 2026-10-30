@@ -4,17 +4,23 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   addBuilderSkill,
-  getBuilderSkills,
-  getUserProfile,
-  saveUserProfile,
   createProof,
+  getBuilderSkills,
+  getReputation,
+  getUserProfile,
   getUserProofs,
+  removeSkill,
+  saveUserProfile,
+  type ProofInput,
+  type Reputation,
 } from "../../lib/api";
 import { firstName, greeting } from "../../lib/format";
 import WorkspaceSidebar from "../../components/workspace/WorkspaceSidebar";
 import AccountChip from "../../components/workspace/AccountChip";
 import ActivityGraph from "../../components/workspace/ActivityGraph";
 import ProofCard from "../../components/proof/ProofCard";
+import ProofForm from "../../components/proof/ProofForm";
+import ReputationCard from "../../components/project/ReputationCard";
 import Avatar from "../../components/ui/Avatar";
 import Logo from "../../components/ui/Logo";
 import Modal from "../../components/ui/Modal";
@@ -27,6 +33,7 @@ import {
   PencilIcon,
   PinIcon,
   PlusIcon,
+  XIcon,
 } from "../../components/ui/Icons";
 
 type GummiUser = {
@@ -89,18 +96,8 @@ export default function DashboardPage() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [proofs, setProofs] = useState<ProofSubmission[]>([]);
   const [showProofForm, setShowProofForm] = useState(false);
-  const [savingProof, setSavingProof] = useState(false);
   const [proofMessage, setProofMessage] = useState("");
-
-  const [proofTitle, setProofTitle] = useState("");
-  const [careerCategory, setCareerCategory] = useState("TECH_BUILDER");
-  const [proofType, setProofType] = useState("PROJECT");
-  const [proofDescription, setProofDescription] = useState("");
-  const [challenge, setChallenge] = useState("");
-  const [process, setProcess] = useState("");
-  const [outcome, setOutcome] = useState("");
-  const [proofLink, setProofLink] = useState("");
-  const [toolsUsed, setToolsUsed] = useState("");
+  const [reputation, setReputation] = useState<Reputation | null>(null);
 
   function getCurrentUserId() {
     return user?.id || user?.userId;
@@ -122,11 +119,13 @@ export default function DashboardPage() {
       getBuilderSkills(currentUserId).catch(() => []),
       getUserProfile(currentUserId).catch(() => null),
       getUserProofs(currentUserId).catch(() => []),
+      getReputation(currentUserId).catch(() => null),
     ])
-      .then(([loadedSkills, loadedProfile, loadedProofs]) => {
+      .then(([loadedSkills, loadedProfile, loadedProofs, loadedReputation]) => {
         setUser(parsedUser);
         setSkills(loadedSkills);
         setProofs(loadedProofs);
+        setReputation(loadedReputation);
 
         if (loadedProfile) {
           setHeadline(loadedProfile.headline || "");
@@ -135,9 +134,6 @@ export default function DashboardPage() {
           setBuildingNow(loadedProfile.buildingNow || "");
           setStory(loadedProfile.story || "");
           setProfileSaved(true);
-          setEditingProfile(false);
-        } else {
-          setEditingProfile(true);
         }
       })
       .finally(() => setCheckingAuth(false));
@@ -168,6 +164,16 @@ export default function DashboardPage() {
       );
     } finally {
       setSavingSkill(false);
+    }
+  }
+
+  async function handleRemoveSkill(skill: BuilderSkill) {
+    setSkillMessage("");
+    try {
+      await removeSkill(skill.id);
+      setSkills((current) => current.filter((s) => s.id !== skill.id));
+    } catch (error) {
+      setSkillMessage(error instanceof Error ? error.message : "Could not remove the skill");
     }
   }
 
@@ -219,54 +225,17 @@ export default function DashboardPage() {
       setSavingProfile(false);
     }
   }
-  async function handleCreateProof(event: FormEvent) {
-    event.preventDefault();
-
+  async function handleCreateProof(values: ProofInput) {
     const currentUserId = getCurrentUserId();
-
     if (!currentUserId) {
-      setProofMessage("Your session is missing. Please login again.");
-      return;
+      throw new Error("Your session is missing. Please log in again.");
     }
-
-    setSavingProof(true);
-    setProofMessage("");
-
-    try {
-      const savedProof = await createProof({
-        userId: currentUserId,
-        title: proofTitle,
-        careerCategory,
-        proofType,
-        description: proofDescription,
-        challenge,
-        process,
-        outcome,
-        proofLink,
-        toolsUsed,
-      });
-
-      setProofs((currentProofs) => [savedProof, ...currentProofs]);
-      setProofMessage("Proof added — your profile has one more real signal.");
-
-      setProofTitle("");
-      setCareerCategory("TECH_BUILDER");
-      setProofType("PROJECT");
-      setProofDescription("");
-      setChallenge("");
-      setProcess("");
-      setOutcome("");
-      setProofLink("");
-      setToolsUsed("");
-      setShowProofForm(false);
-    } catch (error) {
-      setProofMessage(
-        error instanceof Error ? error.message : "Could not submit proof"
-      );
-    } finally {
-      setSavingProof(false);
-    }
+    const savedProof = await createProof({ userId: currentUserId, ...values });
+    setProofs((currentProofs) => [savedProof, ...currentProofs]);
+    setProofMessage("Proof added. Your profile has one more real signal.");
+    setShowProofForm(false);
   }
+
   function handleLogout() {
     localStorage.removeItem("gummi_token");
     localStorage.removeItem("gummi_user");
@@ -314,6 +283,8 @@ export default function DashboardPage() {
     },
   ];
   const doneCount = checklist.filter((c) => c.done).length;
+  const verifiedCount = proofs.filter((p) => p.reviewStatus === "VERIFIED").length;
+  const reviewsReceived = proofs.reduce((sum, p) => sum + (p.reviewCount || 0), 0);
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
@@ -359,7 +330,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <main className="mx-auto max-w-5xl px-4 pt-10 pb-24 md:px-8 md:pt-14">
+        <main className="page">
           {/* Page header */}
           <header>
             <p className="font-serif text-xl text-ink-2 italic">
@@ -456,7 +427,7 @@ export default function DashboardPage() {
               <section>
                 <h2 className="text-sm font-semibold">Activity</h2>
                 <div className="card mt-3 p-5">
-                  <ActivityGraph dates={activityDates} />
+                  <ActivityGraph dates={activityDates} weeks={52} />
                 </div>
               </section>
 
@@ -509,6 +480,25 @@ export default function DashboardPage() {
             {/* Side column */}
             <aside className="space-y-8 text-sm">
               <section>
+                <h2 className="eyebrow">Trust</h2>
+                <dl className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="rounded-md border border-line px-3 py-2">
+                    <dt className="text-xs text-ink-3">Verified proofs</dt>
+                    <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+                      {verifiedCount}
+                      <span className="text-sm font-normal text-ink-3"> / {proofs.length}</span>
+                    </dd>
+                  </div>
+                  <div className="rounded-md border border-line px-3 py-2">
+                    <dt className="text-xs text-ink-3">Reviews received</dt>
+                    <dd className="mt-0.5 text-lg font-semibold tabular-nums">{reviewsReceived}</dd>
+                  </div>
+                </dl>
+                <p className="mt-4 text-xs font-medium text-ink-3">Collaboration</p>
+                <ReputationCard reputation={reputation} />
+              </section>
+
+              <section className="border-t border-line pt-6">
                 <h2 className="eyebrow">Building now</h2>
                 <p className="mt-2 leading-6 text-ink">
                   {buildingNow || (
@@ -543,9 +533,17 @@ export default function DashboardPage() {
                     skills.map((skill) => (
                       <span
                         key={skill.id}
-                        className="rounded-md bg-paper-2 px-2 py-1 text-[13px] text-ink"
+                        className="inline-flex items-center gap-1 rounded-md bg-paper-2 py-1 pr-1 pl-2 text-[13px] text-ink"
                       >
                         {skill.skillName}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSkill(skill)}
+                          aria-label={`Remove ${skill.skillName}`}
+                          className="rounded p-0.5 text-ink-3 hover:bg-line hover:text-ink"
+                        >
+                          <XIcon size={11} />
+                        </button>
                       </span>
                     ))
                   )}
@@ -557,6 +555,7 @@ export default function DashboardPage() {
                     value={customSkill}
                     onChange={(e) => setCustomSkill(e.target.value)}
                     placeholder="Add a skill…"
+                    maxLength={60}
                     className="input h-8 min-w-0 flex-1"
                   />
                   <button
@@ -585,171 +584,14 @@ export default function DashboardPage() {
         description="What did you build, design, shoot, edit or publish? Links beat claims."
         width="max-w-2xl"
       >
-        <form onSubmit={handleCreateProof} className="space-y-4">
-          <div>
-            <label htmlFor="proofTitle" className="label">
-              Title
-            </label>
-            <input
-              id="proofTitle"
-              value={proofTitle}
-              onChange={(e) => setProofTitle(e.target.value)}
-              required
-              placeholder="e.g. Portfolio website for a photographer"
-              className="input"
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="careerCategory" className="label">
-                Career family
-              </label>
-              <select
-                id="careerCategory"
-                value={careerCategory}
-                onChange={(e) => setCareerCategory(e.target.value)}
-                className="input"
-              >
-                <option value="TECH_BUILDER">Tech Builder</option>
-                <option value="CREATIVE_DESIGNER">Creative Designer</option>
-                <option value="VISUAL_MEDIA_CREATOR">Visual Media Creator</option>
-                <option value="CONTENT_DIGITAL_MARKETER">
-                  Content & Digital Marketer
-                </option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="proofType" className="label">
-                Type
-              </label>
-              <select
-                id="proofType"
-                value={proofType}
-                onChange={(e) => setProofType(e.target.value)}
-                className="input"
-              >
-                <option value="PROJECT">Project</option>
-                <option value="CASE_STUDY">Case Study</option>
-                <option value="PORTFOLIO_LINK">Portfolio Link</option>
-                <option value="CHALLENGE_SUBMISSION">Challenge Submission</option>
-                <option value="COLLABORATION_WORK">Collaboration Work</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="proofDescription" className="label">
-              Summary
-            </label>
-            <textarea
-              id="proofDescription"
-              value={proofDescription}
-              onChange={(e) => setProofDescription(e.target.value)}
-              required
-              rows={3}
-              placeholder="In a few sentences: the problem, what you did, and what changed."
-              className="textarea"
-            />
-          </div>
-
-          <details className="group rounded-md border border-line">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium">
-              Tell the full story
-              <span className="text-xs font-normal text-ink-3 group-open:hidden">
-                Challenge · Process · Outcome (optional)
-              </span>
-            </summary>
-            <div className="space-y-4 border-t border-line p-3">
-              <div>
-                <label htmlFor="challenge" className="label">
-                  Challenge
-                </label>
-                <textarea
-                  id="challenge"
-                  value={challenge}
-                  onChange={(e) => setChallenge(e.target.value)}
-                  rows={2}
-                  placeholder="What problem, need or creative goal were you solving?"
-                  className="textarea"
-                />
-              </div>
-              <div>
-                <label htmlFor="process" className="label">
-                  Process
-                </label>
-                <textarea
-                  id="process"
-                  value={process}
-                  onChange={(e) => setProcess(e.target.value)}
-                  rows={3}
-                  placeholder="How did you approach it? What decisions did you make?"
-                  className="textarea"
-                />
-              </div>
-              <div>
-                <label htmlFor="outcome" className="label">
-                  Outcome
-                </label>
-                <textarea
-                  id="outcome"
-                  value={outcome}
-                  onChange={(e) => setOutcome(e.target.value)}
-                  rows={2}
-                  placeholder="What shipped, improved or got delivered?"
-                  className="textarea"
-                />
-              </div>
-            </div>
-          </details>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="proofLink" className="label">
-                Link
-              </label>
-              <input
-                id="proofLink"
-                value={proofLink}
-                onChange={(e) => setProofLink(e.target.value)}
-                placeholder="GitHub, Behance, YouTube, live site…"
-                className="input"
-              />
-            </div>
-            <div>
-              <label htmlFor="toolsUsed" className="label">
-                Tools used
-              </label>
-              <input
-                id="toolsUsed"
-                value={toolsUsed}
-                onChange={(e) => setToolsUsed(e.target.value)}
-                placeholder="Figma, Next.js, Premiere Pro"
-                className="input"
-              />
-              <p className="hint">Separate with commas.</p>
-            </div>
-          </div>
-
-          {proofMessage && (
-            <p className="rounded-md border border-danger/20 bg-danger-soft px-3 py-2 text-sm text-danger">
-              {proofMessage}
-            </p>
-          )}
-
-          <div className="flex justify-end gap-2 border-t border-line pt-4">
-            <button
-              type="button"
-              onClick={() => setShowProofForm(false)}
-              className="btn btn-ghost"
-            >
-              Cancel
-            </button>
-            <button disabled={savingProof} className="btn btn-primary">
-              {savingProof ? "Submitting…" : "Submit proof"}
-            </button>
-          </div>
-        </form>
+        {showProofForm && (
+          <ProofForm
+            submitLabel="Submit proof"
+            submittingLabel="Submitting…"
+            onSubmit={handleCreateProof}
+            onCancel={() => setShowProofForm(false)}
+          />
+        )}
       </Modal>
 
       {/* Edit profile */}
@@ -767,6 +609,7 @@ export default function DashboardPage() {
             <input
               id="headline"
               value={headline}
+              maxLength={120}
               onChange={(e) => setHeadline(e.target.value)}
               placeholder="Product designer focused on fintech"
               className="input"
@@ -781,6 +624,7 @@ export default function DashboardPage() {
               <input
                 id="location"
                 value={location}
+                maxLength={120}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Kigali, Rwanda"
                 className="input"
@@ -793,6 +637,7 @@ export default function DashboardPage() {
               <input
                 id="availability"
                 value={availability}
+                maxLength={120}
                 onChange={(e) => setAvailability(e.target.value)}
                 placeholder="Open to collaborate"
                 className="input"
@@ -807,6 +652,7 @@ export default function DashboardPage() {
             <textarea
               id="buildingNow"
               value={buildingNow}
+              maxLength={500}
               onChange={(e) => setBuildingNow(e.target.value)}
               rows={2}
               placeholder="A booking app for local salons"
@@ -821,6 +667,7 @@ export default function DashboardPage() {
             <textarea
               id="story"
               value={story}
+              maxLength={1000}
               onChange={(e) => setStory(e.target.value)}
               rows={4}
               placeholder="Where you started, what you care about, where you're heading."

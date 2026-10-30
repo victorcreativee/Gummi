@@ -20,7 +20,7 @@ type SessionPageProps = {
 
 function Property({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[120px_1fr] items-start gap-3 py-1.5 text-sm sm:grid-cols-[160px_1fr]">
+    <div className="grid grid-cols-[120px_1fr] items-start gap-3 py-1.5 text-sm sm:grid-cols-[160px_1fr] lg:grid-cols-[96px_1fr]">
       <dt className="pt-0.5 text-ink-3">{label}</dt>
       <dd className="min-w-0 text-ink">{children}</dd>
     </div>
@@ -68,86 +68,96 @@ export default async function SessionPage({ params }: SessionPageProps) {
 
   return (
     <WorkspaceShell active="learn" title={crumb}>
-      <article className="mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-12">
+      <article className="page-detail">
         <Link href="/learn" className="btn btn-ghost btn-sm -ml-2.5">
           <ArrowLeftIcon size={14} /> All sessions
         </Link>
 
-        <p className="eyebrow mt-10">
-          {sessionFormatLabel(session.format)} / {categoryLabel(session.careerCategory)}
-        </p>
-        <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
-          {session.title}
-        </h1>
+        <div className="detail-grid mt-10">
+          <header className="min-w-0">
+            <p className="eyebrow">
+              {sessionFormatLabel(session.format)} / {categoryLabel(session.careerCategory)}
+            </p>
+            <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
+              {session.title}
+            </h1>
+          </header>
 
-        <dl className="mt-8 border-y border-line py-3">
-          <Property label="With">{session.hostName}</Property>
-          <Property label="When">
-            <LocalTime iso={session.startsAt} options={DAY_AND_TIME} />
-            <span className="text-ink-3"> · {formatDuration(session.durationMinutes)}</span>
-            {session.cancelled ? (
-              <span className="ml-2">
-                <Badge tone="danger">Cancelled</Badge>
-              </span>
-            ) : session.past ? (
-              <span className="ml-2">
-                <Badge>Ended</Badge>
-              </span>
-            ) : null}
-          </Property>
-          <Property label="Price">{formatPrice(session.priceUsd)}</Property>
-          <Property label="Seats">
-            <span className="tabular-nums">
-              {session.seatsTaken} of {session.capacity} taken
-            </span>
-          </Property>
-        </dl>
-
-        <p className="mt-10 text-[17px] leading-8 whitespace-pre-line text-ink">{session.summary}</p>
-
-        {challenge && (
-          <Link
-            href={`/challenges/${challenge.id}`}
-            className="mt-10 flex gap-3 rounded-lg border border-line p-4 hover:bg-paper"
-          >
-            <TargetIcon size={18} className="mt-0.5 shrink-0 text-brand" />
-            <div>
-              <p className="text-xs text-ink-3">Practice challenge</p>
-              <p className="mt-0.5 font-medium">{challenge.title}</p>
-              <p className="mt-0.5 text-sm text-ink-2">
-                Build it after the session. Your submission becomes proof, reviewed by peers and
-                Experts.
-              </p>
+          <aside className="detail-side">
+            <div className="lg:sticky lg:top-20">
+              <dl className="border-y border-line py-3">
+                <Property label="With">{session.hostName}</Property>
+                <Property label="When">
+                  <LocalTime iso={session.startsAt} options={DAY_AND_TIME} />
+                  <span className="text-ink-3"> · {formatDuration(session.durationMinutes)}</span>
+                  {session.cancelled ? (
+                    <span className="ml-2">
+                      <Badge tone="danger">Cancelled</Badge>
+                    </span>
+                  ) : session.past ? (
+                    <span className="ml-2">
+                      <Badge>Ended</Badge>
+                    </span>
+                  ) : null}
+                </Property>
+                <Property label="Price">{formatPrice(session.priceUsd)}</Property>
+                <Property label="Seats">
+                  <span className="tabular-nums">
+                    {session.seatsTaken} of {session.capacity} taken
+                  </span>
+                </Property>
+              </dl>
             </div>
-          </Link>
-        )}
+          </aside>
 
-        <section className="mt-16 border-t border-line pt-10">
-          <h2 className="text-lg font-semibold tracking-tight">
-            Who&apos;s coming <span className="font-normal text-ink-3">{seats.length}</span>
-          </h2>
-          {seats.length > 0 ? (
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {seats.map((seat) => (
-                <li key={seat.id}>
-                  <Link
-                    href={`/profile/${seat.userId}`}
-                    className="flex items-center gap-2 rounded-full border border-line py-1 pr-3 pl-1 text-sm hover:bg-paper"
-                  >
-                    <Avatar name={seat.name} size={22} />
-                    {seat.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 text-sm text-ink-3">No seats taken yet.</p>
-          )}
+          <div className="min-w-0">
+            <p className="mt-10 text-[17px] leading-8 whitespace-pre-line text-ink">{session.summary}</p>
 
-          <div className="mt-6">
-            <SessionPanel session={session} seats={seats} />
+            {challenge && (
+              <Link
+                href={`/challenges/${challenge.id}`}
+                className="mt-10 flex gap-3 rounded-lg border border-line p-4 hover:bg-paper"
+              >
+                <TargetIcon size={18} className="mt-0.5 shrink-0 text-brand" />
+                <div>
+                  <p className="text-xs text-ink-3">Practice challenge</p>
+                  <p className="mt-0.5 font-medium">{challenge.title}</p>
+                  <p className="mt-0.5 text-sm text-ink-2">
+                    Build it after the session. Your submission becomes proof, reviewed by peers and
+                    Experts.
+                  </p>
+                </div>
+              </Link>
+            )}
+
+            <section className="mt-16 border-t border-line pt-10">
+              <h2 className="text-lg font-semibold tracking-tight">
+                Who&apos;s coming <span className="font-normal text-ink-3">{seats.length}</span>
+              </h2>
+              {seats.length > 0 ? (
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {seats.map((seat) => (
+                    <li key={seat.id}>
+                      <Link
+                        href={`/profile/${seat.userId}`}
+                        className="flex items-center gap-2 rounded-full border border-line py-1 pr-3 pl-1 text-sm hover:bg-paper"
+                      >
+                        <Avatar name={seat.name} size={22} />
+                        {seat.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 text-sm text-ink-3">No seats taken yet.</p>
+              )}
+
+              <div className="mt-6">
+                <SessionPanel session={session} seats={seats} />
+              </div>
+            </section>
           </div>
-        </section>
+        </div>
       </article>
     </WorkspaceShell>
   );

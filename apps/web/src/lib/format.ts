@@ -133,3 +133,27 @@ export const APPLICATION_STATUS_LABELS: Record<string, string> = {
   DECLINED: "Not this time",
   WITHDRAWN: "Withdrawn",
 };
+
+/** The proof types someone can choose; challenge submissions come from a challenge's page. */
+export const PROOF_TYPES: { value: string; label: string }[] = [
+  { value: "PROJECT", label: "Project" },
+  { value: "CASE_STUDY", label: "Case study" },
+  { value: "PORTFOLIO_LINK", label: "Portfolio link" },
+  { value: "COLLABORATION_WORK", label: "Collaboration work" },
+];
+
+/** One plain status for a proof, instead of separate submission and review badges. */
+export function proofStatus(proof: { reviewStatus?: string | null; reviewCount?: number | null }): {
+  label: string;
+  tone: BadgeTone;
+} {
+  const reviews = proof.reviewCount || 0;
+  if (proof.reviewStatus === "VERIFIED") return { label: "Verified", tone: "ok" };
+  if (reviews > 0) return { label: `In review · ${reviews} ${reviews === 1 ? "review" : "reviews"}`, tone: "warn" };
+  return { label: "Waiting for review", tone: "neutral" };
+}
+
+/** Only web links are shown as links; anything else (older data) is left out. */
+export function safeLink(link?: string | null) {
+  return link && /^https?:\/\//i.test(link.trim()) ? link.trim() : undefined;
+}

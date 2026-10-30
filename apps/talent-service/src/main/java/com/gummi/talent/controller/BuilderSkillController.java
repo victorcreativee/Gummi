@@ -36,6 +36,13 @@ public class BuilderSkillController {
         return builderSkillService.addSkill(request);
     }
 
+    /** The gateway sets userId from the login, so only the owner gets here. */
+    @DeleteMapping("/{skillId}")
+    public Map<String, Object> removeSkill(@PathVariable UUID skillId, @RequestParam UUID userId) {
+        builderSkillService.removeSkill(skillId, userId);
+        return Map.of("success", true);
+    }
+
     /** Every declared skill, for Explore's search. */
     @GetMapping
     public List<BuilderSkill> getAllSkills() {

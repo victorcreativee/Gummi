@@ -134,6 +134,10 @@ public class Challenge {
         this.submissionCount = submissionCount + 1;
     }
 
+    public void releaseSubmission() {
+        this.submissionCount = Math.max(0, submissionCount - 1);
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }

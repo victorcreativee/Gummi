@@ -6,6 +6,7 @@ import com.gummi.project.model.ProjectMember;
 import com.gummi.project.model.ProjectStatus;
 import com.gummi.project.service.ProjectService;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -50,6 +51,35 @@ public class ProjectController {
     @GetMapping("/{projectId}")
     public Project getProject(@PathVariable UUID projectId) {
         return projectService.getProject(projectId);
+    }
+
+    @PutMapping("/{projectId}")
+    public Project updateProject(@PathVariable UUID projectId, @Valid @RequestBody UpdateProjectRequest request) {
+        return projectService.updateProject(projectId, request);
+    }
+
+    /** A private read: the caller's own membership, so it's a POST carrying who they are. */
+    @PostMapping("/{projectId}/membership")
+    public ResponseEntity<ProjectMember> getMembership(@PathVariable UUID projectId, @Valid @RequestBody ActorRequest request) {
+        return projectService.getMembership(projectId, request.actorId())
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.noContent().build());
+    }
+
+    @PostMapping("/{projectId}/leave")
+    public ResponseEntity<Void> leave(@PathVariable UUID projectId, @Valid @RequestBody ActorRequest request) {
+        projectService.leave(projectId, request.actor());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{projectId}/members/{memberId}/remove")
+    public ResponseEntity<Void> removeMember(
+            @PathVariable UUID projectId,
+            @PathVariable UUID memberId,
+            @Valid @RequestBody ActorRequest request
+    ) {
+        projectService.removeMember(projectId, memberId, request.actor());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{projectId}/members")

@@ -155,4 +155,29 @@ body {
   .kbd {
     @apply rounded border border-line bg-canvas px-1.5 font-mono text-[11px] text-ink-3;
   }
+
+  /* Page widths: workspace pages use the room next to the sidebar; forms stay readable. */
+  .page {
+    @apply mx-auto w-full max-w-7xl px-4 pt-10 pb-24 md:px-8 md:pt-14 xl:px-12;
+  }
+  .page-detail {
+    @apply mx-auto w-full max-w-7xl px-4 py-8 md:px-8 md:py-12 xl:px-12;
+  }
+  .page-form {
+    @apply mx-auto w-full max-w-3xl px-4 pt-8 pb-24 md:px-8 md:pt-12;
+  }
+  /* Main column plus a sticky side column for properties. */
+  .detail-grid {
+    @apply lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr] lg:gap-x-12 xl:gap-x-16;
+  }
+  .detail-side {
+    @apply mt-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0;
+  }
+  /* Browse lists: one column of rows, two columns of cards on wide screens. */
+  .card-list {
+    @apply grid gap-3 xl:grid-cols-2;
+  }
+  .card-list > li {
+    @apply overflow-hidden rounded-lg border border-line;
+  }
 }

@@ -116,4 +116,9 @@ public class ProjectMember {
     public void request() {
         this.status = MemberStatus.REQUESTED;
     }
+
+    /** Taken off the team by the lead; like a declined request, they can't ask again. */
+    public void remove() {
+        this.status = MemberStatus.DECLINED;
+    }
 }
