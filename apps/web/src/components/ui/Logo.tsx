@@ -3,27 +3,18 @@ type LogoProps = {
   className?: string;
 };
 
-/** Wordmark inspired by the official logo: ink letters, a blue check in the "M". */
+/** The official GUMMI mark and wordmark, with light-on-dark versions for dark mode. */
 export default function Logo({ href = "/", className = "" }: LogoProps) {
   return (
-    <a
-      href={href}
-      aria-label="GUMMI home"
-      className={`inline-flex items-center gap-2 text-ink ${className}`}
-    >
-      <span className="grid h-6 w-6 place-items-center rounded-md bg-ink">
-        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden>
-          <path
-            d="M3.5 8.5l3 3 6-7"
-            fill="none"
-            stroke="var(--brand)"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </span>
-      <span className="text-[15px] font-semibold tracking-[0.12em]">GUMMI</span>
+    <a href={href} aria-label="GUMMI home" className={`inline-flex items-center gap-2 ${className}`}>
+      <picture className="flex shrink-0">
+        <source srcSet="/brand/gummi-mark-dark.png" media="(prefers-color-scheme: dark)" />
+        <img src="/brand/gummi-mark.png" alt="" width={24} height={24} className="h-6 w-6" />
+      </picture>
+      <picture className="flex">
+        <source srcSet="/brand/gummi-wordmark-dark.png" media="(prefers-color-scheme: dark)" />
+        <img src="/brand/gummi-wordmark.png" alt="GUMMI" height={14} className="h-3.5 w-auto" />
+      </picture>
     </a>
   );
 }

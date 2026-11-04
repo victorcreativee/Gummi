@@ -49,6 +49,26 @@ public class AuthProxyController {
                 .body(Map.class);
     }
 
+    @PostMapping("/forgot-password")
+    public Map forgotPassword(@RequestBody Map<String, Object> body) {
+        return restClient.post()
+                .uri(authServiceUrl + "/api/auth/forgot-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
+    }
+
+    @PostMapping("/reset-password")
+    public Map resetPassword(@RequestBody Map<String, Object> body) {
+        return restClient.post()
+                .uri(authServiceUrl + "/api/auth/reset-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
+    }
+
     /** Public directory for Explore: names and roles only. */
     @GetMapping("/people")
     public List getPeople() {

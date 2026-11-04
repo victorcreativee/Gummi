@@ -21,11 +21,18 @@ public class ProjectService {
     private final ProjectRepository projects;
     private final ProjectMemberRepository members;
     private final TeammateRatingRepository ratings;
+    private final Notifier notifier;
 
-    public ProjectService(ProjectRepository projects, ProjectMemberRepository members, TeammateRatingRepository ratings) {
+    public ProjectService(
+            ProjectRepository projects,
+            ProjectMemberRepository members,
+            TeammateRatingRepository ratings,
+            Notifier notifier
+    ) {
         this.projects = projects;
         this.members = members;
         this.ratings = ratings;
+        this.notifier = notifier;
     }
 
     @Transactional
@@ -127,7 +134,11 @@ public class ProjectService {
         member.setTeamRole(request.teamRole());
         member.setNote(request.note());
         member.request();
-        return members.save(member);
+        ProjectMember saved = members.save(member);
+        notifier.send(project.getOwnerId(),
+                actor.displayName() + " asked to join “" + project.getTitle() + "” as " + request.teamRole().trim() + ".",
+                linkTo(project));
+        return saved;
     }
 
     /** The lead can change the pitch and team size until the project is completed. */
@@ -170,6 +181,9 @@ public class ProjectService {
         if (member.getStatus() == MemberStatus.ACCEPTED && project.getStatus() == ProjectStatus.COMPLETED) {
             throw new NotAllowedException("This project is completed, so its team is final.");
         }
+        if (member.getStatus() == MemberStatus.ACCEPTED) {
+            notifier.send(project.getOwnerId(), actor.displayName() + " left “" + project.getTitle() + "”.", linkTo(project));
+        }
         members.delete(member);
     }
 
@@ -188,6 +202,7 @@ public class ProjectService {
         }
         member.remove();
         members.save(member);
+        notifier.send(member.getUserId(), "You were taken off the team for “" + project.getTitle() + "”.", linkTo(project));
     }
 
     @Transactional
@@ -208,6 +223,10 @@ public class ProjectService {
         } else {
             member.decline();
         }
+        notifier.send(member.getUserId(), request.accept()
+                        ? "You're on the team for “" + project.getTitle() + "”."
+                        : "The lead didn't take your request for “" + project.getTitle() + "” this time.",
+                linkTo(project));
         return members.save(member);
     }
 
@@ -224,6 +243,11 @@ public class ProjectService {
             }
             // Nobody else can join now; close any open requests.
             members.findByProjectIdAndStatus(projectId, MemberStatus.REQUESTED).forEach(ProjectMember::decline);
+            members.findByProjectIdAndStatus(projectId, MemberStatus.ACCEPTED).stream()
+                    .filter(m -> !m.getUserId().equals(project.getOwnerId()))
+                    .forEach(m -> notifier.send(m.getUserId(),
+                            "“" + project.getTitle() + "” is complete. Rate your teammates.",
+                            linkTo(project) + "#team"));
         }
         project.setStatus(request.status());
         return projects.save(project).withMemberCount(project.getMemberCount());
@@ -312,6 +336,10 @@ public class ProjectService {
         // The bulk update above bypasses this already-loaded entity.
         project.setOwnerName(actor.displayName());
         return project;
+    }
+
+    private static String linkTo(Project project) {
+        return "/projects/" + project.getId();
     }
 
     private boolean isTeammate(UUID projectId, UUID userId) {

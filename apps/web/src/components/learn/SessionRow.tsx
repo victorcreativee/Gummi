@@ -27,6 +27,8 @@ export default function SessionRow({ session }: { session: LearningSession }) {
               <Badge tone="danger">Cancelled</Badge>
             ) : session.past ? (
               "Ended"
+            ) : !session.open ? (
+              "In progress"
             ) : seatsLeft === 0 ? (
               "Full"
             ) : (

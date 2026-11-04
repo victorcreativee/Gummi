@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// The landing page can only add itself to the waitlist. Nobody can read, change or delete
+// entries from the browser; you read them in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /waitlist/{email} {
+      allow create: if isValidEntry(request.resource.data, email);
+      allow read, update, delete: if false;
+    }
+  }
+
+  function isValidEntry(data, email) {
+    return data.keys().hasAll(['name', 'email', 'role', 'createdAt'])
+      && data.keys().hasOnly(['name', 'email', 'role', 'country', 'skill', 'createdAt'])
+      && data.name is string && data.name.size() > 0 && data.name.size() <= 80
+      && data.email == email
+      && email.size() <= 120
+      && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+      && data.role in ['MEMBER', 'EXPERT', 'ORGANIZATION', 'PARTNER', 'INVESTOR']
+      && (!('country' in data) || (data.country is string && data.country.size() <= 60))
+      && (!('skill' in data) || (data.skill is string && data.skill.size() <= 120))
+      && data.createdAt == request.time;
+  }
+}

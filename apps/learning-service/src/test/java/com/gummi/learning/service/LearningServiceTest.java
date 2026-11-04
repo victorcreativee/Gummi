@@ -1,10 +1,14 @@
 package com.gummi.learning.service;
 
 import com.gummi.learning.dto.Actor;
+import com.gummi.learning.dto.UpdateSessionRequest;
+import com.gummi.learning.model.CareerCategory;
+import com.gummi.learning.model.SessionFormat;
 import com.gummi.learning.model.LearningSession;
 import com.gummi.learning.model.Seat;
 import com.gummi.learning.repository.LearningSessionRepository;
 import com.gummi.learning.repository.SeatRepository;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -15,6 +19,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.contains;
 
 class LearningServiceTest {
 
@@ -26,11 +32,14 @@ class LearningServiceTest {
     private LearningService service;
     private LearningSession session;
 
+    private Notifier notifier;
+
     @BeforeEach
     void setUp() {
         LearningSessionRepository sessions = mock(LearningSessionRepository.class);
         seats = mock(SeatRepository.class);
-        service = new LearningService(sessions, seats, mock(ChallengeClient.class));
+        notifier = mock(Notifier.class);
+        service = new LearningService(sessions, seats, mock(ChallengeClient.class), notifier);
 
         session = new LearningSession();
         session.setHostId(hostId);
@@ -41,6 +50,14 @@ class LearningServiceTest {
         when(sessions.findById(sessionId)).thenReturn(Optional.of(session));
         when(seats.findBySessionIdAndUserId(any(), any())).thenReturn(Optional.empty());
         when(seats.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(sessions.save(any())).thenAnswer(call -> call.getArgument(0));
+    }
+
+    private UpdateSessionRequest edit(UUID actorId, int capacity, int price) {
+        return new UpdateSessionRequest(actorId, "Host", "EXPERT", "New title",
+                "A longer summary of what people will learn in this session.", SessionFormat.WORKSHOP,
+                CareerCategory.TECH_BUILDER, Instant.now().plusSeconds(7200), 90, capacity, price,
+                "https://meet.example.test/new", null);
     }
 
     @Test
@@ -95,5 +112,51 @@ class LearningServiceTest {
     @Test
     void onlyTheHostCancels() {
         assertThrows(NotAllowedException.class, () -> service.cancelSession(sessionId, member));
+    }
+
+    @Test
+    void onlyTheHostEditsBeforeTheStart() {
+        assertThrows(NotAllowedException.class, () -> service.updateSession(sessionId, edit(member.id(), 2, 5)));
+
+        LearningSession updated = service.updateSession(sessionId, edit(hostId, 4, 5));
+        assertEquals("New title", updated.getTitle());
+        assertEquals(4, updated.getCapacity());
+
+        session.cancel();
+        assertThrows(NotAllowedException.class, () -> service.updateSession(sessionId, edit(hostId, 4, 5)));
+    }
+
+    @Test
+    void reservedSeatsLockThePriceAndSetAMinimumCapacity() {
+        when(seats.countBySessionId(sessionId)).thenReturn(2L);
+        assertThrows(NotAllowedException.class, () -> service.updateSession(sessionId, edit(hostId, 1, 5)));
+        assertThrows(NotAllowedException.class, () -> service.updateSession(sessionId, edit(hostId, 3, 8)));
+        assertEquals(3, service.updateSession(sessionId, edit(hostId, 3, 5)).getCapacity());
+    }
+
+    @Test
+    void cancellingTellsEveryoneWithASeat() {
+        Seat seat = new Seat(sessionId, member.id(), "Aline", 5, 60, 440);
+        when(seats.findBySessionIdOrderByReservedAtAsc(any())).thenReturn(List.of(seat));
+
+        service.cancelSession(sessionId, new Actor(hostId, "Host", "EXPERT"));
+
+        verify(notifier).send(eq(member.id()), contains("cancelled"), any());
+    }
+
+    @Test
+    void onlyANewTimeOrLinkTellsSeatHolders() {
+        Seat seat = new Seat(sessionId, member.id(), "Aline", 5, 60, 440);
+        when(seats.findBySessionIdOrderByReservedAtAsc(any())).thenReturn(List.of(seat));
+        UpdateSessionRequest sameTimeAndLink = new UpdateSessionRequest(hostId, "Host", "EXPERT", "Renamed",
+                "A longer summary of what people will learn in this session.", SessionFormat.WORKSHOP,
+                CareerCategory.TECH_BUILDER, session.getStartsAt(), 60, 4, 5, "https://meet.example.test/same", null);
+        session.setMeetingLink("https://meet.example.test/same");
+
+        service.updateSession(sessionId, sameTimeAndLink);
+        verify(notifier, never()).send(eq(member.id()), any(), any());
+
+        service.updateSession(sessionId, edit(hostId, 4, 5));
+        verify(notifier).send(eq(member.id()), contains("new time"), any());
     }
 }

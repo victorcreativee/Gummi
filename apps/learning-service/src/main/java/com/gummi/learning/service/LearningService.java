@@ -3,6 +3,7 @@ package com.gummi.learning.service;
 import com.gummi.learning.dto.Actor;
 import com.gummi.learning.dto.CreateSessionRequest;
 import com.gummi.learning.dto.SessionAccess;
+import com.gummi.learning.dto.UpdateSessionRequest;
 import com.gummi.learning.model.CareerCategory;
 import com.gummi.learning.model.LearningSession;
 import com.gummi.learning.model.Seat;
@@ -29,11 +30,18 @@ public class LearningService {
     private final LearningSessionRepository sessions;
     private final SeatRepository seats;
     private final ChallengeClient challenges;
+    private final Notifier notifier;
 
-    public LearningService(LearningSessionRepository sessions, SeatRepository seats, ChallengeClient challenges) {
+    public LearningService(
+            LearningSessionRepository sessions,
+            SeatRepository seats,
+            ChallengeClient challenges,
+            Notifier notifier
+    ) {
         this.sessions = sessions;
         this.seats = seats;
         this.challenges = challenges;
+        this.notifier = notifier;
     }
 
     public LearningSession createSession(CreateSessionRequest request) {
@@ -59,6 +67,55 @@ public class LearningService {
         session.setHostId(actor.id());
         session.setHostName(actor.displayName());
         return sessions.save(session).withSeatsTaken(0);
+    }
+
+    /**
+     * The host can change a session until it starts. Seats already reserved keep their price,
+     * so the price can only change while nobody has a seat, and capacity can't drop below them.
+     */
+    @Transactional
+    public LearningSession updateSession(UUID sessionId, UpdateSessionRequest request) {
+        LearningSession session = getSession(sessionId);
+        Actor actor = request.actor();
+        if (!session.getHostId().equals(actor.id())) {
+            throw new NotAllowedException("Only the host can edit this session.");
+        }
+        if (!session.isOpen()) {
+            throw new NotAllowedException(session.isCancelled()
+                    ? "A cancelled session can't be edited."
+                    : "A session can't be edited once it has started.");
+        }
+        int taken = session.getSeatsTaken();
+        if (request.capacity() < taken) {
+            throw new NotAllowedException(taken + (taken == 1 ? " person has" : " people have")
+                    + " a seat, so there must be at least " + taken + " seats.");
+        }
+        if (taken > 0 && !request.priceUsd().equals(session.getPriceUsd())) {
+            throw new NotAllowedException("People have already reserved at this price, so it can't change.");
+        }
+        if (request.challengeId() != null && !request.challengeId().equals(session.getChallengeId())
+                && !actor.id().equals(challenges.creatorOf(request.challengeId()))) {
+            throw new NotAllowedException("You can only attach a challenge you set.");
+        }
+
+        boolean newTime = !request.startsAt().equals(session.getStartsAt());
+        boolean newLink = !request.meetingLink().trim().equals(session.getMeetingLink());
+
+        session.setTitle(request.title());
+        session.setSummary(request.summary());
+        session.setFormat(request.format());
+        session.setCareerCategory(request.careerCategory());
+        session.setStartsAt(request.startsAt());
+        session.setDurationMinutes(request.durationMinutes());
+        session.setCapacity(request.capacity());
+        session.setPriceUsd(request.priceUsd());
+        session.setMeetingLink(request.meetingLink());
+        session.setChallengeId(request.challengeId());
+
+        if (newTime || newLink) {
+            tellSeatHolders(session, "“" + session.getTitle() + "” has a new " + (newTime ? "time" : "meeting link") + ".");
+        }
+        return sessions.save(session).withSeatsTaken(taken);
     }
 
     /** Upcoming sessions and those that ended in the last month, soonest first. */
@@ -110,8 +167,11 @@ public class LearningService {
             throw new NotAllowedException("This session is full.");
         }
 
-        return seats.save(new Seat(sessionId, actor.id(), actor.displayName(), session.getPriceUsd(),
+        Seat seat = seats.save(new Seat(sessionId, actor.id(), actor.displayName(), session.getPriceUsd(),
                 session.getPlatformFeeCents(), session.getHostEarningsCents()));
+        notifier.send(session.getHostId(), actor.displayName() + " took a seat in “" + session.getTitle() + "”.",
+                "/learn/" + sessionId);
+        return seat;
     }
 
     @Transactional
@@ -120,7 +180,9 @@ public class LearningService {
         Seat seat = seats.findBySessionIdAndUserId(sessionId, actor.id())
                 .orElseThrow(() -> new NotFoundException("You don't have a seat in this session."));
         if (!session.isOpen()) {
-            throw new NotAllowedException("Seats can't be given up once the session has started.");
+            throw new NotAllowedException(session.isCancelled()
+                    ? "This session was cancelled, so there's no seat to give up."
+                    : "Seats can't be given up once the session has started.");
         }
         seats.delete(seat);
     }
@@ -149,7 +211,13 @@ public class LearningService {
                     : "A session can't be cancelled once it has started.");
         }
         session.cancel();
+        tellSeatHolders(session, "“" + session.getTitle() + "” was cancelled by the host.");
         return sessions.save(session).withSeatsTaken(session.getSeatsTaken());
+    }
+
+    private void tellSeatHolders(LearningSession session, String message) {
+        seats.findBySessionIdOrderByReservedAtAsc(session.getId())
+                .forEach(seat -> notifier.send(seat.getUserId(), message, "/learn/" + session.getId()));
     }
 
     private List<LearningSession> withSeats(List<LearningSession> found) {

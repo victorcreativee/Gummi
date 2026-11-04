@@ -3,6 +3,7 @@ import WorkspaceShell from "../../components/workspace/WorkspaceShell";
 import PostOpportunityButton from "../../components/opportunity/PostOpportunityButton";
 import OpportunityRow from "../../components/opportunity/OpportunityRow";
 import MyApplications from "../../components/opportunity/MyApplications";
+import MyPostings from "../../components/opportunity/MyPostings";
 import { getOpportunities, type Opportunity } from "../../lib/api";
 import { OPPORTUNITY_TYPES } from "../../lib/format";
 
@@ -31,6 +32,7 @@ export default async function OpportunitiesPage({ searchParams }: OpportunitiesP
           <PostOpportunityButton />
         </header>
 
+        <MyPostings />
         <MyApplications />
 
         <nav className="mt-8 flex flex-wrap gap-1.5" aria-label="Filter by type">

@@ -1,10 +1,13 @@
 package com.gummi.auth.controller;
 
 import com.gummi.auth.dto.AuthResponse;
+import com.gummi.auth.dto.ForgotPasswordRequest;
 import com.gummi.auth.dto.LoginRequest;
 import com.gummi.auth.dto.PersonCard;
 import com.gummi.auth.dto.RegisterRequest;
+import com.gummi.auth.dto.ResetPasswordRequest;
 import com.gummi.auth.service.AuthService;
+import com.gummi.auth.service.PasswordResetService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,9 +22,11 @@ import java.util.UUID;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
     }
 
     @GetMapping("/health")
@@ -42,6 +47,19 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    /** The same answer whether or not the account exists. */
+    @PostMapping("/forgot-password")
+    public Map<String, Object> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.requestReset(request.email());
+        return Map.of("success", true);
+    }
+
+    @PostMapping("/reset-password")
+    public Map<String, Object> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request.token(), request.password());
+        return Map.of("success", true);
     }
 
     /** Everyone on GUMMI, for Explore. Names and roles only. */

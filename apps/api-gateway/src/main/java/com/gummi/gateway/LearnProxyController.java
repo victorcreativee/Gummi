@@ -50,6 +50,20 @@ public class LearnProxyController {
                 .body(Map.class);
     }
 
+    @PutMapping("/sessions/{sessionId}")
+    public Map updateSession(@PathVariable String sessionId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        AuthenticatedUser actor = AuthenticatedUser.from(request);
+        body.put("actorId", actor.userId());
+        body.put("actorName", actor.name());
+        body.put("actorRole", actor.role());
+        return restClient.put()
+                .uri(learningServiceUrl + "/api/learn/sessions/{id}", sessionId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
+    }
+
     @GetMapping("/sessions/{sessionId}/seats")
     public List getSeats(@PathVariable String sessionId) {
         return restClient.get()

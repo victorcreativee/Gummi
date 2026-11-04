@@ -15,6 +15,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.contains;
 
 class ProjectServiceTest {
 
@@ -28,12 +30,15 @@ class ProjectServiceTest {
     private ProjectService service;
     private Project project;
 
+    private Notifier notifier;
+
     @BeforeEach
     void setUp() {
         ProjectRepository projects = mock(ProjectRepository.class);
         members = mock(ProjectMemberRepository.class);
         ratings = mock(TeammateRatingRepository.class);
-        service = new ProjectService(projects, members, ratings);
+        notifier = mock(Notifier.class);
+        service = new ProjectService(projects, members, ratings, notifier);
 
         project = new Project();
         project.setOwnerId(leadId);
@@ -209,5 +214,26 @@ class ProjectServiceTest {
         when(members.findById(leadRowId)).thenReturn(Optional.of(leadRow));
         assertThrows(NotAllowedException.class,
                 () -> service.removeMember(projectId, leadRowId, new Actor(leadId, "Lead", "MEMBER")));
+    }
+
+    @Test
+    void aJoinRequestTellsTheLead() {
+        service.requestToJoin(projectId, join(memberId, "MEMBER"));
+        verify(notifier).send(eq(leadId), contains("asked to join"), any());
+    }
+
+    @Test
+    void completingAProjectAsksTeammatesToRateButNotTheLead() {
+        teamOf(2);
+        ProjectMember lead = new ProjectMember();
+        lead.setUserId(leadId);
+        ProjectMember mate = new ProjectMember();
+        mate.setUserId(memberId);
+        when(members.findByProjectIdAndStatus(projectId, MemberStatus.ACCEPTED)).thenReturn(List.of(lead, mate));
+
+        service.setStatus(projectId, new StatusRequest(leadId, "Lead", "MEMBER", ProjectStatus.COMPLETED));
+
+        verify(notifier).send(eq(memberId), contains("Rate your teammates"), any());
+        verify(notifier, never()).send(eq(leadId), any(), any());
     }
 }

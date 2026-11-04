@@ -30,11 +30,18 @@ public class OpportunityService {
     private final OpportunityRepository opportunities;
     private final ApplicationRepository applications;
     private final TrustClient trust;
+    private final Notifier notifier;
 
-    public OpportunityService(OpportunityRepository opportunities, ApplicationRepository applications, TrustClient trust) {
+    public OpportunityService(
+            OpportunityRepository opportunities,
+            ApplicationRepository applications,
+            TrustClient trust,
+            Notifier notifier
+    ) {
         this.opportunities = opportunities;
         this.applications = applications;
         this.trust = trust;
+        this.notifier = notifier;
     }
 
     public Opportunity createOpportunity(CreateOpportunityRequest request) {
@@ -57,6 +64,41 @@ public class OpportunityService {
         opportunity.setPosterName(actor.displayName());
         opportunity.setPosterRole(actor.role());
         return opportunities.save(opportunity).withApplicationCount(0);
+    }
+
+    /**
+     * The poster can edit while the opportunity is open. Once someone has applied, the type and
+     * the requirements stay as they were, so nobody is judged against rules that changed later.
+     */
+    @Transactional
+    public Opportunity updateOpportunity(UUID opportunityId, UpdateOpportunityRequest request) {
+        Opportunity opportunity = getOpportunity(opportunityId);
+        requirePoster(opportunity, request.actor());
+        if (!opportunity.isOpen()) {
+            throw new NotAllowedException("A closed opportunity can't be edited.");
+        }
+        if (opportunity.getApplicationCount() > 0) {
+            boolean sameRules = request.type() == opportunity.getType()
+                    && Objects.equals(orZero(request.minVerifiedProofs()), orZero(opportunity.getMinVerifiedProofs()))
+                    && Objects.equals(request.minCollaborationScore(), opportunity.getMinCollaborationScore());
+            if (!sameRules) {
+                throw new NotAllowedException("People have already applied, so the type and requirements can't change.");
+            }
+        }
+        opportunity.setType(request.type());
+        opportunity.setTitle(request.title());
+        opportunity.setDescription(request.description());
+        opportunity.setCareerCategory(request.careerCategory());
+        opportunity.setLocation(request.location());
+        opportunity.setCompensation(request.compensation());
+        opportunity.setMinVerifiedProofs(request.minVerifiedProofs());
+        opportunity.setMinCollaborationScore(request.minCollaborationScore());
+        opportunity.setClosesOn(request.closesOn());
+        return opportunities.save(opportunity).withApplicationCount(opportunity.getApplicationCount());
+    }
+
+    private static int orZero(Integer value) {
+        return value == null ? 0 : value;
     }
 
     /** Open opportunities, newest first; or everything one poster has offered. */
@@ -127,7 +169,10 @@ public class OpportunityService {
         application.setNote(request.note());
         application.setProofIds(proofIds);
         application.recordTrust(snapshot);
-        return applications.save(application);
+        Application saved = applications.save(application);
+        notifier.send(opportunity.getPosterId(), actor.displayName() + " applied to “" + opportunity.getTitle() + "”.",
+                linkTo(opportunity));
+        return saved;
     }
 
     /** The poster's view of who applied. Notes are private, so this needs the poster's token. */
@@ -152,14 +197,24 @@ public class OpportunityService {
     @Transactional
     public Application decide(UUID applicationId, StatusRequest request) {
         Application application = findApplication(applicationId);
-        requirePoster(getOpportunity(application.getOpportunityId()), request.actor());
+        Opportunity opportunity = getOpportunity(application.getOpportunityId());
+        requirePoster(opportunity, request.actor());
 
         if (!POSTER_MOVES.getOrDefault(application.getStatus(), Set.of()).contains(request.status())) {
             throw new NotAllowedException(application.getStatus().isFinal()
                     ? "This application is already settled."
                     : "That isn't a next step for this application.");
         }
+        if (request.status() == OFFERED) {
+            application.setOfferMessage(request.message());
+        }
         application.moveTo(request.status());
+        String title = "“" + opportunity.getTitle() + "”";
+        notifier.send(application.getApplicantId(), switch (request.status()) {
+            case SHORTLISTED -> "You're shortlisted for " + title + ".";
+            case OFFERED -> opportunity.getPosterName() + " made you an offer for " + title + ".";
+            default -> "Your application to " + title + " wasn't successful this time.";
+        }, linkTo(opportunity));
         return applications.save(application);
     }
 
@@ -180,6 +235,11 @@ public class OpportunityService {
             throw new NotAllowedException("You can accept an offer or withdraw.");
         }
         application.moveTo(request.status());
+        Opportunity opportunity = getOpportunity(application.getOpportunityId());
+        notifier.send(opportunity.getPosterId(), application.getApplicantName()
+                        + (request.status() == ACCEPTED ? " accepted your offer for “" : " withdrew from “")
+                        + opportunity.getTitle() + "”.",
+                linkTo(opportunity));
         return applications.save(application);
     }
 
@@ -192,6 +252,10 @@ public class OpportunityService {
         }
         opportunity.close();
         return opportunities.save(opportunity).withApplicationCount(opportunity.getApplicationCount());
+    }
+
+    private static String linkTo(Opportunity opportunity) {
+        return "/opportunities/" + opportunity.getId();
     }
 
     private Application findApplication(UUID applicationId) {

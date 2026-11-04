@@ -113,6 +113,18 @@ public class Application {
         this.collaborationRatings = trust.collaborationRatings();
     }
 
+    /** The poster's next steps sent with an offer: contact details, start date, and so on. */
+    @Column(length = 1000)
+    private String offerMessage;
+
+    public String getOfferMessage() {
+        return offerMessage;
+    }
+
+    public void setOfferMessage(String offerMessage) {
+        this.offerMessage = offerMessage == null || offerMessage.isBlank() ? null : offerMessage.trim();
+    }
+
     public ApplicationStatus getStatus() {
         return status;
     }

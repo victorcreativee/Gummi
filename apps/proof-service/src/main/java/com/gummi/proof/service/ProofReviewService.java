@@ -17,13 +17,20 @@ import java.util.UUID;
 public class ProofReviewService {
 
     private static final Set<String> REVIEWER_ROLES = Set.of("MEMBER", "EXPERT");
+    private static final String VERIFIED = "VERIFIED";
 
     private final ProofReviewRepository reviewRepository;
     private final ProofSubmissionRepository proofRepository;
+    private final Notifier notifier;
 
-    public ProofReviewService(ProofReviewRepository reviewRepository, ProofSubmissionRepository proofRepository) {
+    public ProofReviewService(
+            ProofReviewRepository reviewRepository,
+            ProofSubmissionRepository proofRepository,
+            Notifier notifier
+    ) {
         this.reviewRepository = reviewRepository;
         this.proofRepository = proofRepository;
+        this.notifier = notifier;
     }
 
     @Transactional
@@ -52,9 +59,16 @@ public class ProofReviewService {
         review.setSuggestions(clean(request.getSuggestions(), null));
         ProofReview saved = reviewRepository.save(review);
 
+        boolean wasVerified = VERIFIED.equals(proof.getReviewStatus());
         List<ProofReview> reviews = reviewRepository.findByProofIdOrderByCreatedAtDesc(proofId);
         proof.applyVerdict(VerificationPolicy.evaluate(reviews), reviews.size(), saved.getReviewerId(), saved.getCreatedAt());
         proofRepository.save(proof);
+
+        notifier.send(proof.getUserId(),
+                !wasVerified && VERIFIED.equals(proof.getReviewStatus())
+                        ? "Your proof “" + proof.getTitle() + "” is verified."
+                        : saved.getReviewerName() + " reviewed your proof “" + proof.getTitle() + "”.",
+                "/proofs/" + proofId + "#feedback");
 
         return saved;
     }

@@ -19,10 +19,8 @@ import {
 import { firstName, greeting, humanize } from "../../lib/format";
 import { suggestFor, type Suggestion } from "../../lib/suggest";
 import { ROLE_LABELS, Role, normalizeRole } from "../../lib/roles";
-import WorkspaceSidebar from "../../components/workspace/WorkspaceSidebar";
-import AccountChip from "../../components/workspace/AccountChip";
+import WorkspaceShell from "../../components/workspace/WorkspaceShell";
 import Badge from "../../components/ui/Badge";
-import Logo from "../../components/ui/Logo";
 import {
   ArrowRightIcon,
   BookIcon,
@@ -30,8 +28,6 @@ import {
   CheckIcon,
   CompassIcon,
   FolderIcon,
-  LogoutIcon,
-  RouteIcon,
   TargetIcon,
 } from "../../components/ui/Icons";
 
@@ -152,7 +148,7 @@ function journeyFor(role: Role, s: Snapshot): Step[] {
       detail: "Share something you made: the challenge, your process, the outcome.",
       done: s.proofCount > 0,
       live: true,
-      href: "/dashboard#ledger",
+      href: "/dashboard?new=proof",
     },
     {
       label: "Receive feedback",
@@ -353,11 +349,6 @@ export default function HomePage() {
     });
   }, [router]);
 
-  function handleLogout() {
-    localStorage.removeItem("gummi_token");
-    localStorage.removeItem("gummi_user");
-    router.push("/login");
-  }
 
   if (!user || !snapshot) {
     return (
@@ -377,36 +368,7 @@ export default function HomePage() {
   const isBuilder = role === "MEMBER" || role === "EXPERT";
 
   return (
-    <div className="flex min-h-screen bg-canvas text-ink">
-      <WorkspaceSidebar
-        active="home"
-        onNewProof={isBuilder ? () => router.push("/dashboard#ledger") : undefined}
-        onLogout={handleLogout}
-      />
-
-      <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur md:px-6">
-          <div className="flex items-center gap-3">
-            <span className="lg:hidden">
-              <Logo href="/home" />
-            </span>
-            <p className="hidden text-sm text-ink lg:block">Home</p>
-          </div>
-          <div className="flex items-center gap-1">
-            <a href="/dashboard" className="btn btn-ghost btn-sm lg:hidden">
-              <RouteIcon size={14} />
-              My Journey
-            </a>
-            <button
-              onClick={handleLogout}
-              aria-label="Log out"
-              className="btn btn-ghost btn-sm lg:hidden"
-            >
-              <LogoutIcon size={14} />
-            </button>
-            <AccountChip fullName={user.fullName} role={user.role} />
-          </div>
-        </div>
+    <WorkspaceShell active="home" title="Home">
 
         <main className="page">
           <header>
@@ -586,7 +548,6 @@ export default function HomePage() {
             </aside>
           </div>
         </main>
-      </div>
-    </div>
+    </WorkspaceShell>
   );
 }

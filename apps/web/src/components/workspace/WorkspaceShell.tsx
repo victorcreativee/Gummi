@@ -4,20 +4,26 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import WorkspaceSidebar, { type WorkspaceSection } from "./WorkspaceSidebar";
-import AccountChip from "./AccountChip";
+import AccountMenu from "./AccountMenu";
+import NotificationBell from "./NotificationBell";
+import SearchBox from "./SearchBox";
 import Logo from "../ui/Logo";
-import { LogoutIcon, TargetIcon } from "../ui/Icons";
+import { SearchIcon } from "../ui/Icons";
 import { canBuild, signOut, useStoredUser } from "../../lib/session";
 
 type WorkspaceShellProps = {
   active: WorkspaceSection;
   /** Breadcrumb shown in the top bar. */
   title: ReactNode;
+  /** Page-specific buttons, shown before the account menu. */
+  actions?: ReactNode;
+  /** Where "New proof" goes; by default the proof ledger on My Journey. */
+  onNewProof?: () => void;
   children: ReactNode;
 };
 
 /** Sidebar + top bar around a workspace page. Readable signed out; actions need a login. */
-export default function WorkspaceShell({ active, title, children }: WorkspaceShellProps) {
+export default function WorkspaceShell({ active, title, actions, onNewProof, children }: WorkspaceShellProps) {
   const router = useRouter();
   const user = useStoredUser();
 
@@ -30,34 +36,40 @@ export default function WorkspaceShell({ active, title, children }: WorkspaceShe
     <div className="flex min-h-screen bg-canvas text-ink">
       <WorkspaceSidebar
         active={active}
-        onNewProof={user && canBuild(user.role) ? () => router.push("/dashboard#ledger") : undefined}
-        onLogout={handleLogout}
+        onNewProof={
+          user && canBuild(user.role) ? (onNewProof ?? (() => router.push("/dashboard?new=proof"))) : undefined
+        }
       />
 
       <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur md:px-6">
+        <div className="sticky top-0 z-20 grid h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur md:grid-cols-[minmax(0,1fr)_minmax(16rem,28rem)_minmax(0,1fr)] md:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <span className="lg:hidden">
               <Logo href="/home" />
             </span>
             <div className="hidden min-w-0 truncate text-sm text-ink lg:block">{title}</div>
           </div>
-          <div className="flex items-center gap-1">
-            <Link href="/challenges" className="btn btn-ghost btn-sm lg:hidden">
-              <TargetIcon size={14} />
-              Challenges
+
+          <div className="hidden md:block">
+            <SearchBox />
+          </div>
+
+          <div className="flex items-center justify-end gap-1">
+            {/* Phones: Explore has the full search. */}
+            <Link href="/explore" aria-label="Search" className="btn btn-ghost btn-sm md:hidden">
+              <SearchIcon size={16} />
             </Link>
+            {actions}
+            {user && <NotificationBell />}
             {user ? (
-              <>
-                <button
-                  onClick={handleLogout}
-                  aria-label="Log out"
-                  className="btn btn-ghost btn-sm lg:hidden"
-                >
-                  <LogoutIcon size={14} />
-                </button>
-                <AccountChip fullName={user.fullName} role={user.role} />
-              </>
+              <AccountMenu
+                userId={user.id}
+                canAddProof={canBuild(user.role)}
+                fullName={user.fullName}
+                role={user.role}
+                active={active}
+                onLogout={handleLogout}
+              />
             ) : (
               <a href="/login" className="btn btn-secondary btn-sm">
                 Log in

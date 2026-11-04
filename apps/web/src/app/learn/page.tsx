@@ -2,6 +2,7 @@ import Link from "next/link";
 import WorkspaceShell from "../../components/workspace/WorkspaceShell";
 import HostSessionButton from "../../components/learn/HostSessionButton";
 import SessionRow from "../../components/learn/SessionRow";
+import MySessions from "../../components/learn/MySessions";
 import { getLearningSessions, type LearningSession } from "../../lib/api";
 import { CAREER_CATEGORIES, categoryLabel } from "../../lib/format";
 
@@ -32,6 +33,8 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
           </div>
           <HostSessionButton />
         </header>
+
+        <MySessions />
 
         <nav className="mt-8 flex flex-wrap gap-1.5" aria-label="Filter by field">
           {filters.map(({ value, label }) => {

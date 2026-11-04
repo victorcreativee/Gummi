@@ -128,13 +128,21 @@ function ApplicantView({ opportunity, userId }: { opportunity: Opportunity; user
           {application.status === "OFFERED"
             ? `${opportunity.posterName} has made you an offer.`
             : application.status === "ACCEPTED"
-              ? `You accepted. ${opportunity.posterName} will be in touch about next steps.`
+              ? application.offerMessage
+                ? "You accepted. Follow the next steps below."
+                : `You accepted. ${opportunity.posterName} will be in touch about next steps.`
               : application.status === "DECLINED"
                 ? "Not this time. Keep building; your trust grows with every proof and project."
                 : application.status === "WITHDRAWN"
                   ? "You withdrew this application."
                   : `Sent ${formatDate(application.createdAt)}. ${opportunity.posterName} will reply here.`}
         </p>
+        {application.offerMessage && ["OFFERED", "ACCEPTED"].includes(application.status) && (
+          <div className="mt-3 rounded-md bg-paper px-3 py-2.5">
+            <p className="text-xs font-medium text-ink-3">Next steps from {opportunity.posterName}</p>
+            <p className="mt-1 text-sm whitespace-pre-line text-ink">{application.offerMessage}</p>
+          </div>
+        )}
         {!settled && (
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button type="button" disabled={busy} onClick={() => respond("WITHDRAWN")} className="btn btn-ghost btn-sm">
@@ -326,6 +334,8 @@ function PosterView({ opportunity }: { opportunity: Opportunity }) {
   const [applications, setApplications] = useState<OpportunityApplication[] | null>(null);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
+  const [offering, setOffering] = useState("");
+  const [offerMessage, setOfferMessage] = useState("");
 
   useEffect(() => {
     getOpportunityApplications(opportunity.id)
@@ -353,19 +363,24 @@ function PosterView({ opportunity }: { opportunity: Opportunity }) {
         <h3 className="text-sm font-semibold">
           Applications <span className="font-normal text-ink-3">{applications?.length ?? ""}</span>
         </h3>
-        {!opportunity.closed && (
-          <button
-            type="button"
-            disabled={Boolean(busy)}
-            onClick={() => {
-              if (window.confirm("Close this opportunity? Nobody new will be able to apply.")) {
-                run("close", () => closeOpportunity(opportunity.id), true);
-              }
-            }}
-            className="btn btn-ghost btn-sm"
-          >
-            Close to new applications
-          </button>
+        {opportunity.open && (
+          <div className="flex flex-wrap gap-1.5">
+            <Link href={`/opportunities/${opportunity.id}/edit`} className="btn btn-secondary btn-sm">
+              Edit
+            </Link>
+            <button
+              type="button"
+              disabled={Boolean(busy)}
+              onClick={() => {
+                if (window.confirm("Close this opportunity? Nobody new will be able to apply.")) {
+                  run("close", () => closeOpportunity(opportunity.id), true);
+                }
+              }}
+              className="btn btn-ghost btn-sm"
+            >
+              Close to new applications
+            </button>
+          </div>
         )}
       </div>
       <p className="mt-0.5 text-sm text-ink-2">
@@ -406,20 +421,66 @@ function PosterView({ opportunity }: { opportunity: Opportunity }) {
                       ))}
                     </p>
                   )}
-                  {NEXT_STEPS[application.status] && (
-                    <div className="mt-3 flex flex-wrap justify-end gap-1.5">
-                      {NEXT_STEPS[application.status]!.map(({ status, label, primary }) => (
-                        <button
-                          key={status}
-                          type="button"
-                          disabled={Boolean(busy)}
-                          onClick={() => run(`${application.id}-${status}`, () => decideApplication(application.id, status))}
-                          className={`btn btn-sm ${primary ? "btn-primary" : status === "DECLINED" ? "btn-ghost" : "btn-secondary"}`}
-                        >
-                          {label}
+                  {application.offerMessage && ["OFFERED", "ACCEPTED"].includes(application.status) && (
+                    <p className="mt-2 rounded-md bg-paper px-3 py-2 text-xs whitespace-pre-line text-ink-2">
+                      <span className="font-medium text-ink-3">Your next steps: </span>
+                      {application.offerMessage}
+                    </p>
+                  )}
+                  {offering === application.id ? (
+                    <form
+                      className="mt-3 rounded-md border border-line p-3"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        run(`${application.id}-OFFERED`, async () => {
+                          await decideApplication(application.id, "OFFERED", offerMessage.trim() || undefined);
+                          setOffering("");
+                          setOfferMessage("");
+                        });
+                      }}
+                    >
+                      <label htmlFor={`offer-${application.id}`} className="label">
+                        Next steps for {application.applicantName.split(" ")[0]}
+                      </label>
+                      <textarea
+                        id={`offer-${application.id}`}
+                        value={offerMessage}
+                        onChange={(e) => setOfferMessage(e.target.value)}
+                        maxLength={1000}
+                        rows={3}
+                        placeholder="How to reach you, a start date, what to prepare."
+                        className="textarea"
+                      />
+                      <p className="hint">Only they see this, with your offer.</p>
+                      <div className="mt-3 flex justify-end gap-1.5">
+                        <button type="button" onClick={() => setOffering("")} className="btn btn-ghost btn-sm">
+                          Cancel
                         </button>
-                      ))}
-                    </div>
+                        <button disabled={Boolean(busy)} className="btn btn-primary btn-sm">
+                          Send offer
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    NEXT_STEPS[application.status] && (
+                      <div className="mt-3 flex flex-wrap justify-end gap-1.5">
+                        {NEXT_STEPS[application.status]!.map(({ status, label, primary }) => (
+                          <button
+                            key={status}
+                            type="button"
+                            disabled={Boolean(busy)}
+                            onClick={() =>
+                              status === "OFFERED"
+                                ? setOffering(application.id)
+                                : run(`${application.id}-${status}`, () => decideApplication(application.id, status))
+                            }
+                            className={`btn btn-sm ${primary ? "btn-primary" : status === "DECLINED" ? "btn-ghost" : "btn-secondary"}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )
                   )}
                 </div>
               </div>

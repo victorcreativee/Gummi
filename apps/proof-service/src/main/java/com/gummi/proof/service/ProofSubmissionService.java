@@ -19,15 +19,18 @@ public class ProofSubmissionService {
     private final ProofSubmissionRepository proofSubmissionRepository;
     private final ProofReviewRepository proofReviewRepository;
     private final ChallengeService challengeService;
+    private final Notifier notifier;
 
     public ProofSubmissionService(
             ProofSubmissionRepository proofSubmissionRepository,
             ProofReviewRepository proofReviewRepository,
-            ChallengeService challengeService
+            ChallengeService challengeService,
+            Notifier notifier
     ) {
         this.proofSubmissionRepository = proofSubmissionRepository;
         this.proofReviewRepository = proofReviewRepository;
         this.challengeService = challengeService;
+        this.notifier = notifier;
     }
 
     @Transactional
@@ -49,6 +52,10 @@ public class ProofSubmissionService {
             proof.setChallengeId(challenge.getId());
             proof.setCareerCategory(challenge.getCareerCategory());
             proof.setProofType(ProofType.CHALLENGE_SUBMISSION);
+            String who = request.getOwnerName() == null || request.getOwnerName().isBlank()
+                    ? "Someone" : request.getOwnerName().trim();
+            notifier.send(challenge.getCreatorId(), who + " answered your challenge “" + challenge.getTitle() + "”.",
+                    "/challenges/" + challenge.getId() + "#submissions");
         }
         proof.touch();
         flagIfDuplicate(proof);

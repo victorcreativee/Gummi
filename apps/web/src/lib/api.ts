@@ -1,5 +1,5 @@
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:6080";
 
 /** Writes go through the gateway's token check; it decides who the caller is. */
 function authJsonHeaders(): HeadersInit {
@@ -561,7 +561,7 @@ export function getUserLearning(userId: string) {
   return getJson<LearningSession[]>(`/api/learn/user/${userId}`, "Failed to load your sessions");
 }
 
-export function createLearningSession(data: {
+export type SessionInput = {
   title: string;
   summary: string;
   format: string;
@@ -572,8 +572,15 @@ export function createLearningSession(data: {
   priceUsd: number;
   meetingLink: string;
   challengeId?: string;
-}) {
+};
+
+export function createLearningSession(data: SessionInput) {
   return postJson<LearningSession>("/api/learn/sessions", data, "Failed to publish the session");
+}
+
+/** Host only, until the session starts. */
+export function updateLearningSession(sessionId: string, data: SessionInput) {
+  return sendJson<LearningSession>("PUT", `/api/learn/sessions/${sessionId}`, data, "Failed to save the session");
 }
 
 export function reserveSeat(sessionId: string) {
@@ -639,6 +646,7 @@ export type OpportunityApplication = {
   collaborationScore?: number | null;
   collaborationRatings: number;
   status: ApplicationStatus;
+  offerMessage?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -680,7 +688,7 @@ export function getEligibility(opportunityId: string, userId: string) {
   );
 }
 
-export function createOpportunity(data: {
+export type OpportunityInput = {
   type: string;
   title: string;
   description: string;
@@ -690,8 +698,15 @@ export function createOpportunity(data: {
   minVerifiedProofs: number;
   minCollaborationScore?: number;
   closesOn?: string;
-}) {
+};
+
+export function createOpportunity(data: OpportunityInput) {
   return postJson<Opportunity>("/api/opportunities", data, "Failed to post the opportunity");
+}
+
+/** Poster only, while open. The type and requirements are fixed once someone applies. */
+export function updateOpportunity(opportunityId: string, data: OpportunityInput) {
+  return sendJson<Opportunity>("PUT", `/api/opportunities/${opportunityId}`, data, "Failed to save the opportunity");
 }
 
 export function applyToOpportunity(opportunityId: string, data: { note: string; proofIds: string[] }) {
@@ -714,10 +729,11 @@ export function getMyApplications() {
   return postJson<MyApplication[]>("/api/opportunities/applications/mine", {}, "Failed to load your applications");
 }
 
-export function decideApplication(applicationId: string, status: ApplicationStatus) {
+/** An offer can carry a message: how to reach the poster and what happens next. */
+export function decideApplication(applicationId: string, status: ApplicationStatus, message?: string) {
   return postJson<OpportunityApplication>(
     `/api/opportunities/applications/${applicationId}/decision`,
-    { status },
+    { status, message },
     "Failed to update the application"
   );
 }
@@ -819,4 +835,67 @@ export function deleteProof(proofId: string) {
 
 export function removeSkill(skillId: string) {
   return sendJson<{ success: boolean }>("DELETE", `/api/talent/skills/${skillId}`, undefined, "Failed to remove the skill");
+}
+
+export type AppNotification = {
+  id: string;
+  message: string;
+  link: string;
+  createdAt: string;
+  readAt?: string | null;
+};
+
+export type NotificationFeed = { notifications: AppNotification[]; unread: number };
+
+export function getNotifications() {
+  return postJson<NotificationFeed>("/api/notifications/feed", {}, "Failed to load notifications");
+}
+
+/** One notification, or all of them when no ID is given. */
+export function markNotificationsRead(notificationId?: string) {
+  return postJson<NotificationFeed>("/api/notifications/read", { notificationId }, "Failed to update notifications");
+}
+
+/** Always succeeds for a well-formed email, so nobody can test who has an account. */
+export function requestPasswordReset(email: string) {
+  return postJson<{ success: boolean }>("/api/auth/forgot-password", { email }, "Failed to send the reset link");
+}
+
+export function resetPassword(token: string, password: string) {
+  return postJson<{ success: boolean }>("/api/auth/reset-password", { token, password }, "Failed to reset your password");
+}
+
+export type SkillLevel = "CLAIMED" | "SHOWN" | "REVIEWED" | "VERIFIED" | "PROVEN";
+
+export type SkillCheck = {
+  skill: string;
+  level: SkillLevel;
+  verifiedProofs: number;
+  reviews: number;
+  bestScore?: number | null;
+  proofs: { id: string; title: string; verified: boolean }[];
+  nextStep?: string | null;
+};
+
+export function getSkillReport(userId: string) {
+  return getJson<{ skills: SkillCheck[] }>(`/api/ai/skills/${userId}`, "Failed to load the skill check");
+}
+
+export type MySkillEvaluation = {
+  available: boolean;
+  status?: "PENDING" | "READY" | "FAILED" | "UNAVAILABLE" | null;
+  reading?: {
+    overall: string;
+    skills: { skill: string; evidence: "STRONG" | "ADEQUATE" | "THIN"; finding: string; nextStep: string }[];
+  } | null;
+  current: boolean;
+  completedAt?: string | null;
+};
+
+export function getMySkillEvaluation() {
+  return postJson<MySkillEvaluation>("/api/ai/skills/evaluation/mine", {}, "Failed to load your evaluation");
+}
+
+export function requestSkillEvaluation() {
+  return postJson<MySkillEvaluation>("/api/ai/skills/evaluation", {}, "Failed to start your evaluation");
 }

@@ -88,6 +88,20 @@ public class OpportunityProxyController {
         return post("/api/opportunities/" + opportunityId + "/close", new HashMap<>(), request, Map.class);
     }
 
+    @PutMapping("/{opportunityId}")
+    public Map update(@PathVariable String opportunityId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        AuthenticatedUser actor = AuthenticatedUser.from(request);
+        body.put("actorId", actor.userId());
+        body.put("actorName", actor.name());
+        body.put("actorRole", actor.role());
+        return restClient.put()
+                .uri(opportunityServiceUrl + "/api/opportunities/{id}", opportunityId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
+    }
+
     private <T> T get(String path, Class<T> type, Object... vars) {
         return restClient.get().uri(opportunityServiceUrl + path, vars).retrieve().body(type);
     }

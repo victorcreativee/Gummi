@@ -1,13 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
+import { BackToOwner } from "../../../components/profile/ViewerLinks";
 import Badge from "../../../components/ui/Badge";
 import Avatar from "../../../components/ui/Avatar";
 import ReviewPanel from "../../../components/proof/ReviewPanel";
 import FirstReadPanel from "../../../components/proof/FirstReadPanel";
 import OwnerActions from "../../../components/proof/OwnerActions";
 import {
-  ArrowLeftIcon,
   ExternalIcon,
   SparkIcon,
 } from "../../../components/ui/Icons";
@@ -91,9 +91,9 @@ export default async function ProofDetailPage({
           <p className="mt-2 text-sm text-ink-2">
             It may have been removed, or the link is incomplete.
           </p>
-          <a href="/dashboard" className="btn btn-primary mt-6">
-            Back to workspace
-          </a>
+          <Link href="/dashboard" className="btn btn-primary mt-6">
+            Go to My Journey
+          </Link>
         </section>
       </WorkspaceShell>
     );
@@ -115,9 +115,7 @@ export default async function ProofDetailPage({
   return (
     <WorkspaceShell active="journey" title={proof.title}>
       <article className="page-detail">
-        <a href="/dashboard" className="btn btn-ghost btn-sm -ml-2.5">
-          <ArrowLeftIcon size={14} /> Back to workspace
-        </a>
+        <BackToOwner ownerId={proof.userId} ownerName={ownerName} />
 
         <div className="detail-grid mt-10">
           <header className="min-w-0">

@@ -105,6 +105,11 @@ export default function SessionPanel({ session, seats }: SessionPanelProps) {
         </p>
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           {session.open && (
+            <Link href={`/learn/${session.id}/edit`} className="btn btn-secondary btn-sm">
+              Edit session
+            </Link>
+          )}
+          {session.open && (
             <button
               type="button"
               disabled={busy}
@@ -157,7 +162,7 @@ export default function SessionPanel({ session, seats }: SessionPanelProps) {
   }
 
   if (!session.open) {
-    return <Note>{session.past ? "This session has ended." : "This session has started."}</Note>;
+    return <Note>{session.past ? "This session has ended." : "This session is in progress."}</Note>;
   }
   if (!canBuild(user.role)) {
     return <Note>Seats are for Members and Experts.</Note>;

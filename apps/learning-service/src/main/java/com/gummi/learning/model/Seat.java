@@ -1,5 +1,6 @@
 package com.gummi.learning.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
@@ -70,10 +71,12 @@ public class Seat {
         return priceUsd;
     }
 
+    @JsonIgnore
     public Integer getPlatformFeeCents() {
         return platformFeeCents;
     }
 
+    @JsonIgnore
     public Integer getHostEarningsCents() {
         return hostEarningsCents;
     }

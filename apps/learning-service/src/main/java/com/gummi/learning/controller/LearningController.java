@@ -3,6 +3,7 @@ package com.gummi.learning.controller;
 import com.gummi.learning.dto.ActorRequest;
 import com.gummi.learning.dto.CreateSessionRequest;
 import com.gummi.learning.dto.SessionAccess;
+import com.gummi.learning.dto.UpdateSessionRequest;
 import com.gummi.learning.model.CareerCategory;
 import com.gummi.learning.model.LearningSession;
 import com.gummi.learning.model.Seat;
@@ -40,6 +41,11 @@ public class LearningController {
     @GetMapping("/sessions/{sessionId}")
     public LearningSession getSession(@PathVariable UUID sessionId) {
         return learningService.getSession(sessionId);
+    }
+
+    @PutMapping("/sessions/{sessionId}")
+    public LearningSession updateSession(@PathVariable UUID sessionId, @Valid @RequestBody UpdateSessionRequest request) {
+        return learningService.updateSession(sessionId, request);
     }
 
     @GetMapping("/sessions/{sessionId}/seats")

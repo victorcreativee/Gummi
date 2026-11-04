@@ -117,34 +117,35 @@ function Empty({ children }: { children: ReactNode }) {
 export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   const params = await searchParams;
   const q = (params.q || "").trim();
-  const tab: Tab = TABS.some((t) => t.value === params.tab) ? (params.tab as Tab) : "people";
   const role = ROLES.includes(params.role as Role) ? (params.role as Role) : undefined;
   const verifiedOnly = params.verified === "1";
-  const current = { q: q || undefined, tab: tab === "people" ? undefined : tab, role, verified: verifiedOnly ? "1" : undefined };
 
-  let people: ExplorePerson[] = [];
-  let projects: Project[] = [];
-  let challenges: Challenge[] = [];
+  // All three are searched, so a search from the top bar lands where the results are.
+  const [allPeople, allProjects, directory, allChallenges] = await Promise.all([
+    getExplorePeople().catch((): ExplorePerson[] => []),
+    getProjects().catch((): Project[] => []),
+    getPeople().catch((): PersonCard[] => []),
+    getChallenges().catch((): Challenge[] => []),
+  ]);
+  const people = allPeople
+    .filter((p) => !role || p.role === role)
+    .filter((p) => !verifiedOnly || p.verifiedCount > 0)
+    .filter((p) => matches(q, p.name, p.headline, p.location, ...p.skills))
+    .sort(byTrust);
+  const projects = allProjects
+    .map((project) => namedProject(project, directory))
+    .filter((p) => matches(q, p.title, p.description, p.neededRoles, p.ownerName));
+  const challenges = allChallenges
+    .filter((c) => c.open)
+    .filter((c) => matches(q, c.title, c.brief, c.creatorName));
+  const counts: Record<Tab, number> = { people: people.length, projects: projects.length, challenges: challenges.length };
 
-  if (tab === "people") {
-    people = (await getExplorePeople().catch((): ExplorePerson[] => []))
-      .filter((p) => !role || p.role === role)
-      .filter((p) => !verifiedOnly || p.verifiedCount > 0)
-      .filter((p) => matches(q, p.name, p.headline, p.location, ...p.skills))
-      .sort(byTrust);
-  } else if (tab === "projects") {
-    const [found, directory] = await Promise.all([
-      getProjects().catch((): Project[] => []),
-      getPeople().catch((): PersonCard[] => []),
-    ]);
-    projects = found
-      .map((project) => namedProject(project, directory))
-      .filter((p) => matches(q, p.title, p.description, p.neededRoles, p.ownerName));
-  } else {
-    challenges = (await getChallenges().catch((): Challenge[] => []))
-      .filter((c) => c.open)
-      .filter((c) => matches(q, c.title, c.brief, c.creatorName));
-  }
+  const chosen = TABS.some((t) => t.value === params.tab) ? (params.tab as Tab) : undefined;
+  const tab: Tab = chosen ?? (q ? (TABS.find((t) => counts[t.value] > 0)?.value ?? "people") : "people");
+  // Keep the tab in links only when someone chose it; otherwise a new search picks again.
+  const current = { q: q || undefined, tab: chosen, role, verified: verifiedOnly ? "1" : undefined };
+  // People filters stay on People even when a filter leaves it empty.
+  const peopleTab = { ...current, tab: q ? "people" : undefined };
 
   return (
     <WorkspaceShell active="explore" title="Explore">
@@ -184,13 +185,14 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
           {TABS.map(({ value, label }) => (
             <Link
               key={value}
-              href={exploreHref({ q: current.q }, { tab: value === "people" ? undefined : value })}
+              href={exploreHref({ q: current.q }, { tab: value === "people" && !q ? undefined : value })}
               aria-current={tab === value ? "page" : undefined}
               className={`-mb-px border-b-2 pb-2.5 ${
                 tab === value ? "border-ink font-medium text-ink" : "border-transparent text-ink-2 hover:text-ink"
               }`}
             >
               {label}
+              {q && <span className="ml-1.5 text-xs text-ink-3 tabular-nums">{counts[value]}</span>}
             </Link>
           ))}
         </nav>
@@ -198,16 +200,16 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
         {tab === "people" && (
           <>
             <div className="mt-5 flex flex-wrap gap-1.5">
-              <Chip href={exploreHref(current, { role: undefined })} active={!role}>
+              <Chip href={exploreHref(peopleTab, { role: undefined })} active={!role}>
                 Everyone
               </Chip>
               {ROLES.map((r) => (
-                <Chip key={r} href={exploreHref(current, { role: r })} active={role === r}>
+                <Chip key={r} href={exploreHref(peopleTab, { role: r })} active={role === r}>
                   {ROLE_LABELS[r]}s
                 </Chip>
               ))}
               <span className="mx-1 w-px self-stretch bg-line" />
-              <Chip href={exploreHref(current, { verified: verifiedOnly ? undefined : "1" })} active={verifiedOnly}>
+              <Chip href={exploreHref(peopleTab, { verified: verifiedOnly ? undefined : "1" })} active={verifiedOnly}>
                 Verified work only
               </Chip>
             </div>

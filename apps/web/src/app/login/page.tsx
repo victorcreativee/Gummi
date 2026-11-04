@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { loginUser } from "../../lib/api";
 import { useRouter } from "next/navigation";
@@ -66,9 +67,14 @@ export default function LoginPage() {
         </div>
 
         <div>
-          <label htmlFor="password" className="label">
-            Password
-          </label>
+          <div className="flex items-baseline justify-between">
+            <label htmlFor="password" className="label">
+              Password
+            </label>
+            <Link href="/forgot-password" className="link text-xs">
+              Forgot password?
+            </Link>
+          </div>
           <input
             id="password"
             value={password}

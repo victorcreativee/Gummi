@@ -45,6 +45,11 @@ public class OpportunityController {
         return opportunityService.getOpportunity(opportunityId);
     }
 
+    @PutMapping("/{opportunityId}")
+    public Opportunity updateOpportunity(@PathVariable UUID opportunityId, @Valid @RequestBody UpdateOpportunityRequest request) {
+        return opportunityService.updateOpportunity(opportunityId, request);
+    }
+
     @GetMapping("/{opportunityId}/eligibility/{userId}")
     public Eligibility getEligibility(@PathVariable UUID opportunityId, @PathVariable UUID userId) {
         return opportunityService.getEligibility(opportunityId, userId);

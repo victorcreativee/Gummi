@@ -4,6 +4,9 @@ import com.gummi.opportunity.dto.Actor;
 import com.gummi.opportunity.dto.ApplyRequest;
 import com.gummi.opportunity.dto.StatusRequest;
 import com.gummi.opportunity.dto.TrustSnapshot;
+import com.gummi.opportunity.dto.UpdateOpportunityRequest;
+import com.gummi.opportunity.model.CareerCategory;
+import com.gummi.opportunity.model.OpportunityType;
 import com.gummi.opportunity.model.Application;
 import com.gummi.opportunity.model.ApplicationStatus;
 import com.gummi.opportunity.model.Opportunity;
@@ -21,6 +24,8 @@ import static com.gummi.opportunity.model.ApplicationStatus.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.contains;
 
 class OpportunityServiceTest {
 
@@ -34,12 +39,15 @@ class OpportunityServiceTest {
     private OpportunityService service;
     private Opportunity opportunity;
 
+    private Notifier notifier;
+
     @BeforeEach
     void setUp() {
         OpportunityRepository opportunities = mock(OpportunityRepository.class);
         applications = mock(ApplicationRepository.class);
         trust = mock(TrustClient.class);
-        service = new OpportunityService(opportunities, applications, trust);
+        notifier = mock(Notifier.class);
+        service = new OpportunityService(opportunities, applications, trust, notifier);
 
         opportunity = new Opportunity();
         opportunity.setPosterId(posterId);
@@ -47,6 +55,8 @@ class OpportunityServiceTest {
         opportunity.setMinCollaborationScore(4.0);
         when(opportunities.findById(opportunityId)).thenReturn(Optional.of(opportunity));
         when(applications.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(opportunities.save(any())).thenAnswer(call -> call.getArgument(0));
+        opportunity.setType(OpportunityType.JOB);
         when(trust.proofIdsOf(memberId)).thenReturn(Set.of(proofId));
     }
 
@@ -109,10 +119,10 @@ class OpportunityServiceTest {
         Application application = new Application();
         UUID id = stubApplication(application, APPLIED);
         assertThrows(NotAllowedException.class,
-                () -> service.respond(id, new StatusRequest(memberId, "Aline", "MEMBER", ACCEPTED)));
+                () -> service.respond(id, new StatusRequest(memberId, "Aline", "MEMBER", ACCEPTED, null)));
 
-        service.decide(id, new StatusRequest(posterId, "Org", "ORGANIZATION", OFFERED));
-        service.respond(id, new StatusRequest(memberId, "Aline", "MEMBER", ACCEPTED));
+        service.decide(id, new StatusRequest(posterId, "Org", "ORGANIZATION", OFFERED, null));
+        service.respond(id, new StatusRequest(memberId, "Aline", "MEMBER", ACCEPTED, null));
         assertEquals(ACCEPTED, application.getStatus());
     }
 
@@ -121,10 +131,60 @@ class OpportunityServiceTest {
         Application application = new Application();
         UUID id = stubApplication(application, APPLIED);
         assertThrows(NotAllowedException.class,
-                () -> service.decide(id, new StatusRequest(memberId, "Aline", "MEMBER", OFFERED)));
+                () -> service.decide(id, new StatusRequest(memberId, "Aline", "MEMBER", OFFERED, null)));
 
-        service.decide(id, new StatusRequest(posterId, "Org", "ORGANIZATION", DECLINED));
+        service.decide(id, new StatusRequest(posterId, "Org", "ORGANIZATION", DECLINED, null));
         assertThrows(NotAllowedException.class,
-                () -> service.decide(id, new StatusRequest(posterId, "Org", "ORGANIZATION", OFFERED)));
+                () -> service.decide(id, new StatusRequest(posterId, "Org", "ORGANIZATION", OFFERED, null)));
+    }
+
+    private UpdateOpportunityRequest edit(UUID actorId, OpportunityType type, int minProofs, Double minScore) {
+        return new UpdateOpportunityRequest(actorId, "Org", "ORGANIZATION", type, "Junior designer (updated)",
+                "A longer description of the work, the team and what a good first month looks like here.",
+                CareerCategory.CREATIVE_DESIGNER, "Kigali", "$400 / month", minProofs, minScore, null);
+    }
+
+    @Test
+    void onlyThePosterEditsAnOpenOpportunity() {
+        assertThrows(NotAllowedException.class,
+                () -> service.updateOpportunity(opportunityId, edit(memberId, OpportunityType.JOB, 1, 4.0)));
+
+        Opportunity updated = service.updateOpportunity(opportunityId, edit(posterId, OpportunityType.FREELANCE, 2, 4.5));
+        assertEquals("Junior designer (updated)", updated.getTitle());
+        assertEquals(2, updated.getMinVerifiedProofs());
+
+        opportunity.close();
+        assertThrows(NotAllowedException.class,
+                () -> service.updateOpportunity(opportunityId, edit(posterId, OpportunityType.FREELANCE, 2, 4.5)));
+    }
+
+    @Test
+    void applicationsFixTheTypeAndRequirements() {
+        when(applications.findByOpportunityIdOrderByCreatedAtAsc(opportunityId)).thenReturn(List.of(new Application()));
+        assertThrows(NotAllowedException.class,
+                () -> service.updateOpportunity(opportunityId, edit(posterId, OpportunityType.JOB, 3, 4.0)));
+        assertThrows(NotAllowedException.class,
+                () -> service.updateOpportunity(opportunityId, edit(posterId, OpportunityType.INTERNSHIP, 1, 4.0)));
+        assertEquals("Junior designer (updated)",
+                service.updateOpportunity(opportunityId, edit(posterId, OpportunityType.JOB, 1, 4.0)).getTitle());
+    }
+
+    @Test
+    void anOfferCarriesTheNextSteps() {
+        UUID id = stubApplication(new Application(), APPLIED);
+        Application offered = service.decide(id, new StatusRequest(posterId, "Org", "ORGANIZATION", OFFERED,
+                "  Email hiring@example.test to set a start date.  "));
+        assertEquals("Email hiring@example.test to set a start date.", offered.getOfferMessage());
+    }
+
+    @Test
+    void offersAndAnswersReachTheOtherSide() {
+        UUID id = stubApplication(new Application(), APPLIED);
+
+        service.decide(id, new StatusRequest(posterId, "Org", "ORGANIZATION", OFFERED, null));
+        verify(notifier).send(eq(memberId), contains("made you an offer"), any());
+
+        service.respond(id, new StatusRequest(memberId, "Aline", "MEMBER", ACCEPTED, null));
+        verify(notifier).send(eq(posterId), contains("accepted your offer"), any());
     }
 }

@@ -1,4 +1,6 @@
+import Link from "next/link";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
+import { EditOwnProfile } from "../../../components/profile/ViewerLinks";
 import ActivityGraph from "../../../components/workspace/ActivityGraph";
 import ProofCard, { type Proof } from "../../../components/proof/ProofCard";
 import ProjectRow from "../../../components/project/ProjectRow";
@@ -15,13 +17,19 @@ import {
 } from "../../../components/ui/Icons";
 import {
   getBuilderSkills,
+  getSkillReport,
   getPerson,
   getReputation,
   getUserProfile,
   getUserProjects,
   getUserProofs,
   type Project,
+  type SkillLevel,
 } from "../../../lib/api";
+import { SKILL_LEVELS } from "../../../lib/format";
+
+// The strongest evidence comes first.
+const LEVEL_ORDER: SkillLevel[] = ["PROVEN", "VERIFIED", "REVIEWED", "SHOWN", "CLAIMED"];
 
 type PublicProfilePageProps = {
   params: Promise<{
@@ -36,13 +44,14 @@ export default async function PublicProfilePage({
 }: PublicProfilePageProps) {
   const { userId } = await params;
 
-  const [person, profile, skills, proofs, projects, reputation] = await Promise.all([
+  const [person, profile, skills, proofs, projects, reputation, skillReport] = await Promise.all([
     getPerson(userId).catch(() => null),
     getUserProfile(userId).catch(() => null),
     getBuilderSkills(userId).catch(() => [] as Skill[]),
     getUserProofs(userId).catch(() => [] as Proof[]),
     getUserProjects(userId).catch((): Project[] => []),
     getReputation(userId).catch(() => null),
+    getSkillReport(userId).catch(() => null),
   ]);
 
   const typedSkills = skills as Skill[];
@@ -57,9 +66,9 @@ export default async function PublicProfilePage({
   return (
     <WorkspaceShell active="explore" title={name}>
       <div className="page-detail">
-        <a href="/dashboard" className="btn btn-ghost btn-sm -ml-2.5">
-          <ArrowLeftIcon size={14} /> Back to workspace
-        </a>
+        <Link href="/explore" className="btn btn-ghost btn-sm -ml-2.5">
+          <ArrowLeftIcon size={14} /> Explore people
+        </Link>
 
         <div className="mt-6 grid gap-10 md:grid-cols-[260px_minmax(0,1fr)] lg:gap-14">
           {/* Identity column (GitHub-style) */}
@@ -93,6 +102,8 @@ export default async function PublicProfilePage({
               </li>
             </ul>
 
+            <EditOwnProfile userId={userId} />
+
             <div className="mt-6 rounded-lg border border-line bg-paper p-4">
               <p className="eyebrow flex items-center gap-1.5">
                 <SparkIcon size={13} /> Building now
@@ -104,20 +115,30 @@ export default async function PublicProfilePage({
 
             <div className="mt-6 border-t border-line pt-6">
               <p className="eyebrow">Skills</p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {typedSkills.length === 0 ? (
-                  <p className="text-ink-3">No skills added yet.</p>
-                ) : (
-                  typedSkills.map((skill) => (
-                    <span
-                      key={skill.id}
-                      className="rounded-md bg-paper-2 px-2 py-1 text-[13px]"
-                    >
+              {typedSkills.length === 0 ? (
+                <p className="mt-3 text-ink-3">No skills added yet.</p>
+              ) : skillReport ? (
+                <ul className="mt-3 space-y-2">
+                  {[...skillReport.skills]
+                    .sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level))
+                    .map((check) => (
+                      <li key={check.skill} className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-[13px]">{check.skill}</span>
+                        <span title={SKILL_LEVELS[check.level].detail}>
+                          <Badge tone={SKILL_LEVELS[check.level].tone}>{SKILL_LEVELS[check.level].label}</Badge>
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {typedSkills.map((skill) => (
+                    <span key={skill.id} className="rounded-md bg-paper-2 px-2 py-1 text-[13px]">
                       {skill.skillName}
                     </span>
-                  ))
-                )}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="mt-6 border-t border-line pt-6">

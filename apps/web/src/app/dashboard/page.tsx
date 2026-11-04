@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -14,22 +15,19 @@ import {
   type ProofInput,
   type Reputation,
 } from "../../lib/api";
-import { firstName, greeting } from "../../lib/format";
-import WorkspaceSidebar from "../../components/workspace/WorkspaceSidebar";
-import AccountChip from "../../components/workspace/AccountChip";
+import WorkspaceShell from "../../components/workspace/WorkspaceShell";
 import ActivityGraph from "../../components/workspace/ActivityGraph";
+import SkillCheckPanel from "../../components/skills/SkillCheckPanel";
 import ProofCard from "../../components/proof/ProofCard";
 import ProofForm from "../../components/proof/ProofForm";
 import ReputationCard from "../../components/project/ReputationCard";
 import Avatar from "../../components/ui/Avatar";
-import Logo from "../../components/ui/Logo";
 import Modal from "../../components/ui/Modal";
 import {
   CheckIcon,
   ClockIcon,
   ExternalIcon,
   LedgerIcon,
-  LogoutIcon,
   PencilIcon,
   PinIcon,
   PlusIcon,
@@ -135,6 +133,13 @@ export default function DashboardPage() {
           setStory(loadedProfile.story || "");
           setProfileSaved(true);
         }
+        // Links from elsewhere open the profile editor or the new-proof form directly.
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("edit") === "profile") setEditingProfile(true);
+        if (params.get("new") === "proof") setShowProofForm(true);
+        if (params.has("edit") || params.has("new")) {
+          window.history.replaceState(null, "", `/dashboard${window.location.hash}`);
+        }
       })
       .finally(() => setCheckingAuth(false));
   }, [router]);
@@ -236,11 +241,6 @@ export default function DashboardPage() {
     setShowProofForm(false);
   }
 
-  function handleLogout() {
-    localStorage.removeItem("gummi_token");
-    localStorage.removeItem("gummi_user");
-    router.push("/login");
-  }
 
   function openProofForm() {
     setProofMessage("");
@@ -287,58 +287,11 @@ export default function DashboardPage() {
   const reviewsReceived = proofs.reduce((sum, p) => sum + (p.reviewCount || 0), 0);
 
   return (
-    <div className="flex min-h-screen bg-canvas text-ink">
-      <WorkspaceSidebar
-        active="journey"
-        onNewProof={openProofForm}
-        onLogout={handleLogout}
-      />
-
-      <div className="min-w-0 flex-1">
-        {/* Top bar */}
-        <div className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur md:px-6">
-          <div className="flex items-center gap-3">
-            <span className="lg:hidden">
-              <Logo href="/home" />
-            </span>
-            <p className="hidden text-sm text-ink-3 lg:block">
-              <span className="text-ink">My Journey</span>
-            </p>
-          </div>
-          <div className="flex items-center gap-1">
-            {userId && (
-              <a href={`/profile/${userId}`} className="btn btn-ghost btn-sm">
-                <ExternalIcon size={14} />
-                <span className="hidden sm:inline">Public profile</span>
-              </a>
-            )}
-            <button
-              onClick={() => setEditingProfile(true)}
-              className="btn btn-ghost btn-sm"
-            >
-              <PencilIcon size={14} />
-              <span className="hidden sm:inline">Edit</span>
-            </button>
-            <button
-              onClick={handleLogout}
-              aria-label="Log out"
-              className="btn btn-ghost btn-sm lg:hidden"
-            >
-              <LogoutIcon size={14} />
-            </button>
-            <AccountChip fullName={user?.fullName} role={user?.role} />
-          </div>
-        </div>
-
+    <WorkspaceShell active="journey" title="My Journey" onNewProof={openProofForm}>
         <main className="page">
-          {/* Page header */}
-          <header>
-            <p className="font-serif text-xl text-ink-2 italic">
-              {greeting()}
-              {firstName(user?.fullName) ? `, ${firstName(user?.fullName)}` : ""}.
-            </p>
-
-            <div className="mt-5 flex items-start gap-5">
+          {/* Page header: who you are, and the two things you do with your profile. */}
+          <header className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 items-start gap-5">
               <Avatar name={name} size={64} />
               <div className="min-w-0">
                 <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
@@ -346,7 +299,7 @@ export default function DashboardPage() {
                   {headline || (
                     <button
                       onClick={() => setEditingProfile(true)}
-                      className="text-ink-3 hover:text-ink-2"
+                      className="text-ink-3 underline-offset-4 hover:text-ink-2 hover:underline"
                     >
                       Add a headline…
                     </button>
@@ -368,6 +321,18 @@ export default function DashboardPage() {
                   </span>
                 </div>
               </div>
+            </div>
+            <div className="flex shrink-0 gap-2 sm:pt-1">
+              <button onClick={() => setEditingProfile(true)} className="btn btn-secondary btn-sm">
+                <PencilIcon size={14} />
+                Edit profile
+              </button>
+              {userId && (
+                <Link href={`/profile/${userId}`} className="btn btn-ghost btn-sm">
+                  <ExternalIcon size={14} />
+                  View public profile
+                </Link>
+              )}
             </div>
           </header>
 
@@ -475,6 +440,13 @@ export default function DashboardPage() {
                   )}
                 </div>
               </section>
+
+              {userId && (
+                <SkillCheckPanel
+                  userId={userId}
+                  version={`${skills.length}-${proofs.length}-${proofs.reduce((sum, p) => sum + (p.reviewCount || 0), 0)}`}
+                />
+              )}
             </div>
 
             {/* Side column */}
@@ -574,7 +546,6 @@ export default function DashboardPage() {
             </aside>
           </div>
         </main>
-      </div>
 
       {/* New proof */}
       <Modal
@@ -695,6 +666,6 @@ export default function DashboardPage() {
           </div>
         </form>
       </Modal>
-    </div>
+    </WorkspaceShell>
   );
 }

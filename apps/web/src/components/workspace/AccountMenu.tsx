@@ -1,0 +1,112 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import Avatar from "../ui/Avatar";
+import { ChevronDownIcon, ExternalIcon, LogoutIcon, PlusIcon, RouteIcon } from "../ui/Icons";
+import { NAV, type WorkspaceSection } from "./WorkspaceSidebar";
+import { ROLE_LABELS, normalizeRole } from "../../lib/roles";
+
+type AccountMenuProps = {
+  userId: string;
+  canAddProof: boolean;
+  fullName?: string;
+  role?: string;
+  active: WorkspaceSection;
+  onLogout: () => void;
+};
+
+const item = "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm text-ink-2 hover:bg-paper-2 hover:text-ink";
+
+/** The signed-in person, with their pages and log out. On phones it also carries the navigation. */
+export default function AccountMenu({ userId, canAddProof, fullName, role, active, onLogout }: AccountMenuProps) {
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onClick(event: MouseEvent) {
+      if (!menu.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const roleLabel = ROLE_LABELS[normalizeRole(role)];
+
+  return (
+    <div ref={menu} className="relative ml-1">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex items-center gap-2 rounded-md py-1 pr-1.5 pl-1 hover:bg-paper-2 sm:pl-2"
+      >
+        <span className="hidden text-right leading-tight sm:block">
+          <span className="block max-w-40 truncate text-sm font-medium text-ink">{fullName || "You"}</span>
+          <span className="block text-xs text-ink-3">{roleLabel}</span>
+        </span>
+        <Avatar name={fullName} size={28} />
+        <ChevronDownIcon size={14} className="text-ink-3" />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 z-40 mt-1.5 w-60 rounded-lg border border-line bg-canvas p-1.5 shadow-[0_12px_32px_-12px_rgba(31,35,40,0.25)]"
+        >
+          <div className="flex items-center gap-2.5 px-2 py-2">
+            <Avatar name={fullName} size={32} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{fullName || "You"}</p>
+              <p className="text-xs text-ink-3">{roleLabel}</p>
+            </div>
+          </div>
+
+          <div className="my-1 border-t border-line" />
+          <Link href="/dashboard" role="menuitem" className={item} onClick={() => setOpen(false)}>
+            <RouteIcon size={15} /> My Journey
+          </Link>
+          <Link href={`/profile/${userId}`} role="menuitem" className={item} onClick={() => setOpen(false)}>
+            <ExternalIcon size={15} /> Public profile
+          </Link>
+
+          {/* The sidebar is hidden on smaller screens, so its actions and sections live here. */}
+          <div className="lg:hidden">
+            <div className="my-1 border-t border-line" />
+            {canAddProof && (
+              <Link href="/dashboard?new=proof" role="menuitem" className={item} onClick={() => setOpen(false)}>
+                <PlusIcon size={15} /> New proof
+              </Link>
+            )}
+            {NAV.filter((n) => n.section !== "journey").map(({ section, label, icon: Icon, href }) => (
+              <Link
+                key={section}
+                href={href}
+                role="menuitem"
+                aria-current={active === section ? "page" : undefined}
+                className={`${item} ${active === section ? "bg-paper-2 font-medium text-ink" : ""}`}
+                onClick={() => setOpen(false)}
+              >
+                <Icon size={15} /> {label}
+              </Link>
+            ))}
+          </div>
+
+          <div className="my-1 border-t border-line" />
+          <button type="button" role="menuitem" onClick={onLogout} className={item}>
+            <LogoutIcon size={15} /> Log out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

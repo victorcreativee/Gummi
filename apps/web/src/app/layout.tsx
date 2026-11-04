@@ -20,7 +20,7 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "GUMMI — Proof over noise",
+  title: "Gummi",
   description:
     "GUMMI helps skilled people prove what they can do, learn from real professionals, and get discovered through their work.",
 };

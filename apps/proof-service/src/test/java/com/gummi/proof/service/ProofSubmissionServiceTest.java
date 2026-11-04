@@ -37,7 +37,7 @@ class ProofSubmissionServiceTest {
         proofs = mock(ProofSubmissionRepository.class);
         reviews = mock(ProofReviewRepository.class);
         challenges = mock(ChallengeService.class);
-        service = new ProofSubmissionService(proofs, reviews, challenges);
+        service = new ProofSubmissionService(proofs, reviews, challenges, mock(Notifier.class));
 
         proof = new ProofSubmission();
         proof.setUserId(ownerId);
