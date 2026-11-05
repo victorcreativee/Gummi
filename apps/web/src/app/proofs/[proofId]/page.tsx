@@ -9,7 +9,6 @@ import FirstReadPanel from "../../../components/proof/FirstReadPanel";
 import OwnerActions from "../../../components/proof/OwnerActions";
 import {
   ExternalIcon,
-  SparkIcon,
 } from "../../../components/ui/Icons";
 import { getChallenge, getPerson, getProofById, getProofReviews, type ProofReview } from "../../../lib/api";
 import { categoryLabel, formatDate, humanize, proofStatus, safeLink } from "../../../lib/format";
@@ -228,8 +227,7 @@ export default async function ProofDetailPage({
 
             {proof.reviewNotes && (
               <aside className="mt-8 flex gap-3 rounded-lg bg-paper p-4">
-                <SparkIcon size={18} className="mt-0.5 shrink-0 text-brand" />
-                <div>
+                    <div>
                   <p className="text-sm font-medium">Reviewer note</p>
                   <p className="mt-1 text-sm leading-6 text-ink-2">{proof.reviewNotes}</p>
                 </div>
@@ -274,7 +272,7 @@ export default async function ProofDetailPage({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-6 text-sm text-ink-3">No feedback yet.</p>
+                <p className="mt-6 text-sm text-ink-3">Nobody&apos;s reviewed this yet.</p>
               )}
 
               <div className="mt-6">

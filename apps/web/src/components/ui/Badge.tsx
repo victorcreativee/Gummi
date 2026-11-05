@@ -18,7 +18,7 @@ type BadgeProps = {
 export default function Badge({ tone = "neutral", children, dot }: BadgeProps) {
   return (
     <span
-      className={`inline-flex h-6 items-center gap-1.5 rounded-full border px-2 text-xs font-medium whitespace-nowrap ${TONES[tone]}`}
+      className={`inline-flex h-6 items-center gap-1.5 rounded border px-1.5 text-xs font-medium whitespace-nowrap ${TONES[tone]}`}
     >
       {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
       {children}

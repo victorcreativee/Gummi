@@ -95,7 +95,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                   <ProjectStatusBadge status={project.status} />
                 </Property>
                 <Property label="Led by">
-                  {project.ownerName || "GUMMI member"}
+                  {project.ownerName || "Gummi member"}
                   {project.ownerRole && (
                     <span className="text-ink-3"> · {ROLE_LABELS[normalizeRole(project.ownerRole)]}</span>
                   )}
@@ -144,7 +144,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                     >
                       <Avatar name={member.name || undefined} size={28} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{member.name || "GUMMI member"}</p>
+                        <p className="truncate text-sm font-medium">{member.name || "Gummi member"}</p>
                         <p className="text-xs text-ink-3">{member.teamRole}</p>
                       </div>
                       {member.userRole && (

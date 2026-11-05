@@ -251,15 +251,14 @@ export default function DashboardPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas">
         <div className="flex items-center gap-3 text-sm text-ink-3">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-brand" />
-          Opening your workspace…
+One moment…
         </div>
       </main>
     );
   }
 
   const userId = getCurrentUserId();
-  const name = user?.fullName || "GUMMI member";
+  const name = user?.fullName || "Gummi member";
   const activityDates = [
     ...proofs.map((p) => p.createdAt),
     ...skills.map((s) => s.createdAt),
@@ -418,10 +417,7 @@ export default function DashboardPage() {
                 <div className="card mt-3 divide-y divide-line overflow-hidden">
                   {proofs.length === 0 ? (
                     <div className="px-6 py-12 text-center">
-                      <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-paper text-ink-3">
-                        <LedgerIcon size={18} />
-                      </div>
-                      <h3 className="mt-4 text-sm font-semibold">
+                      <h3 className="text-sm font-semibold">
                         Your ledger is empty — for now
                       </h3>
                       <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-ink-2">
@@ -500,7 +496,7 @@ export default function DashboardPage() {
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {skills.length === 0 ? (
-                    <p className="text-ink-3">No skills yet.</p>
+                    <p className="text-ink-3">Add the first thing you&apos;re good at.</p>
                   ) : (
                     skills.map((skill) => (
                       <span

@@ -30,14 +30,7 @@ function SampleGraph() {
 /** The public home page. Same design and words as gummiapp.com, with sign-up and log-in links. */
 export default function HomePage() {
   return (
-    <div id="lp" className="lp" suppressHydrationWarning>
-      {/* Apply the saved theme before paint, so there's no flash. */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html:
-            'try{var t=localStorage.getItem("gummi-theme");if(t==="light"||t==="dark")document.getElementById("lp").dataset.theme=t}catch(e){}',
-        }}
-      />
+    <div className="lp">
         {/* Craft patterns, drawn once and reused: Imigongo (Rwandan geometric art) and agaseke weaving. */}
         <svg width="0" height="0" className="defs" aria-hidden="true">
           <defs>

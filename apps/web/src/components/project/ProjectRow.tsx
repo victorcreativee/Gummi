@@ -28,7 +28,7 @@ export default function ProjectRow({ project }: { project: Project }) {
         )}
         <p className="mt-2 text-xs text-ink-3 tabular-nums">
           {project.memberCount} of {project.teamSize} people · Led by{" "}
-          {project.ownerName || "GUMMI member"}
+          {project.ownerName || "Gummi member"}
         </p>
       </Link>
     </li>

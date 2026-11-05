@@ -140,7 +140,7 @@ export default async function SessionPage({ params }: SessionPageProps) {
                     <li key={seat.id}>
                       <Link
                         href={`/profile/${seat.userId}`}
-                        className="flex items-center gap-2 rounded-full border border-line py-1 pr-3 pl-1 text-sm hover:bg-paper"
+                        className="flex items-center gap-2 rounded-md border border-line py-1 pr-3 pl-1 text-sm hover:bg-paper"
                       >
                         <Avatar name={seat.name} size={22} />
                         {seat.name}
@@ -149,7 +149,7 @@ export default async function SessionPage({ params }: SessionPageProps) {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-4 text-sm text-ink-3">No seats taken yet.</p>
+                <p className="mt-4 text-sm text-ink-3">Be the first to take a seat.</p>
               )}
 
               <div className="mt-6">

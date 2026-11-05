@@ -22,7 +22,7 @@ export type ExplorePerson = {
 };
 
 /**
- * Everyone on GUMMI with their trust signals, joined from the services that own each piece.
+ * Everyone on Gummi with their trust signals, joined from the services that own each piece.
  * Fine at today's size; a search index should replace this once the directory grows.
  */
 export async function getExplorePeople(): Promise<ExplorePerson[]> {

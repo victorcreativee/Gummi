@@ -18,17 +18,10 @@ import {
 } from "../../lib/api";
 import { firstName, greeting, humanize } from "../../lib/format";
 import { suggestFor, type Suggestion } from "../../lib/suggest";
-import { ROLE_LABELS, Role, normalizeRole } from "../../lib/roles";
+import { Role, normalizeRole } from "../../lib/roles";
 import WorkspaceShell from "../../components/workspace/WorkspaceShell";
-import Badge from "../../components/ui/Badge";
 import {
   ArrowRightIcon,
-  BookIcon,
-  BriefcaseIcon,
-  CheckIcon,
-  CompassIcon,
-  FolderIcon,
-  TargetIcon,
 } from "../../components/ui/Icons";
 
 type GummiUser = {
@@ -80,7 +73,7 @@ function journeyFor(role: Role, s: Snapshot): Step[] {
         : "Members and teams should know who you are and what you care about.",
     done: s.hasHeadline,
     live: true,
-    href: "/dashboard",
+    href: "/welcome",
   };
 
   if (role === "ORGANIZATION") {
@@ -199,64 +192,6 @@ function journeyFor(role: Role, s: Snapshot): Step[] {
   ];
 }
 
-const SECTIONS: { label: string; icon: typeof CompassIcon; href?: string; copy: Record<Role, string> }[] = [
-  {
-    label: "Explore",
-    icon: CompassIcon,
-    href: "/explore",
-    copy: {
-      MEMBER: "Find Experts, teams and organizations worth learning from.",
-      EXPERT: "Find Members whose work shows real potential.",
-      ORGANIZATION: "Search talent by verified proof of work.",
-      PARTNER: "Discover underrated builders and active teams.",
-    },
-  },
-  {
-    label: "Learn",
-    icon: BookIcon,
-    href: "/learn",
-    copy: {
-      MEMBER: "Short, affordable sessions taught by people doing the work.",
-      EXPERT: "Run workshops and live critiques for a small fee.",
-      ORGANIZATION: "Sponsor learning in the skills you hire for.",
-      PARTNER: "Fund programmes that grow the next builders.",
-    },
-  },
-  {
-    label: "Challenges",
-    icon: TargetIcon,
-    href: "/challenges",
-    copy: {
-      MEMBER: "Practical tasks that turn into proof of work.",
-      EXPERT: "Create challenges and review submissions.",
-      ORGANIZATION: "Post real industry problems to the community.",
-      PARTNER: "See who rises to the hardest problems.",
-    },
-  },
-  {
-    label: "Projects",
-    icon: FolderIcon,
-    href: "/projects",
-    copy: {
-      MEMBER: "Join teams, build together, earn teammate ratings.",
-      EXPERT: "Mentor teams or start one of your own.",
-      ORGANIZATION: "Sponsor projects and recruit whole teams.",
-      PARTNER: "Observe teams by how they actually deliver.",
-    },
-  },
-  {
-    label: "Opportunities",
-    icon: BriefcaseIcon,
-    href: "/opportunities",
-    copy: {
-      MEMBER: "Jobs, freelance work and startup seats unlocked by trust.",
-      EXPERT: "Advisory, teaching and founding opportunities.",
-      ORGANIZATION: "Offer roles to people who've proven themselves.",
-      PARTNER: "Funding and programme seats for promising teams.",
-    },
-  },
-];
-
 export default function HomePage() {
   const router = useRouter();
   const [user, setUser] = useState<GummiUser | null>(null);
@@ -338,7 +273,12 @@ export default function HomePage() {
             {
               userId: currentUserId,
               skills: skills.map((skill: { skillName: string }) => skill.skillName),
-              fields: [...new Set<string>(proofs.map((p: { careerCategory: string }) => p.careerCategory))],
+              // The field chosen at welcome counts before any proof exists.
+              fields: [
+                ...new Set<string>(
+                  [profile?.careerCategory, ...proofs.map((p: { careerCategory: string }) => p.careerCategory)].filter(Boolean)
+                ),
+              ],
               trust,
               doneIds,
             },
@@ -354,8 +294,7 @@ export default function HomePage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas">
         <div className="flex items-center gap-3 text-sm text-ink-3">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-brand" />
-          Opening GUMMI…
+          One moment…
         </div>
       </main>
     );
@@ -366,187 +305,116 @@ export default function HomePage() {
   const next = steps.find((step) => !step.done && step.live);
   const doneCount = steps.filter((step) => step.done).length;
   const isBuilder = role === "MEMBER" || role === "EXPERT";
+  const name = isBuilder ? firstName(user.fullName) : user.fullName;
+  const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+  const summary = !isBuilder
+    ? "See who's building, and what you could do together."
+    : snapshot.proofCount === 0
+      ? "Your profile is ready. Now let's put some work on it."
+      : snapshot.verifiedCount > 0
+        ? `${plural(snapshot.proofCount, "proof")} shared, ${snapshot.verifiedCount} verified.`
+        : `${plural(snapshot.proofCount, "proof")} shared. Reviews make them count.`;
 
   return (
     <WorkspaceShell active="home" title="Home">
 
         <main className="page">
           <header>
-            <p className="font-serif text-xl text-ink-2 italic">
+            <h1 className="font-serif text-4xl tracking-tight md:text-5xl">
               {greeting()}
-              {firstName(user.fullName) ? `, ${firstName(user.fullName)}` : ""}.
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-semibold tracking-tight">
-                {isBuilder ? "Your work, moving forward" : "Welcome to GUMMI"}
-              </h1>
-              <Badge tone="brand">{ROLE_LABELS[role]}</Badge>
-            </div>
+              {name ? `, ${name}` : ""}.
+            </h1>
+            <p className="mt-2 text-ink-2">{summary}</p>
           </header>
 
           {next && (
-            <section className="mt-8 flex flex-col gap-4 rounded-lg border border-line bg-paper p-5 sm:flex-row sm:items-center sm:justify-between">
+            <section className="mt-8 flex flex-col gap-4 rounded-lg bg-paper p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs font-medium text-ink-3">Next step</p>
-                <p className="mt-1 font-semibold">{next.label}</p>
+                <p className="font-medium">{next.label}</p>
                 <p className="mt-0.5 text-sm text-ink-2">{next.detail}</p>
               </div>
               {next.href && (
                 <a href={next.href} className="btn btn-primary btn-sm shrink-0">
-                  Continue
+                  Do this next
                   <ArrowRightIcon size={14} />
                 </a>
               )}
             </section>
           )}
 
-          {isBuilder && (
-            <dl className="mt-8 grid grid-cols-3 divide-x divide-line rounded-lg border border-line">
-              {[
-                ["Proofs", snapshot.proofCount],
-                ["Skills", snapshot.skillCount],
-                ["Verified", snapshot.verifiedCount],
-              ].map(([label, value]) => (
-                <div key={label} className="px-4 py-3">
-                  <dt className="text-xs text-ink-3">{label}</dt>
-                  <dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_300px]">
-            <section>
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <h2 className="text-sm font-semibold">Your journey</h2>
-                  <p className="mt-0.5 text-sm text-ink-2">
-                    Challenge, proof, trust, opportunity. One step at a time.
-                  </p>
-                </div>
-                <span className="text-xs text-ink-3">
-                  {doneCount} of {steps.length}
-                </span>
-              </div>
-
-              <ol className="mt-4">
-                {steps.map((step, index) => {
-                  const isNext = step === next;
-                  return (
-                    <li key={step.label} className="relative flex gap-4 pb-5 last:pb-0">
-                      {index < steps.length - 1 && (
-                        <span className="absolute top-6 bottom-0 left-[9px] w-px bg-line" />
-                      )}
-                      <span
-                        className={`relative mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] ${
-                          step.done
-                            ? "border-brand bg-brand text-white"
-                            : isNext
-                              ? "border-brand bg-canvas text-brand"
-                              : "border-line-2 bg-canvas text-ink-3"
-                        }`}
-                      >
-                        {step.done ? <CheckIcon size={11} strokeWidth={3} /> : index + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p
-                            className={`text-sm ${
-                              step.done ? "text-ink-3" : step.live ? "font-medium text-ink" : "text-ink-2"
-                            }`}
-                          >
-                            {step.label}
-                          </p>
-                          {!step.live && !step.done && <Badge>Soon</Badge>}
-                        </div>
-                        <p className="mt-0.5 text-sm text-ink-3">{step.detail}</p>
-                      </div>
+          <div className="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-2">
+            {suggestions.length > 0 && (
+              <section>
+                <h2 className="text-sm font-semibold">Worth a look</h2>
+                <ul className="mt-2 divide-y divide-line">
+                  {suggestions.slice(0, 3).map((suggestion) => (
+                    <li key={suggestion.href}>
+                      <a href={suggestion.href} className="group block py-3">
+                        <p className="truncate text-sm font-medium group-hover:underline">{suggestion.title}</p>
+                        <p className="mt-0.5 truncate text-xs text-ink-3">
+                          {suggestion.kind} · {suggestion.detail}
+                        </p>
+                        <p className="mt-1 text-xs text-ink-2">{suggestion.reason}</p>
+                      </a>
                     </li>
-                  );
-                })}
-              </ol>
-            </section>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-            <aside>
-              {suggestions.length > 0 && (
-                <div className="mb-10">
-                  <h2 className="text-sm font-semibold">Suggested for you</h2>
-                  <p className="mt-0.5 text-sm text-ink-2">Picked from your skills and the work you&apos;ve shown.</p>
-                  <ul className="mt-4 divide-y divide-line rounded-lg border border-line">
-                    {suggestions.map((suggestion) => (
-                      <li key={suggestion.href}>
-                        <a href={suggestion.href} className="block px-4 py-3 hover:bg-paper">
-                          <p className="text-xs text-ink-3">{suggestion.kind}</p>
-                          <p className="mt-0.5 truncate text-sm font-medium">{suggestion.title}</p>
-                          <p className="mt-0.5 truncate text-xs text-ink-3">{suggestion.detail}</p>
-                          <p className="mt-1.5 text-xs text-brand">{suggestion.reason}</p>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {isBuilder && queue.length > 0 && (
-                <div className="mb-10">
-                  <h2 className="text-sm font-semibold">Give feedback</h2>
-                  <p className="mt-0.5 text-sm text-ink-2">
-                    Work from others waiting for an honest review.
-                  </p>
-                  <ul className="mt-4 divide-y divide-line rounded-lg border border-line">
-                    {queue.map((proof) => (
-                      <li key={proof.id}>
-                        <a
-                          href={`/proofs/${proof.id}#feedback`}
-                          className="block px-4 py-3 hover:bg-paper"
-                        >
-                          <p className="truncate text-sm font-medium">{proof.title}</p>
-                          <p className="mt-0.5 text-xs text-ink-3">
-                            {humanize(proof.careerCategory)} ·{" "}
-                            {proof.reviewCount
-                              ? `${proof.reviewCount} ${proof.reviewCount === 1 ? "review" : "reviews"}`
-                              : "No reviews yet"}
-                          </p>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <h2 className="text-sm font-semibold">Across GUMMI</h2>
-              <p className="mt-0.5 text-sm text-ink-2">Where the work happens.</p>
-              <ul className="mt-4 divide-y divide-line rounded-lg border border-line">
-                {SECTIONS.map(({ label, icon: Icon, href, copy }) => {
-                  const body = (
-                    <>
-                      <Icon size={16} className="mt-0.5 shrink-0 text-ink-3" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium">{label}</p>
-                        <p className="mt-0.5 text-sm text-ink-2">{copy[role]}</p>
-                      </div>
-                      {href ? (
-                        <ArrowRightIcon size={14} className="mt-1 shrink-0 text-ink-3" />
-                      ) : (
-                        <span className="shrink-0 text-xs text-ink-3">Soon</span>
-                      )}
-                    </>
-                  );
-                  return (
-                    <li key={label}>
-                      {href ? (
-                        <a href={href} className="flex gap-3 px-4 py-3 hover:bg-paper">
-                          {body}
-                        </a>
-                      ) : (
-                        <div className="flex gap-3 px-4 py-3">{body}</div>
-                      )}
+            {isBuilder && queue.length > 0 && (
+              <section>
+                <h2 className="text-sm font-semibold">Someone&apos;s waiting on a review</h2>
+                <ul className="mt-2 divide-y divide-line">
+                  {queue.slice(0, 3).map((proof) => (
+                    <li key={proof.id}>
+                      <a href={`/proofs/${proof.id}#feedback`} className="group block py-3">
+                        <p className="truncate text-sm font-medium group-hover:underline">{proof.title}</p>
+                        <p className="mt-0.5 text-xs text-ink-3">
+                          {humanize(proof.careerCategory)} ·{" "}
+                          {proof.reviewCount
+                            ? `${proof.reviewCount} ${proof.reviewCount === 1 ? "review" : "reviews"} so far`
+                            : "Nobody's reviewed it yet"}
+                        </p>
+                      </a>
                     </li>
-                  );
-                })}
-              </ul>
-            </aside>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
+
+          <details className="group mt-12 border-t border-line pt-4" open={!isBuilder}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm text-ink-2 hover:text-ink">
+              <span>Where you are on Gummi</span>
+              <span className="text-xs text-ink-3 tabular-nums">
+                {doneCount} of {steps.length} done
+              </span>
+            </summary>
+            <ol className="mt-5 grid gap-x-16 gap-y-4 lg:grid-cols-2">
+              {steps.map((step) => (
+                <li key={step.label} className="flex gap-3">
+                  <span
+                    className={`mt-1.5 h-2 w-2 shrink-0 rotate-45 border ${
+                      step.done ? "border-clay bg-clay" : step === next ? "border-clay" : "border-line-2"
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <p className={`text-sm ${step.done ? "text-ink-3" : "text-ink"}`}>
+                      {step.href && !step.done ? (
+                        <a href={step.href} className="hover:underline">
+                          {step.label}
+                        </a>
+                      ) : (
+                        step.label
+                      )}
+                    </p>
+                    {!step.done && <p className="mt-0.5 text-xs text-ink-3">{step.detail}</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </details>
         </main>
     </WorkspaceShell>
   );

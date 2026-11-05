@@ -388,7 +388,7 @@ function PosterView({ opportunity }: { opportunity: Opportunity }) {
       </p>
 
       {applications === null ? null : applications.length === 0 ? (
-        <p className="mt-4 text-sm text-ink-3">No applications yet.</p>
+        <p className="mt-4 text-sm text-ink-3">Nobody&apos;s applied yet. Give it a few days.</p>
       ) : (
         <ul className="mt-4 divide-y divide-line rounded-md border border-line">
           {applications.map((application) => (

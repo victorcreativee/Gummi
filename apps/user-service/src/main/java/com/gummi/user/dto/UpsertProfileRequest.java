@@ -1,6 +1,7 @@
 package com.gummi.user.dto;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
@@ -23,6 +24,28 @@ public class UpsertProfileRequest {
 
     @Size(max = 1000, message = "Your story can be at most 1000 characters")
     private String story;
+
+    @Pattern(regexp = "TECH_BUILDER|CREATIVE_DESIGNER|VISUAL_MEDIA_CREATOR|CONTENT_DIGITAL_MARKETER",
+            message = "Choose one of the listed fields")
+    private String careerCategory;
+
+    @Pattern(regexp = "[A-Z_]{1,30}", message = "Choose one of the listed goals")
+    private String goal;
+
+    /** True when this save finishes the welcome. */
+    private boolean onboarded;
+
+    public String getCareerCategory() {
+        return careerCategory;
+    }
+
+    public String getGoal() {
+        return goal;
+    }
+
+    public boolean isOnboarded() {
+        return onboarded;
+    }
 
     public UUID getUserId() {
         return userId;

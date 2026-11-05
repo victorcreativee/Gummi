@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Badge from "../ui/Badge";
-import { SparkIcon } from "../ui/Icons";
 import { getMySkillEvaluation, requestSkillEvaluation, type MySkillEvaluation } from "../../lib/api";
 
 const EVIDENCE = {
@@ -49,9 +48,7 @@ export default function AiSkillEvaluation({ version }: { version: string }) {
   return (
     <div className="card mt-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm font-medium">
-          <SparkIcon size={15} className="text-brand" /> AI evaluation
-        </p>
+        <p className="text-sm font-medium">AI evaluation</p>
         {running ? (
           <span className="text-xs text-ink-3">Reading your work…</span>
         ) : (

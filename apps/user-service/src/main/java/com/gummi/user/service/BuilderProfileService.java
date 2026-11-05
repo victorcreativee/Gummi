@@ -29,6 +29,16 @@ public class BuilderProfileService {
         profile.setAvailability(clean(request.getAvailability()));
         profile.setBuildingNow(clean(request.getBuildingNow()));
         profile.setStory(clean(request.getStory()));
+        // Only the welcome sends these, so the profile editor's saves must leave them alone.
+        if (request.getCareerCategory() != null) {
+            profile.setCareerCategory(request.getCareerCategory());
+        }
+        if (request.getGoal() != null) {
+            profile.setGoal(request.getGoal());
+        }
+        if (request.isOnboarded()) {
+            profile.markOnboarded();
+        }
         profile.touch();
 
         return profileRepository.save(profile);

@@ -27,7 +27,7 @@ export default function RegisterPage() {
       localStorage.setItem("gummi_token", result.token);
       localStorage.setItem("gummi_user", JSON.stringify(result));
 
-      router.push("/home");
+      router.push("/welcome");
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Something went wrong"
@@ -89,15 +89,15 @@ export default function RegisterPage() {
 
         <div>
           <label htmlFor="fullName" className="label">
-            {role === "MEMBER" ? "Full name" : "Your name"}
+            {role === "MEMBER" ? "Full name" : "Name of your organization"}
           </label>
           <input
             id="fullName"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             required
-            autoComplete="name"
-            placeholder="Amani Uwase"
+            autoComplete={role === "MEMBER" ? "name" : "organization"}
+            placeholder={role === "MEMBER" ? "Amani Uwase" : "Kigali Studio"}
             className="input h-10"
           />
         </div>

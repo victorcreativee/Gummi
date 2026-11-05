@@ -126,12 +126,6 @@ export const XIcon = (p: IconProps) => (
   </Base>
 );
 
-export const SparkIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" />
-  </Base>
-);
-
 export const ToolIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5 2.5-2.5z" />

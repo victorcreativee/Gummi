@@ -42,7 +42,7 @@ export default function WorkspaceShell({ active, title, actions, onNewProof, chi
       />
 
       <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-20 grid h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur md:grid-cols-[minmax(0,1fr)_minmax(16rem,28rem)_minmax(0,1fr)] md:px-6">
+        <div className="sticky top-0 z-20 grid h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur md:grid-cols-[minmax(0,1fr)_minmax(12rem,28rem)_auto] md:px-6 xl:grid-cols-[minmax(0,1fr)_28rem_minmax(0,1fr)]">
           <div className="flex min-w-0 items-center gap-3">
             <span className="lg:hidden">
               <Logo href="/home" />

@@ -36,7 +36,7 @@ function SubmissionRow({ submission, rank }: { submission: ChallengeSubmission; 
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{submission.title}</p>
           <p className="mt-0.5 text-xs text-ink-3">
-            {submission.ownerName || "GUMMI member"} · {formatDate(submission.createdAt)}
+            {submission.ownerName || "Gummi member"} · {formatDate(submission.createdAt)}
           </p>
         </div>
         <div className="shrink-0 text-right">

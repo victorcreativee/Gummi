@@ -13,7 +13,6 @@ import {
   ClockIcon,
   LedgerIcon,
   PinIcon,
-  SparkIcon,
 } from "../../../components/ui/Icons";
 import {
   getBuilderSkills,
@@ -56,7 +55,7 @@ export default async function PublicProfilePage({
 
   const typedSkills = skills as Skill[];
   const typedProofs = proofs as Proof[];
-  const name = person?.fullName || "GUMMI member";
+  const name = person?.fullName || "Gummi member";
   const role = normalizeRole(person?.role);
   const activityDates = [
     ...typedProofs.map((p) => p.createdAt),
@@ -106,10 +105,10 @@ export default async function PublicProfilePage({
 
             <div className="mt-6 rounded-lg border border-line bg-paper p-4">
               <p className="eyebrow flex items-center gap-1.5">
-                <SparkIcon size={13} /> Building now
+                Building now
               </p>
               <p className="mt-2 leading-6 text-ink">
-                {profile?.buildingNow || "Nothing shared yet."}
+                {profile?.buildingNow || "Hasn't said yet."}
               </p>
             </div>
 
@@ -184,7 +183,7 @@ export default async function PublicProfilePage({
               <div className="card mt-3 divide-y divide-line overflow-hidden">
                 {typedProofs.length === 0 ? (
                   <div className="px-6 py-10 text-center">
-                    <p className="text-sm font-semibold">No proof yet</p>
+                    <p className="text-sm font-semibold">Nothing shared yet</p>
                     <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-ink-2">
                       Projects, case studies and portfolio links will appear
                       here as they&apos;re shared.
@@ -206,7 +205,7 @@ export default async function PublicProfilePage({
 
               {projects.length === 0 ? (
                 <div className="card mt-3 px-6 py-10 text-center">
-                  <p className="text-sm font-semibold">No teams yet</p>
+                  <p className="text-sm font-semibold">Not on a team yet</p>
                   <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-ink-2">
                     Projects this person builds with others will appear here.
                   </p>

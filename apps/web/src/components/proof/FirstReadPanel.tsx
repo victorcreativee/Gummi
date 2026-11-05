@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Badge from "../ui/Badge";
-import { SparkIcon } from "../ui/Icons";
 import { getFirstRead, type FirstRead } from "../../lib/api";
 
 const EVIDENCE = {
@@ -73,7 +72,6 @@ export default function FirstReadPanel({ proofId }: { proofId: string }) {
     <section className="rounded-lg border border-line bg-paper p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <SparkIcon size={15} className="text-brand" />
           First read for reviewers
         </h3>
         {evidence && <Badge tone={evidence.tone}>{evidence.label}</Badge>}

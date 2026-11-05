@@ -75,7 +75,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
             <p className="font-medium">
               {selected === "LOOKING_FOR_MEMBERS"
                 ? "No teams are recruiting right now"
-                : "Nothing here yet"}
+                : "Nothing to show here yet"}
             </p>
             <p className="mt-1 text-sm text-ink-2">
               Members, Experts and Organizations can start a project and invite people in.

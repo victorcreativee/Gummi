@@ -291,7 +291,7 @@ function LeadTools({ project, members }: { project: Project; members: ProjectMem
             Requests to join{requests.length > 0 ? ` · ${requests.length}` : ""}
           </p>
           {requests.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-3">No requests yet.</p>
+            <p className="mt-2 text-sm text-ink-3">Nobody&apos;s asked to join yet.</p>
           ) : (
             <ul className="mt-2 divide-y divide-line rounded-md border border-line">
               {requests.map((request) => (
@@ -301,7 +301,7 @@ function LeadTools({ project, members }: { project: Project; members: ProjectMem
                     <div className="min-w-0">
                       <p className="text-sm">
                         <Link href={`/profile/${request.userId}`} className="font-medium hover:underline">
-                          {request.name || "GUMMI member"}
+                          {request.name || "Gummi member"}
                         </Link>
                         <span className="text-ink-3"> · {request.teamRole}</span>
                       </p>
@@ -344,7 +344,7 @@ function LeadTools({ project, members }: { project: Project; members: ProjectMem
               <li key={mate.id} className="flex items-center gap-3 px-3 py-2.5">
                 <Avatar name={mate.name || undefined} size={24} />
                 <p className="min-w-0 flex-1 truncate text-sm">
-                  {mate.name || "GUMMI member"}
+                  {mate.name || "Gummi member"}
                   <span className="text-ink-3"> · {mate.teamRole}</span>
                 </p>
                 <button
@@ -426,7 +426,7 @@ function RateTeammates({
           rated.includes(mate.userId) ? (
             <li key={mate.userId} className="flex items-center gap-3 rounded-md bg-paper px-3 py-2.5 text-sm">
               <Avatar name={mate.name || undefined} size={24} />
-              <span className="flex-1">{mate.name || "GUMMI member"}</span>
+              <span className="flex-1">{mate.name || "Gummi member"}</span>
               <span className="flex items-center gap-1 text-xs text-ok">
                 <CheckIcon size={12} strokeWidth={3} /> Rated
               </span>
@@ -475,7 +475,7 @@ function RateCard({ projectId, mate }: { projectId: string; mate: ProjectMember 
         <div className="flex items-center gap-3">
           <Avatar name={mate.name || undefined} size={28} />
           <div>
-            <p className="text-sm font-medium">{mate.name || "GUMMI member"}</p>
+            <p className="text-sm font-medium">{mate.name || "Gummi member"}</p>
             <p className="text-xs text-ink-3">{mate.teamRole}</p>
           </div>
         </div>

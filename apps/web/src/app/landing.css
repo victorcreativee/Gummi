@@ -40,7 +40,7 @@
 
 /* Dark tokens, used when the system asks for dark (unless the visitor chose light) or when chosen. */
 @media (prefers-color-scheme: dark) {
-  .lp:not([data-theme="light"]) {
+  :root:not([data-theme="light"]) .lp {
     --canvas: #16130f;
     --paper: #1d1914;
     --paper-2: #27221b;
@@ -71,7 +71,7 @@
     color-scheme: dark;
   }
 }
-.lp[data-theme="dark"] {
+:root[data-theme="dark"] .lp {
   --canvas: #16130f;
   --paper: #1d1914;
   --paper-2: #27221b;
@@ -105,11 +105,11 @@
 /* Logos and icons that differ by theme. */
 .lp .only-dark { display: none; }
 @media (prefers-color-scheme: dark) {
-  .lp:not([data-theme="light"]) .only-light { display: none; }
-  .lp:not([data-theme="light"]) .only-dark { display: block; }
+  :root:not([data-theme="light"]) .lp .only-light { display: none; }
+  :root:not([data-theme="light"]) .lp .only-dark { display: block; }
 }
-.lp[data-theme="dark"] .only-light { display: none; }
-.lp[data-theme="dark"] .only-dark { display: block; }
+:root[data-theme="dark"] .lp .only-light { display: none; }
+:root[data-theme="dark"] .lp .only-dark { display: block; }
 
 .lp * { box-sizing: border-box; }
 html:has(.lp) { scroll-behavior: smooth; scroll-padding-top: 72px; }
@@ -182,11 +182,11 @@ html:has(.lp) { scroll-behavior: smooth; scroll-padding-top: 72px; }
 .lp .theme-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .lp .theme-toggle .icon-sun { display: none; }
 @media (prefers-color-scheme: dark) {
-  .lp:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
-  .lp:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+  :root:not([data-theme="light"]) .lp .theme-toggle .icon-sun { display: block; }
+  :root:not([data-theme="light"]) .lp .theme-toggle .icon-moon { display: none; }
 }
-.lp[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
-.lp[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+:root[data-theme="dark"] .lp .theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .lp .theme-toggle .icon-moon { display: none; }
 
 /* Craft patterns: decoration only, always quiet. */
 .lp .hero-pattern, .lp .feature-pattern, .lp .story-pattern, .lp .join-pattern, .lp .band, .lp .role-mark { color: var(--clay); }

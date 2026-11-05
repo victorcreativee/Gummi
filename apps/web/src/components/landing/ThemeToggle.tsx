@@ -1,37 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { setTheme, useIsDark } from "../../lib/theme";
 
 /** Light or dark for the home page: follows the system until the visitor picks, then remembers. */
 export default function ThemeToggle() {
-  const [dark, setDark] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const page = document.getElementById("lp");
-    const query = window.matchMedia("(prefers-color-scheme: dark)");
-    const read = () => setDark(page?.dataset.theme === "dark" || (!page?.dataset.theme && query.matches));
-    read();
-    query.addEventListener("change", read);
-    return () => query.removeEventListener("change", read);
-  }, []);
-
-  function toggle() {
-    const page = document.getElementById("lp");
-    if (!page) return;
-    const next = dark ? "light" : "dark";
-    page.dataset.theme = next;
-    try {
-      localStorage.setItem("gummi-theme", next);
-    } catch {
-      // Private windows can block storage; the switch still works for this visit.
-    }
-    setDark(!dark);
-  }
+  const dark = useIsDark();
 
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={() => setTheme(dark ? "light" : "dark")}
       className="theme-toggle"
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title="Switch theme"

@@ -42,7 +42,7 @@ export default function LoginPage() {
       quote="Your work becomes your signal. Pick up where you left off."
       footer={
         <>
-          New to GUMMI?{" "}
+          New to Gummi?{" "}
           <a href="/register" className="link font-medium">
             Create an account
           </a>

@@ -179,7 +179,7 @@ export default function SessionPanel({ session, seats }: SessionPanelProps) {
           {session.priceUsd > 0 ? (
             <p className="mt-0.5 text-sm text-ink-2">
               {formatPrice(session.priceUsd)}: {formatCents(session.hostEarningsCents)} to{" "}
-              {session.hostName}, {formatCents(session.platformFeeCents)} to GUMMI.
+              {session.hostName}, {formatCents(session.platformFeeCents)} to Gummi.
             </p>
           ) : (
             <p className="mt-0.5 text-sm text-ink-2">Free.</p>

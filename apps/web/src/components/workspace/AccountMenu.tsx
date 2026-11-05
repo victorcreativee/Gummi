@@ -6,6 +6,7 @@ import Avatar from "../ui/Avatar";
 import { ChevronDownIcon, ExternalIcon, LogoutIcon, PlusIcon, RouteIcon } from "../ui/Icons";
 import { NAV, type WorkspaceSection } from "./WorkspaceSidebar";
 import { ROLE_LABELS, normalizeRole } from "../../lib/roles";
+import { setTheme, useThemeChoice, type ThemeChoice } from "../../lib/theme";
 
 type AccountMenuProps = {
   userId: string;
@@ -16,12 +17,19 @@ type AccountMenuProps = {
   onLogout: () => void;
 };
 
+const THEMES: { value: ThemeChoice; label: string }[] = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "system", label: "Auto" },
+];
+
 const item = "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm text-ink-2 hover:bg-paper-2 hover:text-ink";
 
 /** The signed-in person, with their pages and log out. On phones it also carries the navigation. */
 export default function AccountMenu({ userId, canAddProof, fullName, role, active, onLogout }: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
+  const theme = useThemeChoice();
 
   useEffect(() => {
     if (!open) return;
@@ -99,6 +107,26 @@ export default function AccountMenu({ userId, canAddProof, fullName, role, activ
                 <Icon size={15} /> {label}
               </Link>
             ))}
+          </div>
+
+          <div className="my-1 border-t border-line" />
+          <div className="flex items-center justify-between gap-3 px-2 py-1.5">
+            <span className="text-sm text-ink-2">Theme</span>
+            <div role="group" aria-label="Theme" className="flex rounded-md bg-paper-2 p-0.5">
+              {THEMES.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={theme === value}
+                  onClick={() => setTheme(value)}
+                  className={`rounded px-2 py-0.5 text-xs ${
+                    theme === value ? "bg-canvas font-medium text-ink shadow-sm" : "text-ink-3 hover:text-ink"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="my-1 border-t border-line" />

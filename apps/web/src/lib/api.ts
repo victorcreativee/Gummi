@@ -90,6 +90,9 @@ export async function saveUserProfile(data: {
   availability: string;
   buildingNow: string;
   story: string;
+  careerCategory?: string;
+  goal?: string;
+  onboarded?: boolean;
 }) {
   const response = await fetch(`${API_BASE_URL}/api/users/profiles`, {
     method: "POST",

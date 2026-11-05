@@ -47,7 +47,7 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`w-full ${width} rounded-xl border border-line bg-canvas shadow-[0_16px_48px_-12px_rgba(0,0,0,0.25)]`}
+        className={`w-full ${width} rounded-lg border border-line bg-canvas shadow-[0_16px_48px_-12px_rgba(0,0,0,0.25)]`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
           <div>

@@ -258,7 +258,7 @@ export default function SessionForm({
               ? "People have reserved at this price, so it stays as it is."
               : priceUsd === 0
                 ? "Free for everyone."
-                : `You keep ${formatCents(priceUsd * 100 - feeCents)} a seat; GUMMI keeps ${formatCents(feeCents)} (${PLATFORM_FEE_PERCENT}%).`}
+                : `You keep ${formatCents(priceUsd * 100 - feeCents)} a seat; Gummi keeps ${formatCents(feeCents)} (${PLATFORM_FEE_PERCENT}%).`}
           </p>
         </div>
       </div>

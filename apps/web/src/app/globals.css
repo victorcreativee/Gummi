@@ -4,19 +4,21 @@
    GUMMI design tokens
    Calm, warm neutrals (paper) + ink text + one brand accent (blue).
    ------------------------------------------------------------------ */
+/* Warm, paper-like neutrals, GUMMI blue, and a clay accent from Rwandan craft. Same as gummiapp.com. */
 :root {
-  --canvas: #ffffff;
-  --paper: #f7f6f3;
-  --paper-2: #efede8;
-  --ink: #1f2328;
-  --ink-2: #57606a;
-  --ink-3: #8b929a;
-  --line: #e8e6e1;
-  --line-2: #d6d3cc;
+  --canvas: #fdfcfa;
+  --paper: #f6f3ee;
+  --paper-2: #eee9e1;
+  --ink: #1c1915;
+  --ink-2: #5a554d;
+  --ink-3: #8d877d;
+  --line: #e7e1d8;
+  --line-2: #d6cfc3;
 
   --brand: #0890e0;
   --brand-ink: #0670b8;
-  --brand-soft: #e7f3fc;
+  --brand-soft: #e6f2fb;
+  --clay: #b5532b;
 
   --ok: #1a7f37;
   --ok-soft: #e6f4ea;
@@ -25,26 +27,29 @@
   --danger: #c4314b;
   --danger-soft: #fdecee;
 
-  --graph-0: #ebe9e4;
+  --graph-0: #ebe6dd;
   --graph-1: #b5dcf6;
   --graph-2: #5cb4ec;
   --graph-3: #0890e0;
+  color-scheme: light;
 }
 
+/* Dark when the system asks for it (unless they chose light), or when they choose it. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #191919;
-    --paper: #202020;
-    --paper-2: #2a2a2a;
-    --ink: #e8e6e3;
-    --ink-2: #a8a49e;
-    --ink-3: #75716b;
-    --line: #2f2f2f;
-    --line-2: #3d3d3d;
+  :root:not([data-theme="light"]) {
+    --canvas: #16130f;
+    --paper: #1d1914;
+    --paper-2: #27221b;
+    --ink: #efe9e1;
+    --ink-2: #b3aa9d;
+    --ink-3: #807868;
+    --line: #2f2920;
+    --line-2: #40382c;
 
     --brand: #3aa7ec;
-    --brand-ink: #6cbdf2;
-    --brand-soft: #16293a;
+    --brand-ink: #72c0f3;
+    --brand-soft: #142836;
+    --clay: #e0784b;
 
     --ok: #57c27a;
     --ok-soft: #17291d;
@@ -53,11 +58,40 @@
     --danger: #f0738a;
     --danger-soft: #331a1f;
 
-    --graph-0: #2a2a2a;
+    --graph-0: #2a251e;
     --graph-1: #1d4766;
     --graph-2: #1f78b4;
     --graph-3: #3aa7ec;
+    color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --canvas: #16130f;
+  --paper: #1d1914;
+  --paper-2: #27221b;
+  --ink: #efe9e1;
+  --ink-2: #b3aa9d;
+  --ink-3: #807868;
+  --line: #2f2920;
+  --line-2: #40382c;
+
+  --brand: #3aa7ec;
+  --brand-ink: #72c0f3;
+  --brand-soft: #142836;
+  --clay: #e0784b;
+
+  --ok: #57c27a;
+  --ok-soft: #17291d;
+  --warn: #d9a440;
+  --warn-soft: #2d2513;
+  --danger: #f0738a;
+  --danger-soft: #331a1f;
+
+  --graph-0: #2a251e;
+  --graph-1: #1d4766;
+  --graph-2: #1f78b4;
+  --graph-3: #3aa7ec;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -72,6 +106,7 @@
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
+  --color-clay: var(--clay);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
@@ -82,10 +117,6 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-serif: var(--font-instrument-serif), Georgia, serif;
-}
-
-html {
-  color-scheme: light dark;
 }
 
 body {
@@ -181,3 +212,22 @@ body {
     @apply overflow-hidden rounded-lg border border-line;
   }
 }
+
+/* Each welcome question settles in gently. */
+@keyframes welcome-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.welcome-step { animation: welcome-in 0.28s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-step { animation: none; }
+}
+
+/* Images that differ by theme, such as the logo. */
+.only-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .only-light { display: none; }
+  :root:not([data-theme="light"]) .only-dark { display: block; }
+}
+:root[data-theme="dark"] .only-light { display: none; }
+:root[data-theme="dark"] .only-dark { display: block; }

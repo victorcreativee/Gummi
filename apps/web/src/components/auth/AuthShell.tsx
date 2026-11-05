@@ -32,7 +32,7 @@ export default function AuthShell({
         </div>
 
         <p className="text-center text-xs text-ink-3">
-          Proof over noise · GUMMI
+          Proof over noise · Gummi
         </p>
       </section>
 
@@ -40,7 +40,7 @@ export default function AuthShell({
         <p className="font-serif text-[34px] leading-tight text-ink">{quote}</p>
         <div className="mt-8 flex items-center gap-3 text-sm text-ink-2">
           <span className="h-px w-8 bg-line-2" />
-          The GUMMI community
+          The Gummi community
         </div>
       </aside>
     </main>
