@@ -1,6 +1,8 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
+import { DetailCrumb, DetailMissing, DetailTitle, PersonLink, Property, SectionTitle } from "../../../components/ui/Detail";
+import JumpAction from "../../../components/ui/JumpAction";
+import LevelMark from "../../../components/challenge/LevelMark";
 import SubmitWorkPanel from "../../../components/challenge/SubmitWorkPanel";
 import Badge from "../../../components/ui/Badge";
 import Avatar from "../../../components/ui/Avatar";
@@ -10,21 +12,12 @@ import {
   getChallengeSubmissions,
   type ChallengeSubmission,
 } from "../../../lib/api";
-import { categoryLabel, formatDate, formatDay, humanize, statusTone } from "../../../lib/format";
+import { categoryLabel, deadlineText, formatDate, statusTone } from "../../../lib/format";
 import { ROLE_LABELS, normalizeRole } from "../../../lib/roles";
 
 type ChallengePageProps = {
   params: Promise<{ challengeId: string }>;
 };
-
-function Property({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[120px_1fr] items-start gap-3 py-1.5 text-sm sm:grid-cols-[160px_1fr] lg:grid-cols-[96px_1fr]">
-      <dt className="pt-0.5 text-ink-3">{label}</dt>
-      <dd className="min-w-0 text-ink">{children}</dd>
-    </div>
-  );
-}
 
 function SubmissionRow({ submission, rank }: { submission: ChallengeSubmission; rank: number }) {
   const reviewed = (submission.reviewCount || 0) > 0;
@@ -66,31 +59,12 @@ export default async function ChallengePage({ params }: ChallengePageProps) {
     getChallengeSubmissions(challengeId).catch((): ChallengeSubmission[] => []),
   ]);
 
-  const crumb = (
-    <span>
-      <Link href="/challenges" className="text-ink-3 hover:text-ink">
-        Challenges
-      </Link>
-      {challenge && (
-        <>
-          <span className="text-ink-3"> / </span>
-          {challenge.title}
-        </>
-      )}
-    </span>
-  );
+  const crumb = <DetailCrumb href="/challenges" section="Challenges" title={challenge?.title} />;
 
   if (!challenge) {
     return (
       <WorkspaceShell active="challenges" title={crumb}>
-        <section className="mx-auto max-w-md px-4 py-24 text-center">
-          <p className="font-serif text-4xl italic">Hmm.</p>
-          <h1 className="mt-4 text-xl font-semibold">We couldn&apos;t find that challenge</h1>
-          <p className="mt-2 text-sm text-ink-2">The link may be incomplete.</p>
-          <Link href="/challenges" className="btn btn-primary mt-6">
-            All challenges
-          </Link>
-        </section>
+        <DetailMissing thing="challenge" href="/challenges" back="All challenges" />
       </WorkspaceShell>
     );
   }
@@ -103,14 +77,7 @@ export default async function ChallengePage({ params }: ChallengePageProps) {
         </Link>
 
         <div className="detail-grid mt-10">
-          <header className="min-w-0">
-            <p className="eyebrow">
-              {categoryLabel(challenge.careerCategory)} / {humanize(challenge.level)}
-            </p>
-            <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
-              {challenge.title}
-            </h1>
-          </header>
+          <DetailTitle eyebrow={categoryLabel(challenge.careerCategory)}>{challenge.title}</DetailTitle>
 
           <aside className="detail-side">
             <div className="lg:sticky lg:top-20">
@@ -118,39 +85,47 @@ export default async function ChallengePage({ params }: ChallengePageProps) {
                 <Property label="Status">
                   {challenge.open ? <Badge tone="ok" dot>Open</Badge> : <Badge>Closed</Badge>}
                 </Property>
-                <Property label="Deadline">
-                  {challenge.deadline ? formatDay(challenge.deadline) : "None"}
+                <Property label="Level">
+                  <LevelMark level={challenge.level} />
                 </Property>
+                <Property label="Deadline">{deadlineText(challenge)}</Property>
                 <Property label="Set by">
-                  {challenge.creatorName}
-                  <span className="text-ink-3">
-                    {" "}· {ROLE_LABELS[normalizeRole(challenge.creatorRole)]}
-                  </span>
+                  <PersonLink
+                    id={challenge.creatorId}
+                    name={challenge.creatorName}
+                    detail={ROLE_LABELS[normalizeRole(challenge.creatorRole)]}
+                  />
                 </Property>
                 <Property label="Posted">{formatDate(challenge.createdAt)}</Property>
               </dl>
+              {challenge.open && (
+                <JumpAction
+                  label="Take this on"
+                  target="submit"
+                  loginLabel="Log in to take this on"
+                  excludeIds={[challenge.creatorId, ...submissions.map((s) => s.userId)]}
+                />
+              )}
             </div>
           </aside>
 
           <div className="min-w-0">
-            <section className="mt-10">
-              <h2 className="text-lg font-semibold tracking-tight">The brief</h2>
-              <p className="mt-3 text-[15px] leading-7 whitespace-pre-line text-ink-2">
+            <section className="mt-8">
+              <SectionTitle>The brief</SectionTitle>
+              <p className="mt-3 text-[17px] leading-8 whitespace-pre-line text-ink">
                 {challenge.brief}
               </p>
             </section>
 
             <section className="mt-10">
-              <h2 className="text-lg font-semibold tracking-tight">What to submit</h2>
-              <p className="mt-3 text-[15px] leading-7 whitespace-pre-line text-ink-2">
+              <SectionTitle>What to submit</SectionTitle>
+              <p className="mt-3 text-[17px] leading-8 whitespace-pre-line text-ink">
                 {challenge.deliverables}
               </p>
             </section>
 
             <section id="submissions" className="mt-16 scroll-mt-20 border-t border-line pt-10">
-              <h2 className="text-lg font-semibold tracking-tight">
-                Submissions <span className="font-normal text-ink-3">{submissions.length}</span>
-              </h2>
+              <SectionTitle count={submissions.length}>Submissions</SectionTitle>
               <p className="mt-1 text-sm text-ink-2">
                 Ranked by verification score from peer and Expert reviews. Open one to review it.
               </p>
@@ -165,7 +140,7 @@ export default async function ChallengePage({ params }: ChallengePageProps) {
                 <p className="mt-6 text-sm text-ink-3">No submissions yet. Be the first.</p>
               )}
 
-              <div className="mt-6">
+              <div id="submit" className="mt-6 scroll-mt-20">
                 <SubmitWorkPanel
                   challengeId={challenge.id}
                   careerCategory={challenge.careerCategory}

@@ -1,5 +1,7 @@
-import Link from "next/link";
 import WorkspaceShell from "../../components/workspace/WorkspaceShell";
+import PageIntro from "../../components/ui/PageIntro";
+import FilterChips from "../../components/ui/FilterChips";
+import EmptyPanel from "../../components/ui/EmptyPanel";
 import StartProjectButton from "../../components/project/StartProjectButton";
 import ProjectRow from "../../components/project/ProjectRow";
 import { getPeople, getProjects, type PersonCard, type Project, type ProjectStatus } from "../../lib/api";
@@ -35,52 +37,32 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
   return (
     <WorkspaceShell active="projects" title="Projects">
       <main className="page">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">Projects</h1>
-            <p className="mt-2 max-w-xl text-sm text-ink-2">
-              Real teams building real things. When a project is completed, teammates rate each
-              other on reliability, contribution, communication and delivery.
-            </p>
-          </div>
-          <StartProjectButton />
-        </header>
+        <PageIntro title="Build something real, together." action={<StartProjectButton />}>
+          Join a team or start one. When a project is done, teammates rate each other on
+          reliability, contribution, communication and delivery.
+        </PageIntro>
 
-        <nav className="mt-8 flex flex-wrap gap-1.5" aria-label="Filter by status">
-          {TABS.map(({ value, label }) => {
-            const active = value === selected;
-            return (
-              <Link
-                key={label}
-                href={`/projects?status=${value || "ALL"}`}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-md border px-2.5 py-1 text-sm ${
-                  active ? "border-ink bg-ink text-canvas" : "border-line text-ink-2 hover:bg-paper-2"
-                }`}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
+        <FilterChips
+          label="Filter by status"
+          items={TABS.map(({ value, label }) => ({
+            label,
+            href: `/projects?status=${value || "ALL"}`,
+            active: value === selected,
+          }))}
+        />
 
         {projects.length > 0 ? (
           <ul className="card-list mt-6">
             {projects.map((project) => (
-              <ProjectRow key={project.id} project={project} />
+              <ProjectRow key={project.id} project={project} hideStatus={selected !== undefined} />
             ))}
           </ul>
         ) : (
-          <div className="mt-6 rounded-lg border border-dashed border-line-2 px-6 py-12 text-center">
-            <p className="font-medium">
-              {selected === "LOOKING_FOR_MEMBERS"
-                ? "No teams are recruiting right now"
-                : "Nothing to show here yet"}
-            </p>
-            <p className="mt-1 text-sm text-ink-2">
-              Members, Experts and Organizations can start a project and invite people in.
-            </p>
-          </div>
+          <EmptyPanel
+            title={selected === "LOOKING_FOR_MEMBERS" ? "No teams are recruiting right now" : "Nothing to show here yet"}
+          >
+            Professionals can start one, or join a team.
+          </EmptyPanel>
         )}
       </main>
     </WorkspaceShell>

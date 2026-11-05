@@ -21,7 +21,7 @@ export function EditOwnProfile({ userId }: { userId: string }) {
   const user = useStoredUser();
   if (user?.id !== userId) return null;
   return (
-    <Link href="/dashboard?edit=profile" className="btn btn-secondary btn-sm mt-5 w-full">
+    <Link href="/dashboard?edit=profile" className="btn btn-secondary btn-sm">
       <PencilIcon size={14} />
       Edit profile
     </Link>

@@ -27,7 +27,7 @@ type ProofFormProps = {
 
 const EMPTY: ProofInput = {
   title: "",
-  careerCategory: "TECH_BUILDER",
+  careerCategory: "SOFTWARE_ENGINEERING",
   proofType: "PROJECT",
   description: "",
   challenge: "",

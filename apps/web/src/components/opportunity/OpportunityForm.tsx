@@ -30,7 +30,7 @@ export default function OpportunityForm({
   const [type, setType] = useState(initial?.type ?? "JOB");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [careerCategory, setCareerCategory] = useState(initial?.careerCategory ?? "TECH_BUILDER");
+  const [careerCategory, setCareerCategory] = useState(initial?.careerCategory ?? "SOFTWARE_ENGINEERING");
   const [location, setLocation] = useState(initial?.location ?? "");
   const [compensation, setCompensation] = useState(initial?.compensation ?? "");
   const [minVerifiedProofs, setMinVerifiedProofs] = useState(initial?.minVerifiedProofs ?? 1);

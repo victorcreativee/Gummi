@@ -8,7 +8,7 @@ import AccountMenu from "./AccountMenu";
 import NotificationBell from "./NotificationBell";
 import SearchBox from "./SearchBox";
 import Logo from "../ui/Logo";
-import { SearchIcon } from "../ui/Icons";
+import { PlusIcon, SearchIcon } from "../ui/Icons";
 import { canBuild, signOut, useStoredUser } from "../../lib/session";
 
 type WorkspaceShellProps = {
@@ -34,12 +34,7 @@ export default function WorkspaceShell({ active, title, actions, onNewProof, chi
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
-      <WorkspaceSidebar
-        active={active}
-        onNewProof={
-          user && canBuild(user.role) ? (onNewProof ?? (() => router.push("/dashboard?new=proof"))) : undefined
-        }
-      />
+      <WorkspaceSidebar active={active} />
 
       <div className="min-w-0 flex-1">
         <div className="sticky top-0 z-20 grid h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur md:grid-cols-[minmax(0,1fr)_minmax(12rem,28rem)_auto] md:px-6 xl:grid-cols-[minmax(0,1fr)_28rem_minmax(0,1fr)]">
@@ -60,11 +55,21 @@ export default function WorkspaceShell({ active, title, actions, onNewProof, chi
               <SearchIcon size={16} />
             </Link>
             {actions}
+            {user && canBuild(user.role) && (
+              <button
+                type="button"
+                onClick={onNewProof ?? (() => router.push("/dashboard?new=proof"))}
+                aria-label="New proof"
+                className="btn btn-primary btn-sm mr-1"
+              >
+                <PlusIcon size={14} />
+                <span className="hidden sm:inline">New proof</span>
+              </button>
+            )}
             {user && <NotificationBell />}
             {user ? (
               <AccountMenu
                 userId={user.id}
-                canAddProof={canBuild(user.role)}
                 fullName={user.fullName}
                 role={user.role}
                 active={active}

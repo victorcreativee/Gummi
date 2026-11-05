@@ -20,6 +20,7 @@ import ActivityGraph from "../../components/workspace/ActivityGraph";
 import SkillCheckPanel from "../../components/skills/SkillCheckPanel";
 import ProofCard from "../../components/proof/ProofCard";
 import ProofForm from "../../components/proof/ProofForm";
+import UnlockPath from "../../components/skills/UnlockPath";
 import ReputationCard from "../../components/project/ReputationCard";
 import Avatar from "../../components/ui/Avatar";
 import Modal from "../../components/ui/Modal";
@@ -27,11 +28,9 @@ import {
   CheckIcon,
   ClockIcon,
   ExternalIcon,
-  LedgerIcon,
   PencilIcon,
   PinIcon,
   PlusIcon,
-  XIcon,
 } from "../../components/ui/Icons";
 
 type GummiUser = {
@@ -264,24 +263,6 @@ One moment…
     ...skills.map((s) => s.createdAt),
   ];
 
-  const checklist = [
-    {
-      label: "Tell people who you are",
-      done: profileSaved && Boolean(headline),
-      action: () => setEditingProfile(true),
-    },
-    {
-      label: "Add at least 3 skills",
-      done: skills.length >= 3,
-      action: () => document.getElementById("skill-input")?.focus(),
-    },
-    {
-      label: "Submit your first proof",
-      done: proofs.length > 0,
-      action: openProofForm,
-    },
-  ];
-  const doneCount = checklist.filter((c) => c.done).length;
   const verifiedCount = proofs.filter((p) => p.reviewStatus === "VERIFIED").length;
   const reviewsReceived = proofs.reduce((sum, p) => sum + (p.reviewCount || 0), 0);
 
@@ -304,21 +285,22 @@ One moment…
                     </button>
                   )}
                 </p>
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-3">
-                  <span className="inline-flex items-center gap-1.5">
-                    <PinIcon size={14} />
-                    {location || "No location"}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <ClockIcon size={14} />
-                    {availability || "Availability not set"}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <LedgerIcon size={14} />
-                    <span className="text-ink">{proofs.length}</span> proofs ·{" "}
-                    <span className="text-ink">{skills.length}</span> skills
-                  </span>
-                </div>
+                {(location || availability) && (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-3">
+                    {location && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <PinIcon size={14} />
+                        {location}
+                      </span>
+                    )}
+                    {availability && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <ClockIcon size={14} />
+                        {availability}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
             <div className="flex shrink-0 gap-2 sm:pt-1">
@@ -335,78 +317,10 @@ One moment…
             </div>
           </header>
 
-          {/* Getting started */}
-          {doneCount < checklist.length && (
-            <section className="mt-10 rounded-lg border border-line bg-paper p-5">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-sm font-semibold">Getting started</h2>
-                  <p className="mt-0.5 text-sm text-ink-2">
-                    Three small steps to a profile people trust.
-                  </p>
-                </div>
-                <span className="text-xs text-ink-3">
-                  {doneCount} of {checklist.length}
-                </span>
-              </div>
-              <div className="mt-3 h-1 overflow-hidden rounded-full bg-paper-2">
-                <div
-                  className="h-full rounded-full bg-brand transition-all"
-                  style={{ width: `${(doneCount / checklist.length) * 100}%` }}
-                />
-              </div>
-              <ul className="mt-4 space-y-1">
-                {checklist.map((item) => (
-                  <li key={item.label}>
-                    <button
-                      type="button"
-                      onClick={item.action}
-                      disabled={item.done}
-                      className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-paper-2 disabled:hover:bg-transparent"
-                    >
-                      <span
-                        className={`grid h-4 w-4 place-items-center rounded border ${
-                          item.done
-                            ? "border-brand bg-brand text-white"
-                            : "border-line-2 bg-canvas"
-                        }`}
-                      >
-                        {item.done && <CheckIcon size={11} strokeWidth={3} />}
-                      </span>
-                      <span
-                        className={item.done ? "text-ink-3 line-through" : "text-ink"}
-                      >
-                        {item.label}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_260px]">
-            {/* Main column */}
+          <div className="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_280px]">
             <div className="min-w-0 space-y-12">
-              <section>
-                <h2 className="text-sm font-semibold">Activity</h2>
-                <div className="card mt-3 p-5">
-                  <ActivityGraph dates={activityDates} weeks={52} />
-                </div>
-              </section>
-
               <section id="ledger" className="scroll-mt-16">
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <h2 className="text-sm font-semibold">Proof ledger</h2>
-                    <p className="mt-0.5 text-sm text-ink-2">
-                      Work you&apos;ve shared as evidence of real skill.
-                    </p>
-                  </div>
-                  <button onClick={openProofForm} className="btn btn-primary btn-sm">
-                    <PlusIcon size={14} /> New proof
-                  </button>
-                </div>
+                <h2 className="text-lg font-semibold tracking-tight">Your work</h2>
 
                 {proofMessage && !showProofForm && (
                   <p className="mt-3 flex items-center gap-2 text-sm text-ok">
@@ -417,17 +331,12 @@ One moment…
                 <div className="card mt-3 divide-y divide-line overflow-hidden">
                   {proofs.length === 0 ? (
                     <div className="px-6 py-12 text-center">
-                      <h3 className="text-sm font-semibold">
-                        Your ledger is empty — for now
-                      </h3>
+                      <h3 className="text-sm font-semibold">Your first proof goes here</h3>
                       <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-ink-2">
-                        Start with one real thing you&apos;ve built, designed,
-                        filmed, written or marketed. Small is fine.
+                        Start with one real thing you&apos;ve built, designed, filmed, written or
+                        marketed. Small is fine.
                       </p>
-                      <button
-                        onClick={openProofForm}
-                        className="btn btn-secondary btn-sm mt-5"
-                      >
+                      <button onClick={openProofForm} className="btn btn-secondary btn-sm mt-5">
                         <PlusIcon size={14} /> Add your first proof
                       </button>
                     </div>
@@ -440,103 +349,76 @@ One moment…
               {userId && (
                 <SkillCheckPanel
                   userId={userId}
-                  version={`${skills.length}-${proofs.length}-${proofs.reduce((sum, p) => sum + (p.reviewCount || 0), 0)}`}
-                />
+                  skills={skills}
+                  onRemove={handleRemoveSkill}
+                  version={`${skills.length}-${proofs.length}-${reviewsReceived}`}
+                >
+                  <form onSubmit={handleCustomSkillSubmit} className="mt-3 flex gap-1.5">
+                    <input
+                      id="skill-input"
+                      value={customSkill}
+                      onChange={(e) => setCustomSkill(e.target.value)}
+                      placeholder="Add a skill…"
+                      aria-label="Add a skill"
+                      maxLength={60}
+                      className="input h-9 min-w-0 flex-1"
+                    />
+                    <button disabled={savingSkill} className="btn btn-secondary" aria-label="Add skill">
+                      <PlusIcon size={14} />
+                    </button>
+                  </form>
+                  {skillMessage && <p className="mt-2 text-xs text-ink-3">{skillMessage}</p>}
+                </SkillCheckPanel>
               )}
+
+              <section>
+                <h2 className="text-lg font-semibold tracking-tight">Activity</h2>
+                <div className="mt-3">
+                  <ActivityGraph dates={activityDates} weeks={52} />
+                </div>
+              </section>
             </div>
 
-            {/* Side column */}
             <aside className="space-y-8 text-sm">
+              <UnlockPath />
               <section>
-                <h2 className="eyebrow">Trust</h2>
-                <dl className="mt-3 grid grid-cols-2 gap-3">
-                  <div className="rounded-md border border-line px-3 py-2">
-                    <dt className="text-xs text-ink-3">Verified proofs</dt>
-                    <dd className="mt-0.5 text-lg font-semibold tabular-nums">
-                      {verifiedCount}
-                      <span className="text-sm font-normal text-ink-3"> / {proofs.length}</span>
+                <h2 className="text-sm font-semibold">Trust</h2>
+                <dl className="mt-3 space-y-1.5">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-ink-2">Verified proofs</dt>
+                    <dd className="tabular-nums">
+                      {verifiedCount} of {proofs.length}
                     </dd>
                   </div>
-                  <div className="rounded-md border border-line px-3 py-2">
-                    <dt className="text-xs text-ink-3">Reviews received</dt>
-                    <dd className="mt-0.5 text-lg font-semibold tabular-nums">{reviewsReceived}</dd>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-ink-2">Reviews received</dt>
+                    <dd className="tabular-nums">{reviewsReceived}</dd>
                   </div>
                 </dl>
-                <p className="mt-4 text-xs font-medium text-ink-3">Collaboration</p>
+                <p className="mt-5 text-xs font-medium text-ink-3">From teammates</p>
                 <ReputationCard reputation={reputation} />
               </section>
 
               <section className="border-t border-line pt-6">
-                <h2 className="eyebrow">Building now</h2>
-                <p className="mt-2 leading-6 text-ink">
-                  {buildingNow || (
-                    <span className="text-ink-3">
-                      Tell people what you&apos;re working on.
-                    </span>
-                  )}
-                </p>
-              </section>
-
-              <section className="border-t border-line pt-6">
-                <h2 className="eyebrow">Story</h2>
-                <p className="mt-2 leading-6 whitespace-pre-line text-ink-2">
-                  {story || (
-                    <span className="text-ink-3">
-                      A few honest lines about your direction and ambition.
-                    </span>
-                  )}
-                </p>
-              </section>
-
-              <section className="border-t border-line pt-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="eyebrow">Skills</h2>
-                  <span className="text-xs text-ink-3">{skills.length}</span>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {skills.length === 0 ? (
-                    <p className="text-ink-3">Add the first thing you&apos;re good at.</p>
-                  ) : (
-                    skills.map((skill) => (
-                      <span
-                        key={skill.id}
-                        className="inline-flex items-center gap-1 rounded-md bg-paper-2 py-1 pr-1 pl-2 text-[13px] text-ink"
-                      >
-                        {skill.skillName}
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveSkill(skill)}
-                          aria-label={`Remove ${skill.skillName}`}
-                          className="rounded p-0.5 text-ink-3 hover:bg-line hover:text-ink"
-                        >
-                          <XIcon size={11} />
-                        </button>
-                      </span>
-                    ))
-                  )}
-                </div>
-
-                <form onSubmit={handleCustomSkillSubmit} className="mt-3 flex gap-1.5">
-                  <input
-                    id="skill-input"
-                    value={customSkill}
-                    onChange={(e) => setCustomSkill(e.target.value)}
-                    placeholder="Add a skill…"
-                    maxLength={60}
-                    className="input h-8 min-w-0 flex-1"
-                  />
+                <h2 className="text-sm font-semibold">About</h2>
+                {buildingNow || story ? (
+                  <>
+                    {buildingNow && (
+                      <p className="mt-2 leading-6 text-ink">
+                        <span className="text-ink-3">Building now: </span>
+                        {buildingNow}
+                      </p>
+                    )}
+                    {story && <p className="mt-2 leading-6 whitespace-pre-line text-ink-2">{story}</p>}
+                  </>
+                ) : (
                   <button
-                    disabled={savingSkill}
-                    className="btn btn-secondary btn-sm"
-                    aria-label="Add skill"
+                    type="button"
+                    onClick={() => setEditingProfile(true)}
+                    className="link mt-2 text-left leading-6"
                   >
-                    <PlusIcon size={14} />
+                    Say what you&apos;re working on and where you&apos;re headed
                   </button>
-                </form>
-
-                {skillMessage && (
-                  <p className="mt-2 text-xs text-ink-3">{skillMessage}</p>
                 )}
               </section>
             </aside>

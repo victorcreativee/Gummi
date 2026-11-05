@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Avatar from "../ui/Avatar";
-import { ChevronDownIcon, ExternalIcon, LogoutIcon, PlusIcon, RouteIcon } from "../ui/Icons";
+import { ChevronDownIcon, ExternalIcon, LogoutIcon, RouteIcon, TargetIcon } from "../ui/Icons";
 import { NAV, type WorkspaceSection } from "./WorkspaceSidebar";
 import { ROLE_LABELS, normalizeRole } from "../../lib/roles";
 import { setTheme, useThemeChoice, type ThemeChoice } from "../../lib/theme";
 
 type AccountMenuProps = {
   userId: string;
-  canAddProof: boolean;
   fullName?: string;
   role?: string;
   active: WorkspaceSection;
@@ -26,7 +25,7 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 const item = "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm text-ink-2 hover:bg-paper-2 hover:text-ink";
 
 /** The signed-in person, with their pages and log out. On phones it also carries the navigation. */
-export default function AccountMenu({ userId, canAddProof, fullName, role, active, onLogout }: AccountMenuProps) {
+export default function AccountMenu({ userId, fullName, role, active, onLogout }: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const theme = useThemeChoice();
@@ -86,15 +85,15 @@ export default function AccountMenu({ userId, canAddProof, fullName, role, activ
           <Link href={`/profile/${userId}`} role="menuitem" className={item} onClick={() => setOpen(false)}>
             <ExternalIcon size={15} /> Public profile
           </Link>
+          {normalizeRole(role) === "EXPERT" && (
+            <Link href="/train" role="menuitem" className={item} onClick={() => setOpen(false)}>
+              <TargetIcon size={15} /> Train the evaluator
+            </Link>
+          )}
 
           {/* The sidebar is hidden on smaller screens, so its actions and sections live here. */}
           <div className="lg:hidden">
             <div className="my-1 border-t border-line" />
-            {canAddProof && (
-              <Link href="/dashboard?new=proof" role="menuitem" className={item} onClick={() => setOpen(false)}>
-                <PlusIcon size={15} /> New proof
-              </Link>
-            )}
             {NAV.filter((n) => n.section !== "journey").map(({ section, label, icon: Icon, href }) => (
               <Link
                 key={section}

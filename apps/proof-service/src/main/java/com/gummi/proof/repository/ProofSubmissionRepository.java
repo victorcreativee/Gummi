@@ -26,6 +26,14 @@ public interface ProofSubmissionRepository extends JpaRepository<ProofSubmission
             """)
     List<Object[]> countByUser();
 
+    /** Work to show on Explore: verified first, then most reviewed, then newest. Suspected copies stay out. */
+    @Query("""
+            select p from ProofSubmission p
+            where p.duplicateOfProofId is null
+            order by case when p.reviewStatus = 'VERIFIED' then 0 else 1 end, p.reviewCount desc, p.createdAt desc
+            """)
+    List<ProofSubmission> findForExplore(Pageable pageable);
+
     /** Other people's unverified proofs this user hasn't reviewed yet, least-reviewed first. */
     @Query("""
             select p from ProofSubmission p

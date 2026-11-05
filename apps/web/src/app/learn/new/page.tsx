@@ -6,11 +6,13 @@ import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import { ArrowLeftIcon } from "../../../components/ui/Icons";
 import SessionForm from "../../../components/learn/SessionForm";
 import { createLearningSession } from "../../../lib/api";
-import { canTeach, useStoredUser } from "../../../lib/session";
+import { useStoredUser } from "../../../lib/session";
+import { useAccess } from "../../../lib/access";
 
 export default function NewSessionPage() {
   const router = useRouter();
   const user = useStoredUser();
+  const { ready, canTeach } = useAccess();
 
   const crumb = (
     <span>
@@ -21,18 +23,20 @@ export default function NewSessionPage() {
     </span>
   );
 
-  if (!user || !canTeach(user.role)) {
+  if (!user || (ready && !canTeach)) {
     return (
       <WorkspaceShell active="learn" title={crumb}>
         <main className="mx-auto max-w-md px-4 py-24 text-center">
-          <h1 className="text-xl font-semibold">Sessions are taught by Experts</h1>
+          <h1 className="text-xl font-semibold">Teaching is for Professionals</h1>
           <p className="mt-2 text-sm text-ink-2">
             {user
-              ? "Expert status comes from verified work. Until then, learn from those who have it."
-              : "Log in with an Expert account to host a session."}
+              ? user.role === "MEMBER"
+                ? "Pass the three checks in a career, and you can teach it."
+                : "Sessions are taught by Experts and Professionals."
+              : "Log in to host a session."}
           </p>
-          <Link href={user ? "/learn" : "/login"} className="btn btn-primary mt-6">
-            {user ? "Browse sessions" : "Log in"}
+          <Link href={user ? "/professional" : "/login"} className="btn btn-primary mt-6">
+            {user ? "Get evaluated" : "Log in"}
           </Link>
         </main>
       </WorkspaceShell>

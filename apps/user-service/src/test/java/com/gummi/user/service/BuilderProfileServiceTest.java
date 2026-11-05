@@ -41,8 +41,8 @@ class BuilderProfileServiceTest {
     @Test
     void finishingTheWelcomeRecordsFieldGoalAndTime() {
         when(profiles.findByUserId(userId)).thenReturn(Optional.empty());
-        BuilderProfile saved = service.upsertProfile(request("CREATIVE_DESIGNER", "GET_HIRED", true));
-        assertEquals("CREATIVE_DESIGNER", saved.getCareerCategory());
+        BuilderProfile saved = service.upsertProfile(request("CREATIVE_DESIGN", "GET_HIRED", true));
+        assertEquals("CREATIVE_DESIGN", saved.getCareerCategory());
         assertEquals("GET_HIRED", saved.getGoal());
         assertNotNull(saved.getOnboardedAt());
     }
@@ -50,14 +50,14 @@ class BuilderProfileServiceTest {
     @Test
     void theProfileEditorLeavesWelcomeAnswersAlone() {
         BuilderProfile existing = new BuilderProfile();
-        existing.setCareerCategory("TECH_BUILDER");
+        existing.setCareerCategory("SOFTWARE_ENGINEERING");
         existing.setGoal("FIND_TEAM");
         existing.markOnboarded();
         when(profiles.findByUserId(userId)).thenReturn(Optional.of(existing));
 
         BuilderProfile saved = service.upsertProfile(request(null, null, false));
 
-        assertEquals("TECH_BUILDER", saved.getCareerCategory());
+        assertEquals("SOFTWARE_ENGINEERING", saved.getCareerCategory());
         assertEquals("FIND_TEAM", saved.getGoal());
         assertNotNull(saved.getOnboardedAt());
     }

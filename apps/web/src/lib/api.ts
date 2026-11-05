@@ -768,7 +768,7 @@ export function getAllSkills() {
 }
 
 export function getAllProfiles() {
-  return getJson<{ userId: string; headline?: string | null; location?: string | null }[]>(
+  return getJson<{ userId: string; headline?: string | null; location?: string | null; careerCategory?: string | null }[]>(
     "/api/users/profiles",
     "Failed to load profiles"
   );
@@ -895,10 +895,149 @@ export type MySkillEvaluation = {
   completedAt?: string | null;
 };
 
+export type ProfessionalReading = {
+  decision: "PROFESSIONAL" | "NOT_YET";
+  summary: string;
+  strengths: string[];
+  gaps: string[];
+  nextStep: string;
+};
+
+export type ProfessionalCareer = {
+  career: string;
+  proofs: number;
+  professional: boolean;
+  status?: "PENDING" | "READY" | "FAILED" | "UNAVAILABLE" | null;
+  reading?: ProfessionalReading | null;
+  tryAgainFrom?: string | null;
+  writeUpPassed: boolean;
+  work: { id: string; title: string; link: string }[];
+  ownershipCode?: string | null;
+  ownershipLink?: string | null;
+  ownershipVerified: boolean;
+  testPassed: boolean;
+  testTryAgainFrom?: string | null;
+};
+
+export type SkillTest = {
+  deadline: string;
+  passMark: number;
+  questions: { id: string; prompt: string; options: string[] }[];
+};
+
+export type ProfessionalStanding = { proofsNeeded: number; careers: ProfessionalCareer[] };
+
+/** Public: the careers someone has passed the evaluator in. */
+export function getProfessionalCareers(userId: string) {
+  return getJson<string[]>(`/api/ai/professional/${userId}`, "Failed to load Professional status");
+}
+
+export function startOwnershipCheck(career: string, proofId: string) {
+  return postJson<ProfessionalStanding>("/api/ai/professional/ownership/start", { career, proofId }, "Failed to get your code");
+}
+
+export function checkOwnership(career: string) {
+  return postJson<ProfessionalStanding>("/api/ai/professional/ownership/check", { career }, "Failed to check your work");
+}
+
+export function startSkillTest(career: string) {
+  return postJson<SkillTest>("/api/ai/professional/test/start", { career }, "Failed to start the test");
+}
+
+export function submitSkillTest(career: string, answers: Record<string, number>) {
+  return postJson<ProfessionalStanding>("/api/ai/professional/test/submit", { career, answers }, "Failed to send your answers");
+}
+
+export type ExpertPath = {
+  careers: {
+    career: string;
+    ready: boolean;
+    requirements: { label: string; have: string; met: boolean }[];
+  }[];
+};
+
+export function getExpertPath() {
+  return postJson<ExpertPath>("/api/ai/expert/path", {}, "Failed to load the path to Expert");
+}
+
+export function claimExpert(career: string) {
+  return postJson<{ token: string; role: string }>("/api/ai/expert/claim", { career }, "Could not make you an Expert");
+}
+
+export function getProfessionalStanding() {
+  return postJson<ProfessionalStanding>("/api/ai/professional/mine", {}, "Failed to load your evaluations");
+}
+
+export function requestProfessionalEvaluation(career: string) {
+  return postJson<ProfessionalStanding>("/api/ai/professional/evaluation", { career }, "Failed to start your evaluation");
+}
+
+export type TrainingWork = {
+  title: string;
+  description?: string;
+  challenge?: string;
+  process?: string;
+  outcome?: string;
+  toolsUsed?: string;
+  proofLink?: string;
+};
+
+export type TrainingView = {
+  career: string;
+  labels: number;
+  professionalLabels: number;
+  notYetLabels: number;
+  labelsNeeded: number;
+  eachKindNeeded: number;
+  readyToTrain: boolean;
+  model?: { version: number; examples: number; accuracy: number; trainedAt: string } | null;
+  message?: string | null;
+  items: { evaluationId: string; work: TrainingWork[] }[];
+  questions: { id: string; prompt: string; answers: string[]; starter: boolean }[];
+};
+
+export function getTrainingView() {
+  return postJson<TrainingView>("/api/ai/training/view", {}, "Failed to load training");
+}
+
+export function labelEvaluation(data: { evaluationId: string; decision: "PROFESSIONAL" | "NOT_YET"; note?: string }) {
+  return postJson<TrainingView>("/api/ai/training/label", data, "Failed to save your decision");
+}
+
+export function addSkillQuestion(prompt: string, answers: string[]) {
+  return postJson<TrainingView>("/api/ai/training/questions", { prompt, answers }, "Failed to add the question");
+}
+
+export function retireSkillQuestion(questionId: string) {
+  return postJson<TrainingView>("/api/ai/training/questions/retire", { questionId }, "Failed to retire the question");
+}
+
+export function trainEvaluator() {
+  return postJson<TrainingView>("/api/ai/training/train", {}, "Failed to train the evaluator");
+}
+
 export function getMySkillEvaluation() {
   return postJson<MySkillEvaluation>("/api/ai/skills/evaluation/mine", {}, "Failed to load your evaluation");
 }
 
 export function requestSkillEvaluation() {
   return postJson<MySkillEvaluation>("/api/ai/skills/evaluation", {}, "Failed to start your evaluation");
+}
+
+export type ExploreProof = {
+  id: string;
+  userId: string;
+  ownerName?: string | null;
+  title: string;
+  careerCategory: string;
+  description: string;
+  toolsUsed?: string | null;
+  reviewStatus?: string | null;
+  reviewCount?: number | null;
+  verificationScore?: number | null;
+};
+
+/** Public work for Explore: verified first, then most reviewed, then newest. */
+export function getExploreProofs(limit = 24) {
+  return getJson<ExploreProof[]>(`/api/proofs/explore?limit=${limit}`, "Failed to load work");
 }

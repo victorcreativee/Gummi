@@ -68,6 +68,14 @@ public class ProofProxyController {
                 .body(Map.class);
     }
 
+    @GetMapping("/explore")
+    public List getExploreProofs(@RequestParam(defaultValue = "24") int limit) {
+        return restClient.get()
+                .uri(proofServiceUrl + "/api/proofs/explore?limit={limit}", limit)
+                .retrieve()
+                .body(List.class);
+    }
+
     @GetMapping("/stats")
     public List getStats() {
         return restClient.get()

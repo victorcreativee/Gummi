@@ -150,6 +150,10 @@ public class OpportunityService {
         if (applications.existsByOpportunityIdAndApplicantId(opportunityId, actor.id())) {
             throw new NotAllowedException("You've already applied.");
         }
+        if ("MEMBER".equals(actor.role())
+                && !trust.professionalCareersOf(actor.id()).contains(opportunity.getCareerCategory().name())) {
+            throw new NotAllowedException("This opens to Professionals in this career. Get evaluated first.");
+        }
 
         TrustSnapshot snapshot = trust.trustOf(actor.id());
         List<String> missing = opportunity.missingFor(snapshot);

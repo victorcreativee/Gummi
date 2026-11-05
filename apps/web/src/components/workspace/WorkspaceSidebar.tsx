@@ -6,7 +6,6 @@ import {
   CompassIcon,
   FolderIcon,
   HomeIcon,
-  PlusIcon,
   RouteIcon,
   TargetIcon,
 } from "../ui/Icons";
@@ -15,7 +14,6 @@ export type WorkspaceSection = "home" | "explore" | "learn" | "challenges" | "pr
 
 type WorkspaceSidebarProps = {
   active: WorkspaceSection;
-  onNewProof?: () => void;
 };
 
 // The blueprint's navigation, in its order: the Member's journey, not the services behind it.
@@ -30,30 +28,14 @@ export const NAV = [
 ] as const;
 
 /** Notion-style workspace sidebar. */
-export default function WorkspaceSidebar({
-  active,
-  onNewProof,
-}: WorkspaceSidebarProps) {
+export default function WorkspaceSidebar({ active }: WorkspaceSidebarProps) {
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-paper lg:flex">
       <div className="flex h-14 items-center px-4">
         <Logo href="/home" />
       </div>
 
-      <div className="px-2">
-        {onNewProof && (
-          <button
-            type="button"
-            onClick={onNewProof}
-            className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-ink-2 hover:bg-paper-2"
-          >
-            <PlusIcon size={15} />
-            New proof
-          </button>
-        )}
-      </div>
-
-      <nav className="mt-5 px-2">
+      <nav className="mt-3 px-2">
         <p className="px-2 pb-1 text-xs font-medium text-ink-3">Workspace</p>
         {NAV.map(({ section, label, icon: Icon, href }) => (
           <Link

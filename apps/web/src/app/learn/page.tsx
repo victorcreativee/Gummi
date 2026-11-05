@@ -1,5 +1,7 @@
-import Link from "next/link";
 import WorkspaceShell from "../../components/workspace/WorkspaceShell";
+import PageIntro from "../../components/ui/PageIntro";
+import FilterChips from "../../components/ui/FilterChips";
+import EmptyPanel from "../../components/ui/EmptyPanel";
 import HostSessionButton from "../../components/learn/HostSessionButton";
 import SessionRow from "../../components/learn/SessionRow";
 import MySessions from "../../components/learn/MySessions";
@@ -23,36 +25,21 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
   return (
     <WorkspaceShell active="learn" title="Learn">
       <main className="page">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">Learn</h1>
-            <p className="mt-2 max-w-xl text-sm text-ink-2">
-              Live, practical sessions taught by Experts who do the work. Free or $1 to $10, never
-              a $300 course. Learn it, then prove it.
-            </p>
-          </div>
-          <HostSessionButton />
-        </header>
+        <PageIntro title="Learn from people who do the work." action={<HostSessionButton />}>
+          Live, practical sessions with Experts and Professionals. Free or $1 to $10, never a $300 course. Learn it,
+          then prove it.
+        </PageIntro>
 
         <MySessions />
 
-        <nav className="mt-8 flex flex-wrap gap-1.5" aria-label="Filter by field">
-          {filters.map(({ value, label }) => {
-            const active = value === selected;
-            return (
-              <Link
-                key={label}
-                href={value ? `/learn?category=${value}` : "/learn"}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-md border px-2.5 py-1 text-sm ${
-                  active ? "border-ink bg-ink text-canvas" : "border-line text-ink-2 hover:bg-paper-2"
-                }`}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
+        <FilterChips
+          label="Filter by field"
+          items={filters.map(({ value, label }) => ({
+            label,
+            href: value ? `/learn?category=${value}` : "/learn",
+            active: value === selected,
+          }))}
+        />
 
         {upcoming.length > 0 ? (
           <ul className="card-list mt-6">
@@ -61,14 +48,9 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
             ))}
           </ul>
         ) : (
-          <div className="mt-6 rounded-lg border border-dashed border-line-2 px-6 py-12 text-center">
-            <p className="font-medium">
-              No upcoming sessions{selected ? ` in ${categoryLabel(selected)}` : ""}
-            </p>
-            <p className="mt-1 text-sm text-ink-2">
-              Experts host workshops, critiques and mentorship here.
-            </p>
-          </div>
+          <EmptyPanel title={`No upcoming sessions${selected ? ` in ${categoryLabel(selected)}` : ""}`}>
+            Experts and Professionals host workshops, critiques and mentorship here.
+          </EmptyPanel>
         )}
 
         {ended.length > 0 && (

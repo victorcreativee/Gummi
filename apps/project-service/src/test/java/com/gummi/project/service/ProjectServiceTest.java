@@ -31,6 +31,7 @@ class ProjectServiceTest {
     private Project project;
 
     private Notifier notifier;
+    private ProfessionalClient professionals;
 
     @BeforeEach
     void setUp() {
@@ -38,7 +39,9 @@ class ProjectServiceTest {
         members = mock(ProjectMemberRepository.class);
         ratings = mock(TeammateRatingRepository.class);
         notifier = mock(Notifier.class);
-        service = new ProjectService(projects, members, ratings, notifier);
+        professionals = mock(ProfessionalClient.class);
+        when(professionals.careersOf(any())).thenReturn(List.of("MOTION_DESIGN"));
+        service = new ProjectService(projects, members, ratings, notifier, professionals);
 
         project = new Project();
         project.setOwnerId(leadId);
@@ -48,6 +51,21 @@ class ProjectServiceTest {
         when(members.save(any())).thenAnswer(call -> call.getArgument(0));
         when(members.findByProjectIdAndUserId(any(), any())).thenReturn(Optional.empty());
         teamOf(1);
+    }
+
+    @Test
+    void aMemberWhoIsntAProfessionalCantJoin() {
+        when(professionals.careersOf(memberId)).thenReturn(List.of());
+
+        assertThrows(NotAllowedException.class, () -> service.requestToJoin(projectId, join(memberId, "MEMBER")));
+        verify(members, never()).save(any());
+    }
+
+    @Test
+    void anExpertDoesntNeedTheEvaluationToJoin() {
+        when(professionals.careersOf(memberId)).thenReturn(List.of());
+
+        assertNotNull(service.requestToJoin(projectId, join(memberId, "EXPERT")));
     }
 
     private void teamOf(long size) {

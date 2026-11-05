@@ -1,6 +1,7 @@
 package com.gummi.learning.service;
 
 import com.gummi.learning.dto.Actor;
+import com.gummi.learning.dto.CreateSessionRequest;
 import com.gummi.learning.dto.UpdateSessionRequest;
 import com.gummi.learning.model.CareerCategory;
 import com.gummi.learning.model.SessionFormat;
@@ -33,13 +34,15 @@ class LearningServiceTest {
     private LearningSession session;
 
     private Notifier notifier;
+    private ProfessionalClient professionals;
 
     @BeforeEach
     void setUp() {
         LearningSessionRepository sessions = mock(LearningSessionRepository.class);
         seats = mock(SeatRepository.class);
         notifier = mock(Notifier.class);
-        service = new LearningService(sessions, seats, mock(ChallengeClient.class), notifier);
+        professionals = mock(ProfessionalClient.class);
+        service = new LearningService(sessions, seats, mock(ChallengeClient.class), notifier, professionals);
 
         session = new LearningSession();
         session.setHostId(hostId);
@@ -53,10 +56,32 @@ class LearningServiceTest {
         when(sessions.save(any())).thenAnswer(call -> call.getArgument(0));
     }
 
+    private CreateSessionRequest host(Actor actor) {
+        return new CreateSessionRequest(actor.id(), actor.displayName(), actor.role(), "Motion basics",
+                "A longer summary of what people will learn in this session.", SessionFormat.WORKSHOP,
+                CareerCategory.MOTION_DESIGN, Instant.now().plusSeconds(7200), 60, 10, 3,
+                "https://meet.example.test/new", null);
+    }
+
+    @Test
+    void aMemberTeachesOnlyTheCareerTheyPassedIn() {
+        when(professionals.careersOf(member.id())).thenReturn(List.of("ANIMATION"));
+        assertThrows(NotAllowedException.class, () -> service.createSession(host(member)));
+
+        when(professionals.careersOf(member.id())).thenReturn(List.of("MOTION_DESIGN"));
+        assertEquals(member.id(), service.createSession(host(member)).getHostId());
+    }
+
+    @Test
+    void organizationsDontTeach() {
+        Actor organization = new Actor(UUID.randomUUID(), "Studio", "ORGANIZATION");
+        assertThrows(NotAllowedException.class, () -> service.createSession(host(organization)));
+    }
+
     private UpdateSessionRequest edit(UUID actorId, int capacity, int price) {
         return new UpdateSessionRequest(actorId, "Host", "EXPERT", "New title",
                 "A longer summary of what people will learn in this session.", SessionFormat.WORKSHOP,
-                CareerCategory.TECH_BUILDER, Instant.now().plusSeconds(7200), 90, capacity, price,
+                CareerCategory.SOFTWARE_ENGINEERING, Instant.now().plusSeconds(7200), 90, capacity, price,
                 "https://meet.example.test/new", null);
     }
 
@@ -150,7 +175,7 @@ class LearningServiceTest {
         when(seats.findBySessionIdOrderByReservedAtAsc(any())).thenReturn(List.of(seat));
         UpdateSessionRequest sameTimeAndLink = new UpdateSessionRequest(hostId, "Host", "EXPERT", "Renamed",
                 "A longer summary of what people will learn in this session.", SessionFormat.WORKSHOP,
-                CareerCategory.TECH_BUILDER, session.getStartsAt(), 60, 4, 5, "https://meet.example.test/same", null);
+                CareerCategory.SOFTWARE_ENGINEERING, session.getStartsAt(), 60, 4, 5, "https://meet.example.test/same", null);
         session.setMeetingLink("https://meet.example.test/same");
 
         service.updateSession(sessionId, sameTimeAndLink);

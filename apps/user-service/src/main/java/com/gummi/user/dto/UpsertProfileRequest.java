@@ -25,7 +25,7 @@ public class UpsertProfileRequest {
     @Size(max = 1000, message = "Your story can be at most 1000 characters")
     private String story;
 
-    @Pattern(regexp = "TECH_BUILDER|CREATIVE_DESIGNER|VISUAL_MEDIA_CREATOR|CONTENT_DIGITAL_MARKETER",
+    @Pattern(regexp = "SOFTWARE_ENGINEERING|WEB_MOBILE_DEVELOPMENT|CREATIVE_DESIGN|GRAPHIC_DESIGN|FILM_MAKING|ANIMATION|MOTION_DESIGN|TECH_SCIENCE",
             message = "Choose one of the listed fields")
     private String careerCategory;
 

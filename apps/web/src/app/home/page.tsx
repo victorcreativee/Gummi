@@ -8,6 +8,7 @@ import {
   getLearningSessions,
   getMyApplications,
   getOpportunities,
+  getProfessionalCareers,
   getProjects,
   getTrust,
   getUserLearning,
@@ -45,6 +46,7 @@ type Snapshot = {
   hostedCount: number;
   offersCount: number;
   postedCount: number;
+  professionalCount: number;
 };
 
 type QueuedProof = {
@@ -151,37 +153,36 @@ function journeyFor(role: Role, s: Snapshot): Step[] {
       href: "/dashboard#ledger",
     },
     {
-      label: "Gain verification",
-      detail: "One Expert review, or three peer reviews, averaging 3.5 or more.",
-      done: s.verifiedCount > 0,
+      label: "Become a Professional",
+      detail: "Explain your work, show it's yours and pass a timed test. It opens teams, paid work and teaching.",
+      done: s.professionalCount > 0 || role === "EXPERT",
       live: true,
-      href: "/dashboard#ledger",
+      href: "/professional",
     },
     {
       label: "Join a team and build",
-      detail: "Real projects with real teammates, who rate each other at the end.",
+      detail: "For Professionals. Teammates rate each other at the end.",
       done: s.projectCount > 0,
       live: true,
       href: "/projects",
     },
     {
-      label: "Learn from Experts",
+      label: "Learn from people who've proved it",
       detail: "Short, practical sessions for $1 to $10, or free.",
       done: s.seatCount > 0,
       live: true,
       href: "/learn",
     },
-    ...(role === "EXPERT"
-      ? [
-          {
-            label: "Teach what you know",
-            detail: "Host a workshop, critique or mentorship session.",
-            done: s.hostedCount > 0,
-            live: true,
-            href: "/learn/new",
-          },
-        ]
-      : []),
+    {
+      label: "Teach what you know",
+      detail:
+        role === "EXPERT"
+          ? "Host a workshop, critique or mentorship session."
+          : "For Professionals. Host a workshop, critique or mentorship session in your career.",
+      done: s.hostedCount > 0,
+      live: role === "EXPERT" || s.professionalCount > 0,
+      href: "/learn/new",
+    },
     {
       label: "Unlock opportunities",
       detail: "Work, teams and funding that follow trust. Done when you get an offer.",
@@ -219,7 +220,7 @@ export default function HomePage() {
       getChallenges().catch(() => []),
       getUserProjects(currentUserId).catch(() => []),
       getUserLearning(currentUserId).catch(() => []),
-      normalizeRole(parsedUser.role) === "EXPERT"
+      ["MEMBER", "EXPERT"].includes(normalizeRole(parsedUser.role))
         ? getLearningSessions({ hostId: currentUserId }).catch(() => [])
         : Promise.resolve([]),
       ["MEMBER", "EXPERT"].includes(normalizeRole(parsedUser.role))
@@ -228,7 +229,8 @@ export default function HomePage() {
       normalizeRole(parsedUser.role) !== "MEMBER"
         ? getOpportunities({ posterId: currentUserId }).catch(() => [])
         : Promise.resolve([]),
-    ]).then(([skills, profile, proofs, queued, challenges, projects, learning, hosted, applications, posted]) => {
+      getProfessionalCareers(currentUserId).catch(() => []),
+    ]).then(([skills, profile, proofs, queued, challenges, projects, learning, hosted, applications, posted, careers]) => {
       setUser(parsedUser);
       setQueue(queued);
       setSnapshot({
@@ -252,6 +254,7 @@ export default function HomePage() {
           ["OFFERED", "ACCEPTED"].includes(a.application.status)
         ).length,
         postedCount: posted.length,
+        professionalCount: careers.length,
       });
 
       if (!["MEMBER", "EXPERT"].includes(normalizeRole(parsedUser.role))) return;

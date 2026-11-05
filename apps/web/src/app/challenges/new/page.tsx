@@ -15,7 +15,7 @@ export default function NewChallengePage() {
   const router = useRouter();
   const user = useStoredUser();
   const [title, setTitle] = useState("");
-  const [careerCategory, setCareerCategory] = useState("TECH_BUILDER");
+  const [careerCategory, setCareerCategory] = useState("SOFTWARE_ENGINEERING");
   const [level, setLevel] = useState("BEGINNER");
   const [brief, setBrief] = useState("");
   const [deliverables, setDeliverables] = useState("");

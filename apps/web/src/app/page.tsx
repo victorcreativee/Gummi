@@ -136,7 +136,7 @@ export default function HomePage() {
               <p className="eyebrow">Why Gummi</p>
               <h2>Talent is everywhere. <em>Opportunity isn&apos;t.</em></h2>
               <p className="section-lead">
-                Across the continent, brilliant designers, developers, creators and marketers are doing real work
+                Across the continent, brilliant engineers, developers, designers and film makers are doing real work
                 that nobody sees. Hiring still runs on who you know, which school you went to, and a CV that says
                 little about what you can actually do.
               </p>
@@ -260,7 +260,7 @@ export default function HomePage() {
                 <article className="role">
                   <span className="role-mark" aria-hidden="true"><svg><rect width="100%" height="100%" fill="url(#imigongo)" /></svg></span>
                   <h3>Members</h3>
-                  <p>Designers, developers, creators and marketers who want their work to speak for them.</p>
+                  <p>Engineers, developers, designers and film makers who want their work to speak for them.</p>
                   <ul><li>Build a verified portfolio</li><li>Join teams, earn ratings</li><li>Get discovered</li></ul>
                 </article>
                 <article className="role">
@@ -376,7 +376,7 @@ export default function HomePage() {
                 </details>
                 <details>
                   <summary>Which fields are supported?</summary>
-                  <p>We start with tech builders, creative designers, visual media creators, and content and digital marketers. More will follow.</p>
+                  <p>We start with software engineers, developers, designers, film makers, animators, motion designers and scientists working on technology. More will follow.</p>
                 </details>
                 <details>
                   <summary>Where is Gummi available?</summary>

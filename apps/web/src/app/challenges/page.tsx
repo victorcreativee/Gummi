@@ -1,4 +1,7 @@
 import WorkspaceShell from "../../components/workspace/WorkspaceShell";
+import PageIntro from "../../components/ui/PageIntro";
+import FilterChips from "../../components/ui/FilterChips";
+import EmptyPanel from "../../components/ui/EmptyPanel";
 import SetChallengeButton from "../../components/challenge/SetChallengeButton";
 import ChallengeRow from "../../components/challenge/ChallengeRow";
 import { getChallenges, type Challenge } from "../../lib/api";
@@ -20,36 +23,19 @@ export default async function ChallengesPage({ searchParams }: ChallengesPagePro
   return (
     <WorkspaceShell active="challenges" title="Challenges">
       <main className="page">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">Challenges</h1>
-            <p className="mt-2 max-w-xl text-sm text-ink-2">
-              Real problems set by Experts and Organizations. Take one on, submit your work, and
-              it becomes proof that peers and Experts review.
-            </p>
-          </div>
-          <SetChallengeButton />
-        </header>
+        <PageIntro title="Take on a real problem." action={<SetChallengeButton />}>
+          Set by Experts and Organizations. Submit your work and it becomes proof that peers and
+          Experts review.
+        </PageIntro>
 
-        <nav className="mt-8 flex flex-wrap gap-1.5" aria-label="Filter by field">
-          {filters.map(({ value, label }) => {
-            const active = value === selected;
-            return (
-              <a
-                key={label}
-                href={value ? `/challenges?category=${value}` : "/challenges"}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-md border px-2.5 py-1 text-sm ${
-                  active
-                    ? "border-ink bg-ink text-canvas"
-                    : "border-line text-ink-2 hover:bg-paper-2"
-                }`}
-              >
-                {label}
-              </a>
-            );
-          })}
-        </nav>
+        <FilterChips
+          label="Filter by field"
+          items={filters.map(({ value, label }) => ({
+            label,
+            href: value ? `/challenges?category=${value}` : "/challenges",
+            active: value === selected,
+          }))}
+        />
 
         {open.length > 0 ? (
           <ul className="card-list mt-6">
@@ -58,14 +44,9 @@ export default async function ChallengesPage({ searchParams }: ChallengesPagePro
             ))}
           </ul>
         ) : (
-          <div className="mt-6 rounded-lg border border-dashed border-line-2 px-6 py-12 text-center">
-            <p className="font-medium">
-              No open challenges{selected ? ` for ${categoryLabel(selected)}` : ""} yet
-            </p>
-            <p className="mt-1 text-sm text-ink-2">
-              Experts and Organizations can set the first one.
-            </p>
-          </div>
+          <EmptyPanel title={`No open challenges${selected ? ` for ${categoryLabel(selected)}` : ""} yet`}>
+            Experts and Organizations can set the first one.
+          </EmptyPanel>
         )}
 
         {closed.length > 0 && (

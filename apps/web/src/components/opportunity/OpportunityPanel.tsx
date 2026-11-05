@@ -21,7 +21,9 @@ import {
   type OpportunityApplication,
   type Trust,
 } from "../../lib/api";
-import { APPLICATION_STATUS_LABELS, formatDate } from "../../lib/format";
+import { useAccess } from "../../lib/access";
+import ProfessionalGate from "../ui/ProfessionalGate";
+import { APPLICATION_STATUS_LABELS, categoryLabel, formatDate } from "../../lib/format";
 import { canBuild, useStoredUser } from "../../lib/session";
 
 type ProofSummary = { id: string; title: string; reviewStatus?: string };
@@ -83,6 +85,7 @@ export default function OpportunityPanel({ opportunity }: { opportunity: Opportu
 function ApplicantView({ opportunity, userId }: { opportunity: Opportunity; userId: string }) {
   const [version, setVersion] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const { ready, professionalIn } = useAccess();
   const [application, setApplication] = useState<OpportunityApplication | null>(null);
   const [eligibility, setEligibility] = useState<Eligibility | null>(null);
   const [busy, setBusy] = useState(false);
@@ -164,19 +167,18 @@ function ApplicantView({ opportunity, userId }: { opportunity: Opportunity; user
     return <Note>This opportunity has closed.</Note>;
   }
 
+  if (ready && !professionalIn(opportunity.careerCategory)) {
+    return <ProfessionalGate unlocks={`apply here, as a Professional in ${categoryLabel(opportunity.careerCategory)}`} />;
+  }
+
   if (eligibility && !eligibility.eligible) {
     return (
       <section className="rounded-lg border border-line p-5">
         <h3 className="text-sm font-semibold">Not unlocked yet</h3>
         <p className="mt-1 text-sm text-ink-2">
-          You have <TrustLine trust={eligibility.trust} />.
+          Verified proof and teammate ratings come from real work. Take on a challenge or join a team,
+          and this opens when your record gets there.
         </p>
-        <p className="mt-3 text-sm">To apply, you need:</p>
-        <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-ink-2">
-          {eligibility.missing.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
         <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4 text-sm">
           <Link href="/challenges" className="btn btn-secondary btn-sm">
             Take on a challenge

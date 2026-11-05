@@ -1,30 +1,33 @@
 import Link from "next/link";
-import UnlockBadge from "./UnlockBadge";
+import UnlockStrip from "./UnlockStrip";
 import type { Opportunity } from "../../lib/api";
-import { categoryLabel, formatDay, opportunityTypeLabel, requirementsLabel } from "../../lib/format";
+import { categoryLabel, formatDay, opportunityTypeLabel } from "../../lib/format";
 
 export default function OpportunityRow({ opportunity }: { opportunity: Opportunity }) {
-  const details = [opportunity.location, opportunity.compensation].filter(Boolean);
+  const heading = [
+    opportunityTypeLabel(opportunity.type),
+    categoryLabel(opportunity.careerCategory),
+    opportunity.closesOn && `Closes ${formatDay(opportunity.closesOn)}`,
+  ].filter(Boolean);
   return (
     <li>
-      <Link href={`/opportunities/${opportunity.id}`} className="block px-4 py-4 hover:bg-paper">
-        <div className="flex items-start justify-between gap-4">
+      <Link href={`/opportunities/${opportunity.id}`} className="flex h-full flex-col hover:bg-paper">
+        <div className="flex flex-1 items-start justify-between gap-4 px-4 py-4">
           <div className="min-w-0">
-            <p className="text-xs text-ink-3">
-              {opportunityTypeLabel(opportunity.type)} · {categoryLabel(opportunity.careerCategory)}
-            </p>
-            <p className="mt-1 font-medium">{opportunity.title}</p>
+            <p className="text-xs text-ink-3">{heading.join(" · ")}</p>
+            <p className="mt-1.5 font-medium">{opportunity.title}</p>
             <p className="mt-0.5 text-sm text-ink-2">
               {opportunity.posterName}
-              {details.length > 0 && <span className="text-ink-3"> · {details.join(" · ")}</span>}
+              {opportunity.location && <span className="text-ink-3"> · {opportunity.location}</span>}
             </p>
           </div>
-          <UnlockBadge opportunity={opportunity} />
+          {opportunity.compensation && (
+            <p className="max-w-[40%] shrink-0 text-right text-sm font-semibold tabular-nums">
+              {opportunity.compensation}
+            </p>
+          )}
         </div>
-        <p className="mt-2 text-xs text-ink-3">
-          Unlocks with: {requirementsLabel(opportunity)}
-          {opportunity.closesOn && ` · Closes ${formatDay(opportunity.closesOn)}`}
-        </p>
+        <UnlockStrip opportunity={opportunity} />
       </Link>
     </li>
   );

@@ -96,6 +96,19 @@ public class AuthService {
         );
     }
 
+    /** Only the evaluator's rule leads here. A fresh token carries the new role straight away. */
+    public AuthResponse promoteToExpert(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We couldn't find that person."));
+        if (user.getRole() != Role.MEMBER) {
+            throw new IllegalArgumentException("Only Members can become Experts.");
+        }
+        user.setRole(Role.EXPERT);
+        User saved = userRepository.save(user);
+        return new AuthResponse(saved.getId(), saved.getFullName(), saved.getEmail(), saved.getRole().name(),
+                jwtService.generateToken(saved));
+    }
+
     private Role resolveSignupRole(String requested) {
         if (requested == null || requested.isBlank()) {
             return Role.MEMBER;

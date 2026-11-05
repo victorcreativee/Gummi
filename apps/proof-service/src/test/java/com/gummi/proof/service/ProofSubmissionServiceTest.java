@@ -48,7 +48,7 @@ class ProofSubmissionServiceTest {
 
     private CreateProofRequest request(UUID userId, Map<String, Object> fields) {
         Map<String, Object> body = new java.util.HashMap<>(Map.of(
-                "userId", userId.toString(), "title", "Checkout", "careerCategory", "TECH_BUILDER",
+                "userId", userId.toString(), "title", "Checkout", "careerCategory", "SOFTWARE_ENGINEERING",
                 "proofType", "PROJECT", "description", "A checkout."));
         body.putAll(fields);
         return json.convertValue(body, CreateProofRequest.class);

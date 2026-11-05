@@ -1,5 +1,6 @@
 package com.gummi.user.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
@@ -54,6 +55,8 @@ public class BuilderProfile {
         this.careerCategory = careerCategory;
     }
 
+    /** Private: profiles are public, and this only steers what we suggest to them. */
+    @JsonIgnore
     public String getGoal() {
         return goal;
     }

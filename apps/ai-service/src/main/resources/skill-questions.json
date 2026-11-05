@@ -1,0 +1,578 @@
+{
+  "SOFTWARE_ENGINEERING": [
+    [
+      "A page loads slowly and logs show hundreds of near-identical SQL queries per request. What is the most likely cause?",
+      "An N+1 pattern, where the code runs a query for each item in a list",
+      "The connection pool is too small, so every query is being retried by the driver",
+      "The database cache was flushed and each query now reads from disk again",
+      "The ORM is logging twice, so the real number of queries is much lower"
+    ],
+    [
+      "A query filters a large table by email and is slow. What do you check first?",
+      "Whether the email column has an index the query can use",
+      "Whether the table should be split across several servers by email domain",
+      "Whether the column type should change from text to a fixed-length string",
+      "Whether the query should be moved into a stored procedure for speed"
+    ],
+    [
+      "Two users update the same balance at once and one update is lost. What is this?",
+      "A race condition: both read the old value, so the last write wins",
+      "A deadlock between the two open database transactions",
+      "A stale read caused by replication lag on the primary",
+      "A dirty write caused by a missing foreign key constraint"
+    ],
+    [
+      "Which change makes retrying a payment request safe?",
+      "An idempotency key, so the server can spot a repeat of the request",
+      "An exponential backoff delay between each of the payment retries",
+      "A longer client timeout so the first request has time to finish",
+      "A database transaction wrapped around the call to the payment provider"
+    ],
+    [
+      "Your service calls a slow third-party API and requests pile up. What protects you best?",
+      "Timeouts on each call, plus a circuit breaker to fail fast",
+      "A larger thread pool so more calls can wait at the same time",
+      "Automatic retries on each failed call until the provider answers",
+      "A bigger load balancer in front of your own application servers"
+    ],
+    [
+      "What does a transaction guarantee when one of its steps fails?",
+      "Every change made in the transaction is rolled back together",
+      "Only the steps after the failure are skipped and earlier ones stay saved",
+      "The failed step is retried automatically",
+      "Other users are blocked from reading the table until an admin resolves it"
+    ],
+    [
+      "Where should a production API key live?",
+      "In a secret store or environment variable, outside of the code",
+      "In a private Git repository that only the engineering team can read",
+      "In an encrypted constant inside the compiled application code itself",
+      "In a config file that is shipped along with the deployed front-end"
+    ],
+    [
+      "User input is joined into a SQL string. What is the right fix?",
+      "Parameterised queries, so input is always treated as plain data",
+      "Escaping single quotes in the input before it is joined into the query",
+      "Validating the input length on every request",
+      "Running that query under a read-only user so nothing can be changed"
+    ],
+    [
+      "A test passes alone but fails when the whole suite runs. What is the likely cause?",
+      "Tests share state, so the result depends on which ones ran before it",
+      "The test runner is using too many parallel workers for the machine",
+      "The assertion has a timing margin that is too small for a busy CPU",
+      "The test framework caches compiled classes between the separate runs"
+    ],
+    [
+      "Memory rises slowly for days until the service restarts. What do you suspect?",
+      "A memory leak, where objects stay referenced and aren't collected",
+      "The garbage collector is set to run too rarely for this workload",
+      "The heap size is too small for the normal traffic of the service",
+      "The log files are growing and being held in memory by the system"
+    ]
+  ],
+  "WEB_MOBILE_DEVELOPMENT": [
+    [
+      "In React, a list re-orders and input values jump to the wrong rows. What is the usual cause?",
+      "The array index is used as the key, so rows match the wrong items",
+      "The inputs are uncontrolled, so React cannot read their value",
+      "The parent component is not wrapped in memo, so children render too often",
+      "The state update is batched and arrives one render after the list changes"
+    ],
+    [
+      "A useEffect that sets state runs forever. What is the most likely reason?",
+      "A dependency is a new object each render, so the effect runs again",
+      "The effect has no cleanup function, so React runs it again on each update",
+      "The component is rendered in strict mode",
+      "The state setter is asynchronous, so the effect never sees that it finished"
+    ],
+    [
+      "Your site works locally, but the browser blocks API calls from the live domain. What do you check?",
+      "The API's CORS settings, which must allow requests from the live origin",
+      "The content security policy of the static hosting provider for the site",
+      "The cookie SameSite setting on every response that the API sends back",
+      "The SSL certificate chain on the domain where the front-end is deployed"
+    ],
+    [
+      "Users on slow networks wait a long time for your page. What helps most first?",
+      "Sending less: compress the images and ship far less JavaScript up front",
+      "Adding a loading spinner so that the wait feels shorter for those users",
+      "Moving the servers to a larger machine with more memory and CPU cores",
+      "Switching the whole site from client rendering to a different framework"
+    ],
+    [
+      "An app must keep working with a poor connection. Which approach fits?",
+      "Keep data on the device, and sync it when the connection returns",
+      "Longer request timeouts, so that slow calls have enough time to complete",
+      "Automatic retry of each failed request",
+      "A smaller API response, so that requests finish before the network drops"
+    ],
+    [
+      "In Flutter, what does setState do?",
+      "It marks the widget as changed, so it is rebuilt with the new state",
+      "Writes the widget's values to local storage so they survive a restart",
+      "Notifies every widget in the app that shared data has been changed",
+      "Moves the work off the main thread so the interface does not freeze"
+    ],
+    [
+      "A button on a phone is hard to tap. What is the normal fix?",
+      "Make the touch target larger, at around 44 to 48 points",
+      "A stronger colour contrast between the button and the screen behind it",
+      "A pressed state, so that people can see the tap has been registered",
+      "A shorter label, so the text inside fits on one line on small phones"
+    ],
+    [
+      "Where should a user's auth token never be exposed?",
+      "In URLs or query strings, where logs and history can capture it",
+      "In the mobile platform's encrypted keychain or keystore on the device",
+      "In an HTTP-only cookie that is marked secure and set by the server",
+      "In a variable held in memory for as long as the app stays open"
+    ],
+    [
+      "What does a CSS media query let you do?",
+      "It applies different styles depending on conditions like screen width",
+      "Load a different JavaScript bundle for each kind of device and browser",
+      "Detect the user's device model and send a matching image from the server",
+      "Pause video and audio on the page when the browser tab loses focus"
+    ],
+    [
+      "A list of 10,000 rows makes a mobile screen stutter. What is the standard fix?",
+      "Use a virtualised list that only renders the rows on the screen",
+      "Move the list's data into a global store so it is not copied each time",
+      "Memoise each row so that the same row data is not computed a second time",
+      "Paginate the API so rows are fetched faster from the backend database"
+    ]
+  ],
+  "CREATIVE_DESIGN": [
+    [
+      "Users keep missing the main action on a screen. What do you adjust first?",
+      "The visual hierarchy: the action's size, contrast and position",
+      "The tone of the wording in the onboarding",
+      "The brand colour palette, so that the whole interface feels more modern",
+      "The navigation structure, so that this screen is reached in fewer steps"
+    ],
+    [
+      "What is the main point of a usability test with five people?",
+      "To find the biggest usability problems while they're cheap to fix",
+      "Getting a statistically reliable score to compare with competitor products",
+      "Confirming that the design is ready to go to engineering without changes",
+      "Learning which of two visual styles people prefer"
+    ],
+    [
+      "Body text on a coloured background is hard to read. What do you check?",
+      "The contrast ratio between the text and the colour behind it",
+      "The line length, which should be kept close to sixty characters",
+      "The font's licence, which may not cover use in digital products",
+      "The colour profile of the file"
+    ],
+    [
+      "What is a design system mainly for?",
+      "Shared components and rules that keep all products consistent",
+      "Holding the brand's strategy, tone of voice and all marketing guidelines",
+      "Giving developers finished screens",
+      "Storing every version of each design file so old work can be restored"
+    ],
+    [
+      "A client asks for a change that hurts usability. What is the professional response?",
+      "Explain the trade-off with evidence, and offer another option",
+      "Make the change as asked, because the client is paying and owns the product",
+      "Decline the change and point to the contract and the agreed scope of work",
+      "Run a full research study before giving any answer"
+    ],
+    [
+      "What does a wireframe focus on?",
+      "The structure of the page and the flow, without final visuals",
+      "The final look of the interface, with the real imagery and colour applied",
+      "The motion and transitions between each of the screens in the product",
+      "The exact pixel spacing that developers will need"
+    ],
+    [
+      "When is a low-fidelity prototype better than a polished one?",
+      "Early on, when ideas are still rough and cheap to change",
+      "When presenting to senior stakeholders who need to approve a final budget",
+      "When testing whether colours and imagery feel right for the target audience",
+      "When handing work to developers"
+    ],
+    [
+      "Why use an 8-point spacing scale?",
+      "It gives a consistent rhythm and removes small spacing decisions",
+      "It renders more sharply on all screens because of how pixels are grouped",
+      "It is the size that accessibility guidance requires for every interface",
+      "It keeps design files smaller and makes each export run more quickly"
+    ],
+    [
+      "People abandon a form half-way. What do you try first?",
+      "Remove fields that aren't needed, and split the rest into steps",
+      "A progress reward, such as a badge shown when each section is completed",
+      "Stronger validation, so that every mistake is flagged on each key press",
+      "A larger submit button that stays fixed at the bottom"
+    ],
+    [
+      "What makes a good empty state in an app?",
+      "It tells people what belongs here and gives them the next action to take",
+      "It uses a large, friendly illustration so that the screen never feels bare",
+      "It hides that section completely until there is some data for it to show",
+      "It fills the space with sample data, so people can see how it will look"
+    ]
+  ],
+  "GRAPHIC_DESIGN": [
+    [
+      "A poster is going to a commercial printer. Which colour mode do you normally use?",
+      "CMYK, since presses print with cyan, magenta, yellow and black inks",
+      "RGB, because it has the wider range of colours for the printer to use",
+      "Pantone only, because every commercial job is printed with spot colours",
+      "LAB, because it is the mode that printers convert from for accuracy"
+    ],
+    [
+      "What is bleed in print design?",
+      "Artwork that extends past the trim, so no white edge shows",
+      "The safe margin kept inside the edge so no text is cut off on the page",
+      "The amount of ink that spreads into the paper during a print run",
+      "The overlap between two colours that hides small gaps"
+    ],
+    [
+      "A logo must scale from a pen to a billboard. Which format suits the master file?",
+      "A vector file such as AI or SVG, which scales without losing quality",
+      "A very high resolution PNG exported at the size of the largest use",
+      "A layered PSD file at 300 ppi, kept at the largest billboard size",
+      "A TIFF file, as it is lossless and accepted by all commercial printers"
+    ],
+    [
+      "What resolution is standard for photos in quality print?",
+      "Around 300 ppi at the final size, for images seen at reading distance",
+      "About 72 ppi, as the printer's own process adds any extra detail needed",
+      "About 150 ppi for every job, whether it is viewed close up or far away",
+      "About 1200 ppi, to match the dots per inch of the printing machines"
+    ],
+    [
+      "What is kerning?",
+      "Adjusting the space between one specific pair of letters",
+      "Even adjustment of the spacing across a whole word or line of text",
+      "The vertical distance between two baselines",
+      "The slight slant applied to letters when a true italic does not exist"
+    ],
+    [
+      "What does leading control?",
+      "The vertical distance between one line of text and the next",
+      "The space added evenly between all the letters of a word or a sentence",
+      "The indent at the start of a paragraph in a long column of body text",
+      "The space between two columns of text"
+    ],
+    [
+      "Thin text printed reversed out of a dark colour fills in. What do you do?",
+      "Use a heavier weight or larger size, so letters survive the ink spread",
+      "Convert the text to RGB black so it holds its shape better on the press",
+      "Add a soft shadow behind the text so that its edges stand out clearly",
+      "Ask the printer to raise the ink density on that one page of the job"
+    ],
+    [
+      "Why send a PDF with fonts embedded or outlined to the printer?",
+      "So the type can't change if the printer doesn't have the font",
+      "So the printer is legally licensed to use each font",
+      "So the file opens faster and uses less memory on the printer's machine",
+      "So the printer can easily correct any spelling mistakes that are found"
+    ],
+    [
+      "A logo fails at small sizes. What is the professional fix?",
+      "Draw a simplified version of the logo that is only used at small sizes",
+      "Export the same logo at a much higher resolution for those small uses",
+      "Add a thin outline around the logo so that the shapes stand out clearly",
+      "Set a rule that the logo must never be used under a certain minimum size"
+    ],
+    [
+      "What is a brand guideline for?",
+      "It sets out how logo, colour and type are used across all work",
+      "Explaining the business plan and target market",
+      "Protecting the logo legally by registering it as a company trademark",
+      "Listing every piece of marketing that the brand will publish this year"
+    ]
+  ],
+  "FILM_MAKING": [
+    [
+      "What is the 180-degree rule?",
+      "Keep the camera on one side of an imagined line through the action",
+      "Rotate the camera by half a turn between any two shots of a scene",
+      "Set the shutter angle to 180 so that movement looks natural on film",
+      "Never pan more than half a circle in a single continuous camera move"
+    ],
+    [
+      "For natural motion blur at 24 fps, what shutter speed do you usually use?",
+      "About 1/50 of a second, roughly double the frame rate of the footage",
+      "About 1/24, so the shutter matches the frame rate",
+      "About 1/200, because a faster shutter keeps every frame looking sharp",
+      "About 1/12, because a slow shutter is what gives that cinematic look"
+    ],
+    [
+      "Your interview audio has a loud hum from a fridge. What should you have done?",
+      "Turned the fridge off during the interview, and recorded room tone",
+      "Recorded with the gain set lower so that the hum stays under the voice",
+      "Used a noise gate in the camera so that the hum is cut between words",
+      "Placed the microphone further away from the person who is speaking"
+    ],
+    [
+      "What is a J-cut?",
+      "The audio of the next shot begins before the picture cuts to it",
+      "The picture of the next shot starts before its sound does",
+      "A sudden jump forward in time within one continuous shot of a subject",
+      "A slow transition in which one shot dissolves gently into the next one"
+    ],
+    [
+      "In three-point lighting, what does the fill light do?",
+      "It softens the shadows left by the key light, without new ones",
+      "Separates the subject from the background by lighting the hair and shoulders",
+      "Provides the main source of light that shapes the face of the subject",
+      "Lights the wall behind the subject so that the scene has more depth"
+    ],
+    [
+      "What does a wider aperture (lower f-number) do?",
+      "It lets more light reach the sensor and gives a shallower depth of field",
+      "Less light reaches the sensor, and more of the scene stays in sharp focus",
+      "More light reaches the sensor, and more of the scene stays in sharp focus",
+      "Less light reaches the sensor, and the background becomes much softer"
+    ],
+    [
+      "What is white balance for?",
+      "It makes neutral colours look correct for the colour of the light source",
+      "Setting the brightest part of the picture so that highlights do not clip",
+      "Matching the exposure between two cameras that are filming the same scene",
+      "Raising the black level so the shadows hold more detail in the edit"
+    ],
+    [
+      "When do you need B-roll in a documentary?",
+      "To show what the subject describes, and give the editor cover",
+      "To back up the main interview in case the first camera card has failed",
+      "To record clean room sound to lay under the cuts",
+      "To shoot alternative takes of each of the interviews from a second angle"
+    ],
+    [
+      "What is a shot list used for?",
+      "To plan each shot in advance, so that nothing is missed on the day",
+      "Recording which take of each shot the director preferred during the shoot",
+      "Telling the editor the order in which the final film should be assembled",
+      "Listing the equipment that the camera department must hire"
+    ],
+    [
+      "Footage clips in the highlights. What can you do later?",
+      "Very little: clipped highlights hold no detail left to recover",
+      "Pull the highlights back in the grade, as the sensor still holds the detail",
+      "Lower the exposure in the edit, which brings the lost detail back again",
+      "Apply noise reduction, which rebuilds the lost areas"
+    ]
+  ],
+  "ANIMATION": [
+    [
+      "What does squash and stretch show?",
+      "The weight and flexibility of a form, while its volume stays the same",
+      "How far a character is from the camera as the scene continues to play",
+      "The speed of the shot compared with the music",
+      "Which part of a character the audience's eyes should be looking at first"
+    ],
+    [
+      "Why add anticipation before a jump?",
+      "It prepares the viewer for what's coming and gives the action more energy",
+      "It gives the animator extra frames to clean up the arcs of the main action",
+      "It makes the landing look heavier by adding to the height of the jump",
+      "It keeps the character on model when the fast part of the action happens"
+    ],
+    [
+      "What does spacing control between two keys?",
+      "How fast or slow the movement feels, and how it eases into each pose",
+      "How many drawings the whole shot needs",
+      "How far the camera sits from the character during that part of the scene",
+      "How long the character holds a pose before the next action can start"
+    ],
+    [
+      "What are follow-through and overlapping action?",
+      "Loose parts like hair keep moving, then settle after the body stops",
+      "Two actions by two different characters are timed to happen at the same moment",
+      "The next shot begins before the action ends",
+      "Each key pose is drawn first and then the frames between are filled in"
+    ],
+    [
+      "A walk cycle looks like the character floats. What do you check first?",
+      "The rise and fall of the body, and how each foot meets the ground",
+      "The number of frames used for the whole cycle",
+      "The arm swing, which should always be a little larger than the leg stride",
+      "The camera move, which should follow the character at exactly the same speed"
+    ],
+    [
+      "What does animating 'on twos' mean?",
+      "Each drawing is held on screen for two frames before the next one appears",
+      "Each pose is drawn twice by two artists so that they can be compared",
+      "The film plays at twice the usual speed and is slowed down in the edit",
+      "Two layers of the character are animated separately and then merged"
+    ],
+    [
+      "What is an animatic?",
+      "A storyboard timed out with sound, to test the pacing early",
+      "A rough version of the character rig used to test how the joints bend",
+      "A short clip made to show the final look",
+      "A library of reusable movements that can be applied to any character"
+    ],
+    [
+      "In 3D rigging, what does inverse kinematics help with?",
+      "You place the hand or foot, and the rest of the limb follows it",
+      "Rotating each joint in turn from the shoulder down to reach the final pose",
+      "Keeping a character's mesh from stretching badly when a joint is bent",
+      "Copying the movement from one side of the character across to the other"
+    ],
+    [
+      "A character's pose reads poorly. What is a good quick test?",
+      "Fill the character in solid black, and see if the silhouette reads",
+      "Play the shot at double speed, so that any timing problems stand out",
+      "Add a stronger light to bring out the shapes",
+      "Compare the rig's controls against the values used in the shot before it"
+    ],
+    [
+      "Why use arcs in movement?",
+      "Most natural movement follows curves, so straight lines feel robotic",
+      "They reduce the number of keys, so that a shot is much faster to animate",
+      "They keep the character inside the safe area of the frame on all screens",
+      "They stop the rig from breaking when a limb is moved beyond its limits"
+    ]
+  ],
+  "MOTION_DESIGN": [
+    [
+      "Why are linear keyframes usually avoided?",
+      "Real objects ease in and out, so linear motion looks mechanical",
+      "They take longer to render than eased keyframes do on long compositions",
+      "They make layers lose quality when they are scaled during the animation",
+      "They cannot be copied between the layers of two different compositions"
+    ],
+    [
+      "In After Effects, what does a pre-comp do?",
+      "It groups selected layers into one nested composition",
+      "Renders the selected layers in advance",
+      "Saves a copy of the composition in case the main project is corrupted",
+      "Locks the selected layers so that they cannot be moved by mistake later"
+    ],
+    [
+      "Text on a lower third is hard to read. What do you fix first?",
+      "The contrast, the size of the type, and how long it stays on the screen",
+      "The easing on the way in, so that the entry feels smoother for the viewer",
+      "The export bitrate, so that the small edges of the type stay sharp enough",
+      "The typeface, so that the text matches the brand"
+    ],
+    [
+      "What is Lottie mainly used for?",
+      "Light, scalable vector animations that play inside apps and on websites",
+      "Sharing After Effects projects between members of a remote creative team",
+      "Compressing motion graphics into a small video file for use on social media",
+      "Rendering a composition in the cloud when a laptop is too slow to do it"
+    ],
+    [
+      "What does the graph editor let you adjust?",
+      "The speed curve between keyframes, so that you can shape how a move eases",
+      "The order of the layers and which of them are visible at each moment",
+      "The colour of each layer over time, using curves on each of the channels",
+      "The render settings of each composition that is in the render queue"
+    ],
+    [
+      "A loop has a visible jump at the end. What is the fix?",
+      "Match the first and last frames, including the speed of movement",
+      "Add a short crossfade over the jump when the final video is being edited",
+      "Export with a higher frame rate",
+      "Slow the whole animation down so that the jump is less sudden for viewers"
+    ],
+    [
+      "Why use a null object in a motion project?",
+      "To control several layers from one parent, so changes stay easy",
+      "To hold an empty space in the timeline for a piece of footage arriving later",
+      "To hide a layer from the final render while keeping it in the composition",
+      "To reduce the memory that a heavy composition uses while it is previewing"
+    ],
+    [
+      "Which suits a video with a transparent background?",
+      "A format with an alpha channel, such as ProRes 4444",
+      "A standard H.264 MP4 file",
+      "An MPEG-2 file, since it keeps a separate layer for the background",
+      "A high-quality WMV file, exported from the render queue at full size"
+    ],
+    [
+      "In a kinetic type piece, what should drive the timing?",
+      "The rhythm of the voice or music that is being heard",
+      "The number of words on screen, with each given an equal length of time",
+      "The length of the final video agreed in the contract with the client",
+      "The reading speed of the slowest viewer in the intended audience group"
+    ],
+    [
+      "The render is too slow for a tight deadline. What do you do first?",
+      "Find the heaviest effects, and pre-render those parts once",
+      "Lower the frame rate of the project so that fewer frames need to be rendered",
+      "Close the project and restart the computer",
+      "Export at a smaller size and then scale the finished video back up again"
+    ]
+  ],
+  "TECH_SCIENCE": [
+    [
+      "A model scores 99% on training data and 60% on new data. What happened?",
+      "Overfitting: the model memorised the training data, not the pattern",
+      "Underfitting, because the model has not trained for enough rounds on the data",
+      "Data drift, because the world changed",
+      "Class imbalance, because the new data has more cases of the rare class"
+    ],
+    [
+      "Why keep a control group in an experiment?",
+      "To compare the result against what happens with no intervention",
+      "To have a backup set of results in case the main group's data is lost",
+      "To increase the sample size so that the result is more likely to be significant",
+      "To check that the measuring instruments are all giving the same readings"
+    ],
+    [
+      "If 95% of cases are healthy, why is accuracy a weak measure for detecting disease?",
+      "A model always saying 'healthy' scores 95% but catches no disease",
+      "Accuracy falls whenever a dataset has more than two classes to predict",
+      "Accuracy treats all the measurements as if they had been made on one day",
+      "Accuracy needs a balanced number of doctors and patients to be calculated"
+    ],
+    [
+      "Correlation between two variables shows what?",
+      "The two variables move together, which doesn't prove a cause",
+      "One of the two variables is the cause of the change",
+      "Both of the variables are being caused by the same third hidden variable",
+      "The relationship between the variables will hold for all future samples"
+    ],
+    [
+      "A sensor reading drifts over days. What do you do?",
+      "Calibrate the sensor against a known reference, at regular intervals",
+      "Raise the sampling rate so that the drift is averaged out",
+      "Apply a low-pass filter so that the slow changes are removed by the software",
+      "Replace the power supply, as drift is always caused by a voltage problem"
+    ],
+    [
+      "Why split data into training and test sets?",
+      "To measure how the model performs on data it has never seen",
+      "To reduce the amount of memory needed while the model is being trained",
+      "To make sure that the two halves have the same average for each feature",
+      "To let two people work on the same model at the same time without conflict"
+    ],
+    [
+      "An Arduino resets when a motor starts. What is the likely cause?",
+      "The motor's start-up current pulls the board's voltage too low",
+      "The motor's magnetic field is erasing the program stored in the board's memory",
+      "The code's main loop is running too quickly for the motor's start-up time",
+      "The serial connection to the computer is timing out when the motor spins"
+    ],
+    [
+      "What is a hypothesis in research?",
+      "A clear prediction that an experiment can test and could show to be wrong",
+      "A conclusion that has been reached after the results have been analysed",
+      "A summary of everything that is already known from the earlier research",
+      "A step-by-step description of how the experiment is going to be carried out"
+    ],
+    [
+      "What is a p-value commonly used to judge?",
+      "How surprising the data would be if there were really no effect at all",
+      "The probability that the hypothesis being tested is actually true or false",
+      "How large and how important the effect that was measured is in practice",
+      "The share of the sample that behaved as predicted"
+    ],
+    [
+      "Why repeat an experiment?",
+      "To check that the result is reliable and didn't just happen by chance",
+      "To have more pages of results for the final paper",
+      "To give each team member a chance to run the procedure at least one time",
+      "To allow the hypothesis to be adjusted until it fits what has been observed"
+    ]
+  ]
+}

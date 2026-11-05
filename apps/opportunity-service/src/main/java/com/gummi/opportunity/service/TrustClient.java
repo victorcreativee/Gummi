@@ -4,6 +4,7 @@ import com.gummi.opportunity.dto.TrustSnapshot;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Map;
@@ -18,15 +19,18 @@ public class TrustClient {
     private final RestClient restClient;
     private final String proofServiceUrl;
     private final String projectServiceUrl;
+    private final String aiServiceUrl;
 
     public TrustClient(
             RestClient.Builder builder,
             @Value("${gummi.services.proof-url}") String proofServiceUrl,
-            @Value("${gummi.services.project-url}") String projectServiceUrl
+            @Value("${gummi.services.project-url}") String projectServiceUrl,
+            @Value("${gummi.services.ai-url}") String aiServiceUrl
     ) {
         this.restClient = builder.build();
         this.proofServiceUrl = proofServiceUrl;
         this.projectServiceUrl = projectServiceUrl;
+        this.aiServiceUrl = aiServiceUrl;
     }
 
     public TrustSnapshot trustOf(UUID userId) {
@@ -45,6 +49,19 @@ public class TrustClient {
                 overall instanceof Number n ? n.doubleValue() : null,
                 ratings instanceof Number n ? n.intValue() : 0
         );
+    }
+
+    /** Access depends on this, so when it can't be checked the action is refused, not let through. */
+    public List<String> professionalCareersOf(UUID userId) {
+        try {
+            List<?> careers = restClient.get()
+                    .uri(aiServiceUrl + "/api/ai/professional/{id}", userId)
+                    .retrieve()
+                    .body(List.class);
+            return careers == null ? List.of() : careers.stream().map(String::valueOf).toList();
+        } catch (RestClientException e) {
+            throw new NotAllowedException("We couldn't check your Professional status just now. Try again in a moment.");
+        }
     }
 
     public Set<UUID> proofIdsOf(UUID userId) {

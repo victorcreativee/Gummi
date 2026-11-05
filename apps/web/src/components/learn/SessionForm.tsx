@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
+import { useAccess } from "../../lib/access";
 import { getChallenges, type Challenge, type SessionInput } from "../../lib/api";
 import {
   CAREER_CATEGORIES,
@@ -43,10 +44,11 @@ export default function SessionForm({
   cancelHref,
   onSubmit,
 }: SessionFormProps) {
+  const { careers, professionalIn } = useAccess();
   const [title, setTitle] = useState(initial?.title ?? "");
   const [summary, setSummary] = useState(initial?.summary ?? "");
   const [format, setFormat] = useState(initial?.format ?? "WORKSHOP");
-  const [careerCategory, setCareerCategory] = useState(initial?.careerCategory ?? "TECH_BUILDER");
+  const [careerCategory, setCareerCategory] = useState(initial?.careerCategory ?? "SOFTWARE_ENGINEERING");
   const [startsAt, setStartsAt] = useState(initial ? toLocalInput(initial.startsAt) : "");
   const [durationMinutes, setDurationMinutes] = useState(initial?.durationMinutes ?? 60);
   const [capacity, setCapacity] = useState(initial?.capacity ?? 20);
@@ -64,6 +66,9 @@ export default function SessionForm({
       )
       .catch(() => setMyChallenges([]));
   }, [hostId, initial?.challengeId]);
+
+  // Members teach only what they've passed in, so start on a career they can pick.
+  const field = !initial && careers.length > 0 && !careers.includes(careerCategory) ? careers[0] : careerCategory;
 
   const priceLocked = seatsTaken > 0;
   const feeCents = Math.round(priceUsd * PLATFORM_FEE_PERCENT);
@@ -89,7 +94,7 @@ export default function SessionForm({
         title,
         summary,
         format,
-        careerCategory,
+        careerCategory: field,
         startsAt: new Date(startsAt).toISOString(),
         durationMinutes,
         capacity,
@@ -172,11 +177,11 @@ export default function SessionForm({
         </label>
         <select
           id="careerCategory"
-          value={careerCategory}
+          value={field}
           onChange={(e) => setCareerCategory(e.target.value)}
           className="input"
         >
-          {CAREER_CATEGORIES.map(({ value, label }) => (
+          {CAREER_CATEGORIES.filter(({ value }) => professionalIn(value) || value === initial?.careerCategory).map(({ value, label }) => (
             <option key={value} value={value}>
               {label}
             </option>

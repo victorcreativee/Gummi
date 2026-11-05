@@ -1,9 +1,13 @@
 package com.gummi.learning.model;
 
-/** Same fields as proofs and challenges, so sessions and practice line up. */
+/** The careers Gummi starts with: technology, and the creative work around it. */
 public enum CareerCategory {
-    TECH_BUILDER,
-    CREATIVE_DESIGNER,
-    VISUAL_MEDIA_CREATOR,
-    CONTENT_DIGITAL_MARKETER
+    SOFTWARE_ENGINEERING,
+    WEB_MOBILE_DEVELOPMENT,
+    CREATIVE_DESIGN,
+    GRAPHIC_DESIGN,
+    FILM_MAKING,
+    ANIMATION,
+    MOTION_DESIGN,
+    TECH_SCIENCE
 }

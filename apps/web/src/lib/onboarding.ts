@@ -5,25 +5,37 @@ export type Choice = { value: string; label: string; detail: string };
 
 /** Fields, in the words people use for their own work. */
 export const FIELDS: Choice[] = [
-  { value: "TECH_BUILDER", label: "I build software", detail: "Websites, apps, data, the systems behind them" },
-  { value: "CREATIVE_DESIGNER", label: "I design", detail: "Products, brands, interfaces, print" },
-  { value: "VISUAL_MEDIA_CREATOR", label: "I make visual media", detail: "Photo, video, motion, illustration" },
-  { value: "CONTENT_DIGITAL_MARKETER", label: "I write and market", detail: "Copy, social, campaigns, growth" },
+  { value: "SOFTWARE_ENGINEERING", label: "I engineer software", detail: "Systems, backends, infrastructure, data" },
+  { value: "WEB_MOBILE_DEVELOPMENT", label: "I build web and mobile apps", detail: "Websites, Android, iOS, the interfaces people use" },
+  { value: "CREATIVE_DESIGN", label: "I design", detail: "Products, interfaces, visual and creative direction" },
+  { value: "GRAPHIC_DESIGN", label: "I do graphic design", detail: "Brands, logos, posters, print" },
+  { value: "FILM_MAKING", label: "I make films", detail: "Directing, shooting, editing, documentary" },
+  { value: "ANIMATION", label: "I animate", detail: "2D, 3D, characters, storyboards" },
+  { value: "MOTION_DESIGN", label: "I do motion design", detail: "Motion graphics, titles, explainers" },
+  { value: "TECH_SCIENCE", label: "I work in science and technology", detail: "Research, hardware, AI, new inventions" },
 ];
 
 /** A starting list, so nobody faces an empty box. They can always add their own. */
 export const SKILLS_BY_FIELD: Record<string, string[]> = {
-  TECH_BUILDER: ["JavaScript", "TypeScript", "React", "Python", "Java", "Node.js", "SQL", "Flutter", "APIs", "Git"],
-  CREATIVE_DESIGNER: ["Figma", "UI Design", "UX Research", "Branding", "Typography", "Illustrator", "Photoshop", "Prototyping", "Design Systems"],
-  VISUAL_MEDIA_CREATOR: ["Photography", "Video Editing", "Premiere Pro", "After Effects", "Motion Graphics", "Lightroom", "Illustration", "Storytelling"],
-  CONTENT_DIGITAL_MARKETER: ["Copywriting", "Social Media", "SEO", "Content Strategy", "Email Marketing", "Google Analytics", "Paid Ads", "Community"],
+  SOFTWARE_ENGINEERING: ["Java", "Python", "Go", "C++", "SQL", "APIs", "System Design", "Cloud", "Docker", "Git"],
+  WEB_MOBILE_DEVELOPMENT: ["JavaScript", "TypeScript", "React", "Next.js", "Node.js", "Flutter", "React Native", "Kotlin", "Swift", "HTML & CSS"],
+  CREATIVE_DESIGN: ["Figma", "UI Design", "UX Research", "Prototyping", "Design Systems", "Art Direction", "Illustration"],
+  GRAPHIC_DESIGN: ["Illustrator", "Photoshop", "InDesign", "Branding", "Typography", "Logo Design", "Print Design", "Layout"],
+  FILM_MAKING: ["Directing", "Cinematography", "Video Editing", "Premiere Pro", "DaVinci Resolve", "Sound", "Screenwriting", "Colour Grading"],
+  ANIMATION: ["2D Animation", "3D Animation", "Blender", "Maya", "Character Design", "Storyboarding", "Rigging", "Toon Boom"],
+  MOTION_DESIGN: ["After Effects", "Cinema 4D", "Motion Graphics", "Kinetic Typography", "Lottie", "Compositing", "Sound Design"],
+  TECH_SCIENCE: ["Research", "Machine Learning", "Data Science", "Python", "Electronics", "Robotics", "IoT", "Prototyping"],
 };
 
 const ROLE_NOUN: Record<string, string> = {
-  TECH_BUILDER: "Developer",
-  CREATIVE_DESIGNER: "Designer",
-  VISUAL_MEDIA_CREATOR: "Visual creator",
-  CONTENT_DIGITAL_MARKETER: "Marketer",
+  SOFTWARE_ENGINEERING: "Software engineer",
+  WEB_MOBILE_DEVELOPMENT: "Developer",
+  CREATIVE_DESIGN: "Designer",
+  GRAPHIC_DESIGN: "Graphic designer",
+  FILM_MAKING: "Film maker",
+  ANIMATION: "Animator",
+  MOTION_DESIGN: "Motion designer",
+  TECH_SCIENCE: "Technology scientist",
 };
 
 function list(items: string[]) {

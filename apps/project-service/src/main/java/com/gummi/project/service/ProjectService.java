@@ -22,17 +22,27 @@ public class ProjectService {
     private final ProjectMemberRepository members;
     private final TeammateRatingRepository ratings;
     private final Notifier notifier;
+    private final ProfessionalClient professionals;
 
     public ProjectService(
             ProjectRepository projects,
             ProjectMemberRepository members,
             TeammateRatingRepository ratings,
-            Notifier notifier
+            Notifier notifier,
+            ProfessionalClient professionals
     ) {
         this.projects = projects;
         this.members = members;
         this.ratings = ratings;
         this.notifier = notifier;
+        this.professionals = professionals;
+    }
+
+    /** Joining Gummi is free; taking part takes the evaluator's pass in a career. */
+    private void requireProfessional(Actor actor, String action) {
+        if ("MEMBER".equals(actor.role()) && professionals.careersOf(actor.id()).isEmpty()) {
+            throw new NotAllowedException("Become a Professional first, then you can " + action + ".");
+        }
     }
 
     @Transactional
@@ -41,6 +51,7 @@ public class ProjectService {
         if (!STARTER_ROLES.contains(actor.role())) {
             throw new NotAllowedException("Projects are started by Members, Experts and Organizations.");
         }
+        requireProfessional(actor, "start a project");
         refreshIdentity(actor);
 
         Project project = new Project();
@@ -124,6 +135,7 @@ public class ProjectService {
                         : "The lead has already answered your request.";
             });
         }
+        requireProfessional(actor, "join a team");
         refreshIdentity(actor);
 
         ProjectMember member = new ProjectMember();

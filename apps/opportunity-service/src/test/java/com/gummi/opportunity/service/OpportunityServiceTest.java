@@ -52,12 +52,21 @@ class OpportunityServiceTest {
         opportunity = new Opportunity();
         opportunity.setPosterId(posterId);
         opportunity.setMinVerifiedProofs(1);
+        opportunity.setCareerCategory(CareerCategory.CREATIVE_DESIGN);
+        when(trust.professionalCareersOf(any())).thenReturn(java.util.List.of("CREATIVE_DESIGN"));
         opportunity.setMinCollaborationScore(4.0);
         when(opportunities.findById(opportunityId)).thenReturn(Optional.of(opportunity));
         when(applications.save(any())).thenAnswer(call -> call.getArgument(0));
         when(opportunities.save(any())).thenAnswer(call -> call.getArgument(0));
         opportunity.setType(OpportunityType.JOB);
         when(trust.proofIdsOf(memberId)).thenReturn(Set.of(proofId));
+    }
+
+    @Test
+    void onlyAProfessionalInThatCareerCanApply() {
+        when(trust.professionalCareersOf(memberId)).thenReturn(List.of("ANIMATION"));
+
+        assertThrows(NotAllowedException.class, () -> service.apply(opportunityId, apply("MEMBER", List.of())));
     }
 
     private ApplyRequest apply(String role, List<UUID> proofs) {
@@ -141,7 +150,7 @@ class OpportunityServiceTest {
     private UpdateOpportunityRequest edit(UUID actorId, OpportunityType type, int minProofs, Double minScore) {
         return new UpdateOpportunityRequest(actorId, "Org", "ORGANIZATION", type, "Junior designer (updated)",
                 "A longer description of the work, the team and what a good first month looks like here.",
-                CareerCategory.CREATIVE_DESIGNER, "Kigali", "$400 / month", minProofs, minScore, null);
+                CareerCategory.CREATIVE_DESIGN, "Kigali", "$400 / month", minProofs, minScore, null);
     }
 
     @Test

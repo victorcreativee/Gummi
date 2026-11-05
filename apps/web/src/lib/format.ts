@@ -39,10 +39,14 @@ export function statusTone(value?: string | null): BadgeTone {
 }
 
 export const CAREER_CATEGORIES: { value: string; label: string }[] = [
-  { value: "TECH_BUILDER", label: "Tech Builder" },
-  { value: "CREATIVE_DESIGNER", label: "Creative Designer" },
-  { value: "VISUAL_MEDIA_CREATOR", label: "Visual Media Creator" },
-  { value: "CONTENT_DIGITAL_MARKETER", label: "Content & Digital Marketer" },
+  { value: "SOFTWARE_ENGINEERING", label: "Software Engineering" },
+  { value: "WEB_MOBILE_DEVELOPMENT", label: "Web & Mobile Development" },
+  { value: "CREATIVE_DESIGN", label: "Creative & Visual Design" },
+  { value: "GRAPHIC_DESIGN", label: "Graphic Design" },
+  { value: "FILM_MAKING", label: "Film Making" },
+  { value: "ANIMATION", label: "Animation" },
+  { value: "MOTION_DESIGN", label: "Motion Design" },
+  { value: "TECH_SCIENCE", label: "Science & Technology Innovation" },
 ];
 
 export function categoryLabel(value?: string | null) {
@@ -58,6 +62,23 @@ export const CHALLENGE_LEVELS: { value: string; label: string; detail: string }[
 /** "2026-11-30" -> "Nov 30, 2026", without the timezone shifting the day. */
 export function formatDay(day?: string | null) {
   return day ? formatDate(`${day}T12:00:00`) : "";
+}
+
+/** Whole days from today to "2026-11-30": 0 is today. */
+export function daysUntil(day: string) {
+  const today = new Date();
+  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((Date.parse(`${day}T00:00:00Z`) - start) / 86400000);
+}
+
+/** A challenge's deadline in the words someone would use, close up. */
+export function deadlineText({ open, deadline }: { open: boolean; deadline?: string | null }) {
+  if (!open) return deadline ? `Closed ${formatDay(deadline)}` : "Closed";
+  if (!deadline) return "No deadline";
+  const days = daysUntil(deadline);
+  if (days <= 0) return "Closes today";
+  if (days === 1) return "Closes tomorrow";
+  return days <= 7 ? `${days} days left` : `Closes ${formatDay(deadline)}`;
 }
 
 export const PROJECT_STATUS_LABELS: Record<string, string> = {

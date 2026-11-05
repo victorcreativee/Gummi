@@ -1,31 +1,33 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import { EditOwnProfile } from "../../../components/profile/ViewerLinks";
+import ShareProfile from "../../../components/profile/ShareProfile";
 import ActivityGraph from "../../../components/workspace/ActivityGraph";
-import ProofCard, { type Proof } from "../../../components/proof/ProofCard";
+import WorkCard, { CraftPatterns } from "../../../components/explore/WorkCard";
 import ProjectRow from "../../../components/project/ProjectRow";
 import ReputationCard from "../../../components/project/ReputationCard";
 import Avatar from "../../../components/ui/Avatar";
 import Badge from "../../../components/ui/Badge";
 import { ROLE_LABELS, normalizeRole } from "../../../lib/roles";
 import {
-  ArrowLeftIcon,
-  ClockIcon,
-  LedgerIcon,
-  PinIcon,
-} from "../../../components/ui/Icons";
-import {
   getBuilderSkills,
-  getSkillReport,
+  getChallenges,
+  getOpportunities,
+  getProfessionalCareers,
   getPerson,
   getReputation,
+  getSkillReport,
   getUserProfile,
   getUserProjects,
   getUserProofs,
+  type Challenge,
+  type ExploreProof,
+  type Opportunity,
   type Project,
   type SkillLevel,
 } from "../../../lib/api";
-import { SKILL_LEVELS } from "../../../lib/format";
+import { SKILL_LEVELS, categoryLabel, firstName, opportunityTypeLabel } from "../../../lib/format";
 
 // The strongest evidence comes first.
 const LEVEL_ORDER: SkillLevel[] = ["PROVEN", "VERIFIED", "REVIEWED", "SHOWN", "CLAIMED"];
@@ -37,188 +39,222 @@ type PublicProfilePageProps = {
 };
 
 type Skill = { id: string; skillName: string; createdAt?: string };
+type ProfileProof = ExploreProof & { createdAt?: string };
 
-export default async function PublicProfilePage({
-  params,
-}: PublicProfilePageProps) {
+function Figure({ value, label }: { value: ReactNode; label: string }) {
+  return (
+    <div>
+      <dd className="text-2xl leading-none font-semibold tabular-nums">{value}</dd>
+      <dt className="mt-1 text-xs text-ink-3">{label}</dt>
+    </div>
+  );
+}
+
+function Heading({ children }: { children: ReactNode }) {
+  return <h2 className="text-lg font-semibold tracking-tight">{children}</h2>;
+}
+
+export default async function PublicProfilePage({ params }: PublicProfilePageProps) {
   const { userId } = await params;
 
-  const [person, profile, skills, proofs, projects, reputation, skillReport] = await Promise.all([
-    getPerson(userId).catch(() => null),
-    getUserProfile(userId).catch(() => null),
-    getBuilderSkills(userId).catch(() => [] as Skill[]),
-    getUserProofs(userId).catch(() => [] as Proof[]),
-    getUserProjects(userId).catch((): Project[] => []),
-    getReputation(userId).catch(() => null),
-    getSkillReport(userId).catch(() => null),
-  ]);
+  const [person, profile, skills, proofs, projects, reputation, skillReport, challenges, opportunities, professionalCareers] =
+    await Promise.all([
+      getPerson(userId).catch(() => null),
+      getUserProfile(userId).catch(() => null),
+      getBuilderSkills(userId).catch(() => [] as Skill[]),
+      getUserProofs(userId).catch(() => [] as ProfileProof[]),
+      getUserProjects(userId).catch((): Project[] => []),
+      getReputation(userId).catch(() => null),
+      getSkillReport(userId).catch(() => null),
+      getChallenges().catch((): Challenge[] => []),
+      getOpportunities({ posterId: userId }).catch((): Opportunity[] => []),
+      getProfessionalCareers(userId).catch((): string[] => []),
+    ]);
+
+  if (!person) {
+    return (
+      <WorkspaceShell active="explore" title="Profile">
+        <section className="mx-auto max-w-md px-4 py-24 text-center">
+          <p className="font-serif text-4xl italic">Hmm.</p>
+          <h1 className="mt-4 text-xl font-semibold">We couldn&apos;t find that person</h1>
+          <p className="mt-2 text-sm text-ink-2">The link may be incomplete, or the account may be gone.</p>
+          <Link href="/explore" className="btn btn-primary mt-6">
+            See who&apos;s here
+          </Link>
+        </section>
+      </WorkspaceShell>
+    );
+  }
 
   const typedSkills = skills as Skill[];
-  const typedProofs = proofs as Proof[];
-  const name = person?.fullName || "Gummi member";
-  const role = normalizeRole(person?.role);
-  const activityDates = [
-    ...typedProofs.map((p) => p.createdAt),
-    ...typedSkills.map((s) => s.createdAt),
+  const name = person.fullName;
+  const role = normalizeRole(person.role);
+  const builder = role === "MEMBER" || role === "EXPERT";
+  const work = [...(proofs as ProfileProof[])].sort(
+    (a, b) => Number(b.reviewStatus === "VERIFIED") - Number(a.reviewStatus === "VERIFIED")
+  );
+  const verified = work.filter((proof) => proof.reviewStatus === "VERIFIED").length;
+  const reviews = work.reduce((sum, proof) => sum + (proof.reviewCount || 0), 0);
+  const rated = Boolean(reputation?.ratingCount && reputation.overall !== null);
+  const activityDates = [...work.map((p) => p.createdAt), ...typedSkills.map((s) => s.createdAt)];
+
+  const openings = [
+    ...challenges
+      .filter((c) => c.creatorId === userId && c.open)
+      .map((c) => ({ key: c.id, kind: "Challenge", title: c.title, detail: categoryLabel(c.careerCategory), href: `/challenges/${c.id}` })),
+    ...opportunities
+      .filter((o) => o.open)
+      .map((o) => ({ key: o.id, kind: opportunityTypeLabel(o.type), title: o.title, detail: o.location || categoryLabel(o.careerCategory), href: `/opportunities/${o.id}` })),
   ];
+
+  const meta = [
+    ...professionalCareers.map((career) => `Professional in ${categoryLabel(career)}`),
+    role !== "MEMBER" ? ROLE_LABELS[role] : null,
+    profile?.location, profile?.availability].filter(Boolean);
+  const hasSide = typedSkills.length > 0 || rated;
+  const hasMain = Boolean(profile?.story || profile?.buildingNow || work.length || projects.length || openings.length);
 
   return (
     <WorkspaceShell active="explore" title={name}>
+      <CraftPatterns />
       <div className="page-detail">
-        <Link href="/explore" className="btn btn-ghost btn-sm -ml-2.5">
-          <ArrowLeftIcon size={14} /> Explore people
-        </Link>
+        <header className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-center gap-5">
+            <Avatar name={name} size={80} />
+            <div className="min-w-0">
+              <h1 className="font-serif text-4xl leading-tight tracking-tight md:text-5xl">{name}</h1>
+              {profile?.headline && <p className="mt-1 text-ink-2">{profile.headline}</p>}
+              {meta.length > 0 && <p className="mt-1 text-sm text-ink-3">{meta.join(" · ")}</p>}
+            </div>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <EditOwnProfile userId={userId} />
+            <ShareProfile />
+          </div>
+        </header>
 
-        <div className="mt-6 grid gap-10 md:grid-cols-[260px_minmax(0,1fr)] lg:gap-14">
-          {/* Identity column (GitHub-style) */}
-          <aside className="text-sm">
-            <Avatar name={person?.fullName} size={96} />
-            <h1 className="mt-5 text-2xl leading-tight font-semibold tracking-tight">{name}</h1>
-            {role !== "MEMBER" && (
-              <p className="mt-2">
-                <Badge tone="brand">{ROLE_LABELS[role]}</Badge>
+        {(verified > 0 || reviews > 0 || rated || projects.length > 0) && (
+          <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-5 border-y border-line py-5">
+            {verified > 0 && <Figure value={verified} label={verified === 1 ? "verified proof" : "verified proofs"} />}
+            {reviews > 0 && <Figure value={reviews} label={reviews === 1 ? "review from peers" : "reviews from peers"} />}
+            {rated && <Figure value={reputation!.overall!.toFixed(1)} label="rating from teammates" />}
+            {projects.length > 0 && <Figure value={projects.length} label={projects.length === 1 ? "team project" : "team projects"} />}
+          </dl>
+        )}
+
+        <div className={`mt-10 grid gap-x-16 gap-y-12 ${hasSide ? "lg:grid-cols-[minmax(0,1fr)_280px]" : ""}`}>
+          <div className="min-w-0 space-y-12">
+            {!hasMain && (
+              <p className="text-ink-2">
+                {builder
+                  ? `${firstName(name) || "They"} just joined. Their work will show up here as they share it.`
+                  : `${name} just joined. What they offer will show up here.`}
               </p>
             )}
-            {profile?.headline && <p className="mt-2 text-[15px] leading-6 text-ink-2">{profile.headline}</p>}
 
-            <ul className="mt-4 space-y-2 text-ink-2">
-              <li className="flex items-center gap-2">
-                <PinIcon size={15} className="text-ink-3" />
-                {profile?.location || "Location not added"}
-              </li>
-              <li className="flex items-center gap-2">
-                <ClockIcon size={15} className="text-ink-3" />
-                {profile?.availability || "Availability not added"}
-              </li>
-              <li className="flex items-center gap-2">
-                <LedgerIcon size={15} className="text-ink-3" />
-                <span>
-                  <span className="font-medium text-ink">{typedProofs.length}</span>{" "}
-                  proofs ·{" "}
-                  <span className="font-medium text-ink">{typedSkills.length}</span>{" "}
-                  skills
-                </span>
-              </li>
-            </ul>
+            {(profile?.story || profile?.buildingNow) && (
+              <section>
+                {profile?.story && (
+                  <p className="max-w-2xl font-serif text-2xl leading-snug whitespace-pre-line">{profile.story}</p>
+                )}
+                {profile?.buildingNow && (
+                  <p className="mt-4 max-w-2xl text-sm leading-6 text-ink-2">
+                    <span className="text-ink-3">Building now: </span>
+                    {profile.buildingNow}
+                  </p>
+                )}
+              </section>
+            )}
 
-            <EditOwnProfile userId={userId} />
-
-            <div className="mt-6 rounded-lg border border-line bg-paper p-4">
-              <p className="eyebrow flex items-center gap-1.5">
-                Building now
-              </p>
-              <p className="mt-2 leading-6 text-ink">
-                {profile?.buildingNow || "Hasn't said yet."}
-              </p>
-            </div>
-
-            <div className="mt-6 border-t border-line pt-6">
-              <p className="eyebrow">Skills</p>
-              {typedSkills.length === 0 ? (
-                <p className="mt-3 text-ink-3">No skills added yet.</p>
-              ) : skillReport ? (
-                <ul className="mt-3 space-y-2">
-                  {[...skillReport.skills]
-                    .sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level))
-                    .map((check) => (
-                      <li key={check.skill} className="flex items-center justify-between gap-2">
-                        <span className="min-w-0 truncate text-[13px]">{check.skill}</span>
-                        <span title={SKILL_LEVELS[check.level].detail}>
-                          <Badge tone={SKILL_LEVELS[check.level].tone}>{SKILL_LEVELS[check.level].label}</Badge>
+            {openings.length > 0 && (
+              <section>
+                <Heading>Open with {name}</Heading>
+                <ul className="mt-2 divide-y divide-line">
+                  {openings.map((opening) => (
+                    <li key={opening.key}>
+                      <Link href={opening.href} className="group flex items-baseline gap-3 py-3">
+                        <span className="w-24 shrink-0 text-xs text-ink-3">{opening.kind}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium group-hover:underline">{opening.title}</span>
+                          <span className="block truncate text-xs text-ink-3">{opening.detail}</span>
                         </span>
-                      </li>
-                    ))}
-                </ul>
-              ) : (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {typedSkills.map((skill) => (
-                    <span key={skill.id} className="rounded-md bg-paper-2 px-2 py-1 text-[13px]">
-                      {skill.skillName}
-                    </span>
+                      </Link>
+                    </li>
                   ))}
-                </div>
-              )}
-            </div>
+                </ul>
+              </section>
+            )}
 
-            <div className="mt-6 border-t border-line pt-6">
-              <p className="eyebrow">Collaboration</p>
-              <ReputationCard reputation={reputation} />
-            </div>
-          </aside>
+            {work.length > 0 && (
+              <section>
+                <Heading>Work</Heading>
+                <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {work.map((proof) => (
+                    <WorkCard key={proof.id} proof={proof} ownerName={name} hideOwner />
+                  ))}
+                </ul>
+              </section>
+            )}
 
-          {/* Content column */}
-          <div className="min-w-0 space-y-10">
-            <section className="card overflow-hidden">
-              <div className="border-b border-line bg-paper px-5 py-2.5 font-mono text-xs text-ink-3">
-                story.md
-              </div>
-              <div className="px-5 py-6 md:px-7">
-                {profile?.story ? (
-                  <p className="font-serif text-[22px] leading-relaxed whitespace-pre-line text-ink">
-                    {profile.story}
-                  </p>
-                ) : (
-                  <p className="text-sm text-ink-3">
-                    This person hasn&apos;t shared their story yet.
-                  </p>
-                )}
-              </div>
-            </section>
-
-            <section>
-              <h2 className="text-sm font-semibold">Activity</h2>
-              <div className="card mt-3 p-5">
-                <ActivityGraph dates={activityDates} weeks={52} />
-              </div>
-            </section>
-
-            <section>
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold">Proof</h2>
-                <span className="text-xs text-ink-3">
-                  {typedProofs.length} {typedProofs.length === 1 ? "item" : "items"}
-                </span>
-              </div>
-
-              <div className="card mt-3 divide-y divide-line overflow-hidden">
-                {typedProofs.length === 0 ? (
-                  <div className="px-6 py-10 text-center">
-                    <p className="text-sm font-semibold">Nothing shared yet</p>
-                    <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-ink-2">
-                      Projects, case studies and portfolio links will appear
-                      here as they&apos;re shared.
-                    </p>
-                  </div>
-                ) : (
-                  typedProofs.map((proof) => <ProofCard key={proof.id} proof={proof} />)
-                )}
-              </div>
-            </section>
-
-            <section>
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold">Projects</h2>
-                <span className="text-xs text-ink-3">
-                  {projects.length} {projects.length === 1 ? "team" : "teams"}
-                </span>
-              </div>
-
-              {projects.length === 0 ? (
-                <div className="card mt-3 px-6 py-10 text-center">
-                  <p className="text-sm font-semibold">Not on a team yet</p>
-                  <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-ink-2">
-                    Projects this person builds with others will appear here.
-                  </p>
-                </div>
-              ) : (
+            {projects.length > 0 && (
+              <section>
+                <Heading>Built with others</Heading>
                 <ul className="card mt-3 divide-y divide-line overflow-hidden">
                   {projects.map((project) => (
                     <ProjectRow key={project.id} project={project} />
                   ))}
                 </ul>
-              )}
-            </section>
+              </section>
+            )}
+
+            {work.length > 0 && (
+              <section>
+                <Heading>Activity</Heading>
+                <div className="mt-3">
+                  <ActivityGraph dates={activityDates} weeks={52} />
+                </div>
+              </section>
+            )}
           </div>
+
+          {hasSide && (
+            <aside className="space-y-8 text-sm">
+              {typedSkills.length > 0 && (
+                <section>
+                  <h2 className="text-sm font-semibold">Skills</h2>
+                  {skillReport ? (
+                    <ul className="mt-3 space-y-2">
+                      {[...skillReport.skills]
+                        .sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level))
+                        .map((check) => (
+                          <li key={check.skill} className="flex items-center justify-between gap-2">
+                            <span className="min-w-0 truncate text-[13px]">{check.skill}</span>
+                            <span title={SKILL_LEVELS[check.level].detail}>
+                              <Badge tone={SKILL_LEVELS[check.level].tone}>{SKILL_LEVELS[check.level].label}</Badge>
+                            </span>
+                          </li>
+                        ))}
+                    </ul>
+                  ) : (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {typedSkills.map((skill) => (
+                        <span key={skill.id} className="rounded-md bg-paper-2 px-2 py-1 text-[13px]">
+                          {skill.skillName}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {rated && (
+                <section className={typedSkills.length > 0 ? "border-t border-line pt-6" : ""}>
+                  <h2 className="text-sm font-semibold">How they work with others</h2>
+                  <ReputationCard reputation={reputation} />
+                </section>
+              )}
+            </aside>
+          )}
         </div>
       </div>
     </WorkspaceShell>

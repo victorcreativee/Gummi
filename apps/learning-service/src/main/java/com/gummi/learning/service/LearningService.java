@@ -31,24 +31,35 @@ public class LearningService {
     private final SeatRepository seats;
     private final ChallengeClient challenges;
     private final Notifier notifier;
+    private final ProfessionalClient professionals;
 
     public LearningService(
             LearningSessionRepository sessions,
             SeatRepository seats,
             ChallengeClient challenges,
-            Notifier notifier
+            Notifier notifier,
+            ProfessionalClient professionals
     ) {
         this.sessions = sessions;
         this.seats = seats;
         this.challenges = challenges;
         this.notifier = notifier;
+        this.professionals = professionals;
+    }
+
+    /** Experts teach; Members teach the careers the evaluator has passed them in. */
+    private void requireTeacher(Actor actor, CareerCategory career) {
+        if (!LEARNER_ROLES.contains(actor.role())) {
+            throw new NotAllowedException("Sessions are taught by Experts and Professionals.");
+        }
+        if ("MEMBER".equals(actor.role()) && !professionals.careersOf(actor.id()).contains(career.name())) {
+            throw new NotAllowedException("You can teach once you're a Professional in this career.");
+        }
     }
 
     public LearningSession createSession(CreateSessionRequest request) {
         Actor actor = request.actor();
-        if (!"EXPERT".equals(actor.role())) {
-            throw new NotAllowedException("Sessions are taught by Experts.");
-        }
+        requireTeacher(actor, request.careerCategory());
         if (request.challengeId() != null && !actor.id().equals(challenges.creatorOf(request.challengeId()))) {
             throw new NotAllowedException("You can only attach a challenge you set.");
         }
@@ -79,6 +90,9 @@ public class LearningService {
         Actor actor = request.actor();
         if (!session.getHostId().equals(actor.id())) {
             throw new NotAllowedException("Only the host can edit this session.");
+        }
+        if (request.careerCategory() != session.getCareerCategory()) {
+            requireTeacher(actor, request.careerCategory());
         }
         if (!session.isOpen()) {
             throw new NotAllowedException(session.isCancelled()

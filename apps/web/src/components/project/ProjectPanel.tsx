@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import ProfessionalGate from "../ui/ProfessionalGate";
+import { useAccess } from "../../lib/access";
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Avatar from "../ui/Avatar";
@@ -175,6 +177,9 @@ function JoinForm({ project }: { project: Project }) {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const { ready, professional } = useAccess();
+
+  if (ready && !professional) return <ProfessionalGate unlocks="join this team" />;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();

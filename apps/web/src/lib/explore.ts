@@ -14,6 +14,7 @@ export type ExplorePerson = {
   role: Role;
   headline?: string | null;
   location?: string | null;
+  field?: string | null;
   skills: string[];
   proofCount: number;
   verifiedCount: number;
@@ -51,6 +52,7 @@ export async function getExplorePeople(): Promise<ExplorePerson[]> {
       role: normalizeRole(person.role),
       headline: profile?.headline,
       location: profile?.location,
+      field: profile?.careerCategory,
       skills: skillsBy.get(person.id) || [],
       proofCount: stat?.proofCount || 0,
       verifiedCount: stat?.verifiedCount || 0,

@@ -1,10 +1,11 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
+import { DetailCrumb, DetailMissing, DetailTitle, PersonLink, Property, SectionTitle } from "../../../components/ui/Detail";
+import DateStub from "../../../components/learn/DateStub";
 import SessionPanel from "../../../components/learn/SessionPanel";
 import Avatar from "../../../components/ui/Avatar";
 import Badge from "../../../components/ui/Badge";
-import LocalTime, { DAY_AND_TIME } from "../../../components/ui/LocalTime";
+import LocalTime from "../../../components/ui/LocalTime";
 import { ArrowLeftIcon, TargetIcon } from "../../../components/ui/Icons";
 import { getChallenge, getLearningSession, getSessionSeats, type Seat } from "../../../lib/api";
 import {
@@ -18,15 +19,6 @@ type SessionPageProps = {
   params: Promise<{ sessionId: string }>;
 };
 
-function Property({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[120px_1fr] items-start gap-3 py-1.5 text-sm sm:grid-cols-[160px_1fr] lg:grid-cols-[96px_1fr]">
-      <dt className="pt-0.5 text-ink-3">{label}</dt>
-      <dd className="min-w-0 text-ink">{children}</dd>
-    </div>
-  );
-}
-
 export default async function SessionPage({ params }: SessionPageProps) {
   const { sessionId } = await params;
   const [session, seats] = await Promise.all([
@@ -37,31 +29,12 @@ export default async function SessionPage({ params }: SessionPageProps) {
     ? await getChallenge(session.challengeId).catch(() => null)
     : null;
 
-  const crumb = (
-    <span>
-      <Link href="/learn" className="text-ink-3 hover:text-ink">
-        Learn
-      </Link>
-      {session && (
-        <>
-          <span className="text-ink-3"> / </span>
-          {session.title}
-        </>
-      )}
-    </span>
-  );
+  const crumb = <DetailCrumb href="/learn" section="Learn" title={session?.title} />;
 
   if (!session) {
     return (
       <WorkspaceShell active="learn" title={crumb}>
-        <section className="mx-auto max-w-md px-4 py-24 text-center">
-          <p className="font-serif text-4xl italic">Hmm.</p>
-          <h1 className="mt-4 text-xl font-semibold">We couldn&apos;t find that session</h1>
-          <p className="mt-2 text-sm text-ink-2">The link may be incomplete.</p>
-          <Link href="/learn" className="btn btn-primary mt-6">
-            All sessions
-          </Link>
-        </section>
+        <DetailMissing thing="session" href="/learn" back="All sessions" />
       </WorkspaceShell>
     );
   }
@@ -74,33 +47,36 @@ export default async function SessionPage({ params }: SessionPageProps) {
         </Link>
 
         <div className="detail-grid mt-10">
-          <header className="min-w-0">
-            <p className="eyebrow">
-              {sessionFormatLabel(session.format)} / {categoryLabel(session.careerCategory)}
-            </p>
-            <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
-              {session.title}
-            </h1>
-          </header>
+          <DetailTitle eyebrow={`${sessionFormatLabel(session.format)} / ${categoryLabel(session.careerCategory)}`}>{session.title}</DetailTitle>
 
           <aside className="detail-side">
             <div className="lg:sticky lg:top-20">
-              <dl className="border-y border-line py-3">
-                <Property label="With">{session.hostName}</Property>
-                <Property label="When">
-                  <LocalTime iso={session.startsAt} options={DAY_AND_TIME} />
-                  <span className="text-ink-3"> · {formatDuration(session.durationMinutes)}</span>
-                  {session.cancelled ? (
-                    <span className="ml-2">
-                      <Badge tone="danger">Cancelled</Badge>
-                    </span>
-                  ) : session.past ? (
-                    <span className="ml-2">
-                      <Badge>Ended</Badge>
-                    </span>
-                  ) : null}
+              <div className="flex overflow-hidden rounded-lg border border-line">
+                <DateStub iso={session.startsAt} muted={session.past || session.cancelled} />
+                <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="font-medium tabular-nums">
+                      <LocalTime iso={session.startsAt} options={{ hour: "numeric", minute: "2-digit" }} />
+                    </p>
+                    <p className="text-xs text-ink-3">{formatDuration(session.durationMinutes)}, your time</p>
+                    {(session.cancelled || session.past) && (
+                      <p className="mt-1.5">
+                        {session.cancelled ? <Badge tone="danger">Cancelled</Badge> : <Badge>Ended</Badge>}
+                      </p>
+                    )}
+                  </div>
+                  <p className="shrink-0 text-xl font-semibold tabular-nums">{formatPrice(session.priceUsd)}</p>
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <SessionPanel session={session} seats={seats} />
+              </div>
+
+              <dl className="mt-4 border-y border-line py-3">
+                <Property label="With">
+                  <PersonLink id={session.hostId} name={session.hostName} />
                 </Property>
-                <Property label="Price">{formatPrice(session.priceUsd)}</Property>
                 <Property label="Seats">
                   <span className="tabular-nums">
                     {session.seatsTaken} of {session.capacity} taken
@@ -111,7 +87,7 @@ export default async function SessionPage({ params }: SessionPageProps) {
           </aside>
 
           <div className="min-w-0">
-            <p className="mt-10 text-[17px] leading-8 whitespace-pre-line text-ink">{session.summary}</p>
+            <p className="mt-8 text-[17px] leading-8 whitespace-pre-line text-ink">{session.summary}</p>
 
             {challenge && (
               <Link
@@ -131,9 +107,7 @@ export default async function SessionPage({ params }: SessionPageProps) {
             )}
 
             <section className="mt-16 border-t border-line pt-10">
-              <h2 className="text-lg font-semibold tracking-tight">
-                Who&apos;s coming <span className="font-normal text-ink-3">{seats.length}</span>
-              </h2>
+              <SectionTitle count={seats.length}>Who&apos;s coming</SectionTitle>
               {seats.length > 0 ? (
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {seats.map((seat) => (
@@ -151,10 +125,6 @@ export default async function SessionPage({ params }: SessionPageProps) {
               ) : (
                 <p className="mt-4 text-sm text-ink-3">Be the first to take a seat.</p>
               )}
-
-              <div className="mt-6">
-                <SessionPanel session={session} seats={seats} />
-              </div>
             </section>
           </div>
         </div>

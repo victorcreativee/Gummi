@@ -7,6 +7,7 @@ import com.gummi.proof.model.ProofSubmission;
 import com.gummi.proof.model.ProofType;
 import com.gummi.proof.repository.ProofReviewRepository;
 import com.gummi.proof.repository.ProofSubmissionRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,8 @@ import java.util.UUID;
 
 @Service
 public class ProofSubmissionService {
+
+    private static final int MAX_EXPLORE = 60;
 
     private final ProofSubmissionRepository proofSubmissionRepository;
     private final ProofReviewRepository proofReviewRepository;
@@ -138,6 +141,10 @@ public class ProofSubmissionService {
         return proofSubmissionRepository.countByUser().stream()
                 .map(row -> new ProofStats((UUID) row[0], ((Number) row[1]).longValue(), ((Number) row[2]).longValue()))
                 .toList();
+    }
+
+    public List<ProofSubmission> getExploreProofs(int limit) {
+        return proofSubmissionRepository.findForExplore(PageRequest.of(0, Math.min(Math.max(limit, 1), MAX_EXPLORE)));
     }
 
     public List<ProofSubmission> getUserProofs(UUID userId) {

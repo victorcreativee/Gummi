@@ -7,12 +7,15 @@ import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import { ArrowLeftIcon } from "../../../components/ui/Icons";
 import { createProject } from "../../../lib/api";
 import { canStartProjects, useStoredUser } from "../../../lib/session";
+import { useAccess } from "../../../lib/access";
+import ProfessionalGate from "../../../components/ui/ProfessionalGate";
 
 const DESCRIPTION_MIN = 30;
 
 export default function NewProjectPage() {
   const router = useRouter();
   const user = useStoredUser();
+  const { ready, professional } = useAccess();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [neededRoles, setNeededRoles] = useState("");
@@ -45,6 +48,16 @@ export default function NewProjectPage() {
           <Link href={user ? "/projects" : "/login"} className="btn btn-primary mt-6">
             {user ? "Browse projects" : "Log in"}
           </Link>
+        </main>
+      </WorkspaceShell>
+    );
+  }
+
+  if (ready && !professional) {
+    return (
+      <WorkspaceShell active="projects" title={crumb}>
+        <main className="page-form">
+          <ProfessionalGate unlocks="start a project and lead a team" />
         </main>
       </WorkspaceShell>
     );

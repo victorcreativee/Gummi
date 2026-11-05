@@ -18,7 +18,6 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
@@ -29,7 +28,7 @@ public class AuthController {
         this.passwordResetService = passwordResetService;
     }
 
-    @GetMapping("/health")
+    @GetMapping("/api/auth/health")
     public Map<String, Object> health() {
         return Map.of(
                 "success", true,
@@ -39,36 +38,42 @@ public class AuthController {
         );
     }
 
-    @PostMapping("/register")
+    @PostMapping("/api/auth/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
     }
 
-    @PostMapping("/login")
+    @PostMapping("/api/auth/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
 
     /** The same answer whether or not the account exists. */
-    @PostMapping("/forgot-password")
+    @PostMapping("/api/auth/forgot-password")
     public Map<String, Object> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         passwordResetService.requestReset(request.email());
         return Map.of("success", true);
     }
 
-    @PostMapping("/reset-password")
+    @PostMapping("/api/auth/reset-password")
     public Map<String, Object> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         passwordResetService.resetPassword(request.token(), request.password());
         return Map.of("success", true);
     }
 
+    /** Service to service: the gateway has no route here, so nobody can reach it from outside. */
+    @PostMapping("/internal/experts/{userId}")
+    public AuthResponse promoteToExpert(@PathVariable UUID userId) {
+        return authService.promoteToExpert(userId);
+    }
+
     /** Everyone on GUMMI, for Explore. Names and roles only. */
-    @GetMapping("/people")
+    @GetMapping("/api/auth/people")
     public List<PersonCard> getPeople() {
         return authService.getPeople();
     }
 
-    @GetMapping("/people/{userId}")
+    @GetMapping("/api/auth/people/{userId}")
     public PersonCard getPerson(@PathVariable UUID userId) {
         return authService.getPerson(userId);
     }

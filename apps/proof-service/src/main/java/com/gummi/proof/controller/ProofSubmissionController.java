@@ -72,6 +72,12 @@ public class ProofSubmissionController {
         return proofSubmissionService.getStats();
     }
 
+    /** Public, like every proof page. */
+    @GetMapping("/explore")
+    public List<ProofSubmission> getExploreProofs(@RequestParam(defaultValue = "24") int limit) {
+        return proofSubmissionService.getExploreProofs(limit);
+    }
+
     @GetMapping("/user/{userId}")
     public List<ProofSubmission> getUserProofs(@PathVariable UUID userId) {
         return proofSubmissionService.getUserProofs(userId);

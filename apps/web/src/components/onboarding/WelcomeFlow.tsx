@@ -148,7 +148,6 @@ export default function WelcomeFlow() {
       setHeadline(profile?.headline || "");
       setLocation(profile?.location || "");
       setAvailability(profile?.availability || "");
-      setGoal(profile?.goal || "");
       setExtras({ buildingNow: profile?.buildingNow || "", story: profile?.story || "" });
       setSaved(existing);
       setSkills(existing.map((skill: SavedSkill) => skill.skillName));

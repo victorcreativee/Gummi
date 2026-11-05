@@ -1,40 +1,49 @@
 import Link from "next/link";
-import LocalTime, { DAY_AND_TIME } from "../ui/LocalTime";
+import DateStub from "./DateStub";
+import LocalTime from "../ui/LocalTime";
 import Badge from "../ui/Badge";
 import type { LearningSession } from "../../lib/api";
 import { categoryLabel, formatDuration, formatPrice, sessionFormatLabel } from "../../lib/format";
 
+const FEW_SEATS = 3;
+
 export default function SessionRow({ session }: { session: LearningSession }) {
   const seatsLeft = Math.max(session.capacity - session.seatsTaken, 0);
+  const over = session.past || session.cancelled;
   return (
     <li>
-      <Link href={`/learn/${session.id}`} className="flex gap-4 px-4 py-4 hover:bg-paper">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs text-ink-3">
-            <LocalTime iso={session.startsAt} options={DAY_AND_TIME} /> · {formatDuration(session.durationMinutes)}
-          </p>
-          <p className="mt-1 font-medium">{session.title}</p>
+      <Link href={`/learn/${session.id}`} className="flex h-full hover:bg-paper">
+        <DateStub iso={session.startsAt} muted={over} />
+
+        <div className="flex min-w-0 flex-1 flex-col px-4 py-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <p className="text-xs text-ink-3 tabular-nums">
+              <LocalTime iso={session.startsAt} options={{ hour: "numeric", minute: "2-digit" }} /> ·{" "}
+              {formatDuration(session.durationMinutes)}
+            </p>
+            <p className="shrink-0 font-semibold tabular-nums">{formatPrice(session.priceUsd)}</p>
+          </div>
+          <p className={`mt-1 font-medium ${over ? "text-ink-2" : ""}`}>{session.title}</p>
           <p className="mt-1 line-clamp-2 text-sm text-ink-2">{session.summary}</p>
-          <p className="mt-2 text-xs text-ink-3">
-            {sessionFormatLabel(session.format)} · {categoryLabel(session.careerCategory)} · With{" "}
-            {session.hostName}
-          </p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="font-semibold tabular-nums">{formatPrice(session.priceUsd)}</p>
-          <p className="mt-1 text-xs text-ink-3 tabular-nums">
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3 text-xs text-ink-3">
+            <span>
+              {sessionFormatLabel(session.format)} · {categoryLabel(session.careerCategory)} · With{" "}
+              {session.hostName}
+            </span>
             {session.cancelled ? (
               <Badge tone="danger">Cancelled</Badge>
             ) : session.past ? (
-              "Ended"
+              <span>Ended</span>
             ) : !session.open ? (
-              "In progress"
+              <span>In progress</span>
             ) : seatsLeft === 0 ? (
-              "Full"
+              <span>Full</span>
             ) : (
-              `${seatsLeft} ${seatsLeft === 1 ? "seat" : "seats"} left`
+              <span className={`tabular-nums ${seatsLeft <= FEW_SEATS ? "font-medium text-warn" : ""}`}>
+                {seatsLeft} {seatsLeft === 1 ? "seat" : "seats"} left
+              </span>
             )}
-          </p>
+          </div>
         </div>
       </Link>
     </li>
