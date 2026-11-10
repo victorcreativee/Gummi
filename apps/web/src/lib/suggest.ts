@@ -9,6 +9,8 @@ export type Suggestion = {
   detail: string;
   reason: string;
   score: number;
+  /** In a career the person has chosen or shown work in. */
+  inField: boolean;
 };
 
 type Profile = {
@@ -19,6 +21,8 @@ type Profile = {
   trust: Trust | null;
   /** Things they've already joined, applied to or reserved. */
   doneIds: Set<string>;
+  /** Teams and opportunities open to Professionals only, so they're only suggested once someone is one. */
+  professionalCareers?: string[];
 };
 
 type Candidate = {
@@ -69,6 +73,7 @@ function score(candidate: Candidate, profile: Profile): Suggestion | null {
     detail: candidate.detail,
     reason,
     score: points,
+    inField,
   };
 }
 
@@ -114,6 +119,7 @@ export function suggestFor(
         starter: s.priceUsd === 0,
       })),
     ...lists.projects
+      .filter(() => (profile.professionalCareers?.length ?? 0) > 0)
       .filter((p) => p.status === "LOOKING_FOR_MEMBERS" && p.memberCount < p.teamSize)
       .map((p) => ({
         kind: "Project" as const,
@@ -125,6 +131,7 @@ export function suggestFor(
         ownerId: p.ownerId,
       })),
     ...lists.opportunities
+      .filter((o) => profile.professionalCareers?.includes(o.careerCategory))
       .filter((o) => o.open && profile.trust && meetsRequirements(profile.trust, o))
       .map((o) => ({
         kind: "Opportunity" as const,

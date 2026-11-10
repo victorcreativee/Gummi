@@ -15,6 +15,8 @@ import {
   getChallenges,
   getOpportunities,
   getProfessionalCareers,
+  getServices,
+  type Service,
   getPerson,
   getReputation,
   getSkillReport,
@@ -57,7 +59,7 @@ function Heading({ children }: { children: ReactNode }) {
 export default async function PublicProfilePage({ params }: PublicProfilePageProps) {
   const { userId } = await params;
 
-  const [person, profile, skills, proofs, projects, reputation, skillReport, challenges, opportunities, professionalCareers] =
+  const [person, profile, skills, proofs, projects, reputation, skillReport, challenges, opportunities, professionalCareers, services] =
     await Promise.all([
       getPerson(userId).catch(() => null),
       getUserProfile(userId).catch(() => null),
@@ -69,6 +71,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
       getChallenges().catch((): Challenge[] => []),
       getOpportunities({ posterId: userId }).catch((): Opportunity[] => []),
       getProfessionalCareers(userId).catch((): string[] => []),
+      getServices({ ownerId: userId }).catch((): Service[] => []),
     ]);
 
   if (!person) {
@@ -102,6 +105,9 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
     ...challenges
       .filter((c) => c.creatorId === userId && c.open)
       .map((c) => ({ key: c.id, kind: "Challenge", title: c.title, detail: categoryLabel(c.careerCategory), href: `/challenges/${c.id}` })),
+    ...services
+      .filter((service) => service.active)
+      .map((service) => ({ key: service.id, kind: "Service", title: service.title, detail: `$${service.priceUsd} · ${categoryLabel(service.career)}`, href: `/services/${service.id}` })),
     ...opportunities
       .filter((o) => o.open)
       .map((o) => ({ key: o.id, kind: opportunityTypeLabel(o.type), title: o.title, detail: o.location || categoryLabel(o.careerCategory), href: `/opportunities/${o.id}` })),

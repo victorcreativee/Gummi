@@ -370,6 +370,114 @@ async function postJson<T>(path: string, body: unknown, fallbackMessage: string)
   return readResult(response, fallbackMessage);
 }
 
+export type Service = {
+  id: string;
+  ownerId: string;
+  ownerName: string;
+  career: string;
+  title: string;
+  summary: string;
+  includes: string;
+  priceUsd: number;
+  deliveryDays: number;
+  active: boolean;
+  createdAt: string;
+  completedCount: number;
+  rating?: number | null;
+  ratingCount: number;
+};
+
+export type ServiceInput = {
+  career: string;
+  title: string;
+  summary: string;
+  includes: string;
+  priceUsd: number;
+  deliveryDays: number;
+};
+
+export type ServiceRequestStatus = "REQUESTED" | "ACCEPTED" | "DELIVERED" | "COMPLETED" | "DECLINED" | "CANCELLED";
+
+export type ServiceRequest = {
+  id: string;
+  serviceId: string;
+  serviceTitle: string;
+  priceUsd: number;
+  ownerId: string;
+  ownerName: string;
+  clientId: string;
+  clientName: string;
+  brief: string;
+  status: ServiceRequestStatus;
+  deliveryLink?: string | null;
+  rating?: number | null;
+  review?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ServiceThread = {
+  request: ServiceRequest;
+  messages: { id: string; authorId: string; authorName: string; body: string; createdAt: string }[];
+};
+
+export type ServiceReview = { clientName: string; rating: number; review?: string | null; at: string };
+
+export function getServices(filters: { career?: string; ownerId?: string } = {}) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1]))
+  ).toString();
+  return getJson<Service[]>(`/api/services${query ? `?${query}` : ""}`, "Failed to load services");
+}
+
+export function getService(serviceId: string) {
+  return getJson<Service>(`/api/services/${serviceId}`, "Failed to load the service");
+}
+
+export function getServiceReviews(serviceId: string) {
+  return getJson<ServiceReview[]>(`/api/services/${serviceId}/reviews`, "Failed to load reviews");
+}
+
+export function createService(data: ServiceInput) {
+  return postJson<Service>("/api/services", data, "Failed to save your service");
+}
+
+export function updateService(serviceId: string, data: ServiceInput) {
+  return sendJson<Service>("PUT", `/api/services/${serviceId}`, data, "Failed to save your service");
+}
+
+export function setServiceActive(serviceId: string, active: boolean) {
+  return postJson<Service>(`/api/services/${serviceId}/active`, { active }, "Failed to update your service");
+}
+
+export function requestService(serviceId: string, brief: string) {
+  return postJson<ServiceRequest>(`/api/services/${serviceId}/requests`, { text: brief }, "Failed to send your request");
+}
+
+export function getMyServiceRequests() {
+  return postJson<{ asked: ServiceRequest[]; received: ServiceRequest[] }>(
+    "/api/services/requests/mine",
+    {},
+    "Failed to load your requests"
+  );
+}
+
+export function getServiceThread(requestId: string) {
+  return postJson<ServiceThread>(`/api/services/requests/${requestId}/view`, {}, "Failed to load the request");
+}
+
+export function sendServiceMessage(requestId: string, text: string) {
+  return postJson<ServiceThread>(`/api/services/requests/${requestId}/messages`, { text }, "Failed to send your message");
+}
+
+export function moveServiceRequest(requestId: string, status: ServiceRequestStatus, link?: string) {
+  return postJson<ServiceThread>(`/api/services/requests/${requestId}/status`, { status, link }, "Failed to update the request");
+}
+
+export function reviewServiceRequest(requestId: string, rating: number, text?: string) {
+  return postJson<ServiceThread>(`/api/services/requests/${requestId}/review`, { rating, text }, "Failed to save your review");
+}
+
 export type ProjectStatus = "LOOKING_FOR_MEMBERS" | "IN_PROGRESS" | "COMPLETED";
 
 export type Project = {

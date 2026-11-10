@@ -212,7 +212,7 @@ export default function WelcomeFlow() {
       { challenges, sessions, projects, opportunities },
       12
     );
-    return bestOpening(goal, suggestions);
+    return bestOpening(goal, suggestions, field || undefined);
   }
 
   async function next(event?: FormEvent) {

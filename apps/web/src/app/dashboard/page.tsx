@@ -87,6 +87,7 @@ export default function DashboardPage() {
   const [availability, setAvailability] = useState("");
   const [buildingNow, setBuildingNow] = useState("");
   const [story, setStory] = useState("");
+  const [career, setCareer] = useState("");
   const [profileMessage, setProfileMessage] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -130,6 +131,7 @@ export default function DashboardPage() {
           setAvailability(loadedProfile.availability || "");
           setBuildingNow(loadedProfile.buildingNow || "");
           setStory(loadedProfile.story || "");
+          setCareer(loadedProfile.careerCategory || "");
           setProfileSaved(true);
         }
         // Links from elsewhere open the profile editor or the new-proof form directly.
@@ -435,6 +437,7 @@ One moment…
       >
         {showProofForm && (
           <ProofForm
+            initial={career ? { careerCategory: career } : undefined}
             submitLabel="Submit proof"
             submittingLabel="Submitting…"
             onSubmit={handleCreateProof}

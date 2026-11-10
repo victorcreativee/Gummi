@@ -81,6 +81,23 @@ export function deadlineText({ open, deadline }: { open: boolean; deadline?: str
   return days <= 7 ? `${days} days left` : `Closes ${formatDay(deadline)}`;
 }
 
+export const SERVICE_REQUEST_LABELS: Record<string, string> = {
+  REQUESTED: "Waiting for a reply",
+  ACCEPTED: "In progress",
+  DELIVERED: "Delivered",
+  COMPLETED: "Complete",
+  DECLINED: "Declined",
+  CANCELLED: "Cancelled",
+};
+
+export function serviceRequestTone(status: string) {
+  return status === "COMPLETED" ? "ok" : status === "DELIVERED" ? "warn" : status === "ACCEPTED" ? "brand" : "neutral";
+}
+
+export function formatDays(days: number) {
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
 export const PROJECT_STATUS_LABELS: Record<string, string> = {
   LOOKING_FOR_MEMBERS: "Recruiting",
   IN_PROGRESS: "In progress",

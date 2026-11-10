@@ -166,11 +166,13 @@ function NextChecks({
   finishTest: (career: string, answers: Record<string, number>) => void;
 }) {
   const waiting = career.testTryAgainFrom;
+  const [choosing, setChoosing] = useState(false);
+  const picking = !career.ownershipCode || choosing;
   return (
     <>
       <Step number={1} title="Your write-ups explain real work" done />
       <Step number={2} title="Show the work is yours" done={career.ownershipVerified}>
-        {career.ownershipCode ? (
+        {!picking ? (
           <div className="mt-1.5 text-sm text-ink-2">
             <p>
               Add this code to the public page of your work, such as the README or the video description. You can remove it
@@ -180,13 +182,16 @@ function NextChecks({
               {career.ownershipCode}
             </p>
             <p className="mt-2 truncate text-xs text-ink-3">{career.ownershipLink}</p>
-            <button
-              type="button"
-              onClick={() => act(() => checkOwnership(career.career))}
-              className="btn btn-primary btn-sm mt-3"
-            >
-              Check my page
-            </button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={() => act(() => checkOwnership(career.career))} className="btn btn-primary btn-sm">
+                Check my page
+              </button>
+              {career.work.length > 1 && (
+                <button type="button" onClick={() => setChoosing(true)} className="btn btn-ghost btn-sm">
+                  Use different work
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="mt-1.5 text-sm text-ink-2">
@@ -197,7 +202,10 @@ function NextChecks({
                   <span className="min-w-0 truncate">{work.title}</span>
                   <button
                     type="button"
-                    onClick={() => act(() => startOwnershipCheck(career.career, work.id))}
+                    onClick={() => {
+                      setChoosing(false);
+                      act(() => startOwnershipCheck(career.career, work.id));
+                    }}
                     className="btn btn-secondary btn-sm shrink-0"
                   >
                     Use this
@@ -344,6 +352,8 @@ export default function ProfessionalPage() {
   const [standing, setStanding] = useState<ProfessionalStanding | null>(null);
   const [message, setMessage] = useState("");
   const [test, setTest] = useState<{ career: string; test: SkillTest } | null>(null);
+  // Problems with a step show beside that step, not at the top of a long page.
+  const [stepError, setStepError] = useState<{ career: string; message: string } | null>(null);
 
   const load = useCallback(() => {
     getProfessionalStanding()
@@ -372,23 +382,27 @@ export default function ProfessionalPage() {
       .catch((error) => setMessage(error instanceof Error ? error.message : "Could not start the evaluation"));
   }
 
-  function act(action: () => Promise<ProfessionalStanding>) {
-    setMessage("");
+  function failed(career: string, error: unknown, fallback: string) {
+    setStepError({ career, message: error instanceof Error ? error.message : fallback });
+  }
+
+  function act(career: string, action: () => Promise<ProfessionalStanding>) {
+    setStepError(null);
     action()
       .then(setStanding)
-      .catch((error) => setMessage(error instanceof Error ? error.message : "Something went wrong"));
+      .catch((error) => failed(career, error, "Something went wrong"));
   }
 
   function takeTest(career: string) {
-    setMessage("");
+    setStepError(null);
     startSkillTest(career)
       .then((next) => setTest({ career, test: next }))
-      .catch((error) => setMessage(error instanceof Error ? error.message : "Could not start the test"));
+      .catch((error) => failed(career, error, "Could not start the test"));
   }
 
   function finishTest(career: string, answers: Record<string, number>) {
     setTest(null);
-    act(() => submitSkillTest(career, answers));
+    act(career, () => submitSkillTest(career, answers));
   }
 
   const passed = standing?.careers.filter((career) => career.professional).length ?? 0;
@@ -464,10 +478,15 @@ export default function ProfessionalPage() {
                   <NextChecks
                     career={career}
                     test={test?.career === career.career ? test.test : null}
-                    act={act}
+                    act={(action) => act(career.career, action)}
                     takeTest={takeTest}
                     finishTest={finishTest}
                   />
+                  {stepError?.career === career.career && (
+                    <p role="alert" className="mt-3 rounded-md border border-danger/20 bg-danger-soft px-3 py-2 text-sm text-danger">
+                      {stepError.message}
+                    </p>
+                  )}
                 </CareerRow>
               ))}
             </ul>

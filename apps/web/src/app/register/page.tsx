@@ -82,8 +82,8 @@ export default function RegisterPage() {
             ))}
           </div>
           <p className="hint mt-2">
-            Experienced professional? Join as a Member. Expert status is earned
-            through verified work.
+            Experienced professional? Join as a Member, then become a Professional in your career by
+            showing your work. Expert status is earned from there.
           </p>
         </fieldset>
 

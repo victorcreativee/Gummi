@@ -1,3 +1,4 @@
+import { categoryLabel } from "./format";
 import type { Role } from "./roles";
 import type { Suggestion } from "./suggest";
 
@@ -99,10 +100,18 @@ const WHY: Record<string, string> = {
 };
 
 /** The one thing to do first, chosen from what's really open on Gummi today. */
-export function bestOpening(goal: string, suggestions: Suggestion[]): FirstMove | null {
+export function bestOpening(goal: string, suggestions: Suggestion[], career?: string): FirstMove | null {
   const order = WANTS[goal] || WANTS.GET_HIRED;
   const ranked = [...suggestions].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.score - a.score);
-  const pick = ranked[0];
+  // Something from another career is no first step: sharing your own work is.
+  const pick = career ? ranked.find((s) => s.inField) : ranked[0];
+  if (!pick && career) {
+    return {
+      title: "Share your first piece of work",
+      href: "/dashboard?new=proof",
+      reason: `Two pieces of ${categoryLabel(career)} work, written up in full, start your way to becoming a Professional.`,
+    };
+  }
   if (!pick) return null;
   return { title: pick.title, href: pick.href, detail: pick.detail, kind: pick.kind, reason: `${pick.reason}. ${WHY[goal] || WHY.GET_HIRED}` };
 }

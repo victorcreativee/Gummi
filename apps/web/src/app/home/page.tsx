@@ -17,7 +17,7 @@ import {
   getUserProfile,
   getUserProofs,
 } from "../../lib/api";
-import { firstName, greeting, humanize } from "../../lib/format";
+import { categoryLabel, firstName, greeting } from "../../lib/format";
 import { suggestFor, type Suggestion } from "../../lib/suggest";
 import { Role, normalizeRole } from "../../lib/roles";
 import WorkspaceShell from "../../components/workspace/WorkspaceShell";
@@ -126,8 +126,9 @@ function journeyFor(role: Role, s: Snapshot): Step[] {
     profileStep,
     {
       label: "Take on a practical challenge",
-      detail: "A real problem set by an Expert or Organization.",
-      done: s.challengeSubmissionCount > 0,
+      detail: "A real problem set by an Expert or Organization. Or share work you've already made.",
+      // A challenge is one way to a first proof; someone who already has proof is past this.
+      done: s.challengeSubmissionCount > 0 || s.proofCount > 0,
       live: true,
       href: "/challenges",
     },
@@ -146,18 +147,18 @@ function journeyFor(role: Role, s: Snapshot): Step[] {
       href: "/dashboard?new=proof",
     },
     {
-      label: "Receive feedback",
-      detail: "Share your proof's link. Experts and peers review it.",
-      done: s.reviewedCount > 0,
-      live: true,
-      href: "/dashboard#ledger",
-    },
-    {
       label: "Become a Professional",
       detail: "Explain your work, show it's yours and pass a timed test. It opens teams, paid work and teaching.",
       done: s.professionalCount > 0 || role === "EXPERT",
       live: true,
       href: "/professional",
+    },
+    {
+      label: "Receive feedback",
+      detail: "Share your proof's link. Experts and peers review it.",
+      done: s.reviewedCount > 0,
+      live: true,
+      href: "/dashboard#ledger",
     },
     {
       label: "Join a team and build",
@@ -284,9 +285,10 @@ export default function HomePage() {
               ],
               trust,
               doneIds,
+              professionalCareers: careers,
             },
             { challenges, sessions, projects: openProjects, opportunities }
-          )
+          ).filter((suggestion) => suggestion.inField || !profile?.careerCategory)
         );
       });
     });
@@ -374,7 +376,7 @@ export default function HomePage() {
                       <a href={`/proofs/${proof.id}#feedback`} className="group block py-3">
                         <p className="truncate text-sm font-medium group-hover:underline">{proof.title}</p>
                         <p className="mt-0.5 text-xs text-ink-3">
-                          {humanize(proof.careerCategory)} ·{" "}
+                          {categoryLabel(proof.careerCategory)} ·{" "}
                           {proof.reviewCount
                             ? `${proof.reviewCount} ${proof.reviewCount === 1 ? "review" : "reviews"} so far`
                             : "Nobody's reviewed it yet"}

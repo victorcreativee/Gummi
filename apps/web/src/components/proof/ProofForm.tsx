@@ -59,7 +59,6 @@ export default function ProofForm({
   const [values, setValues] = useState<ProofInput>({ ...EMPTY, ...stripNulls(initial) });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const hasStory = Boolean(initial?.challenge || initial?.process || initial?.outcome);
 
   function set<K extends keyof ProofInput>(key: K, value: ProofInput[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -166,19 +165,18 @@ export default function ProofForm({
         />
       </div>
 
-      <details open={hasStory} className="group rounded-md border border-line">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium">
-          Tell the full story
-          <span className="text-xs font-normal text-ink-3 group-open:hidden">
-            Problem · Process · Outcome (optional)
-          </span>
-        </summary>
-        <div className="space-y-4 border-t border-line p-3">
+      <fieldset className="rounded-md border border-line">
+        <legend className="ml-3 px-1 text-sm font-medium">The full story</legend>
+        <p className="px-3 text-xs text-ink-3">
+          Optional, but this is what reviewers and the evaluator read most closely. To become a Professional,
+          your work needs the problem, your process and the result, in your own words.
+        </p>
+        <div className="space-y-4 p-3">
           {(
             [
               ["challenge", "The problem", "What problem, need or creative goal were you solving?", 2],
-              ["process", "Process", "How did you approach it? What decisions did you make?", 3],
-              ["outcome", "Outcome", "What shipped, improved or got delivered?", 2],
+              ["process", "Process", "The steps you took, what you tried, and why you chose what you did.", 4],
+              ["outcome", "Outcome", "What happened in the end? A number helps: views, users, time saved.", 2],
             ] as const
           ).map(([key, label, placeholder, rows]) => (
             <div key={key}>
@@ -200,7 +198,7 @@ export default function ProofForm({
             </div>
           ))}
         </div>
-      </details>
+      </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

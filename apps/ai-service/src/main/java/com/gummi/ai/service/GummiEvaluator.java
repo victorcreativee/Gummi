@@ -245,7 +245,7 @@ final class GummiEvaluator {
         }
         return pass
                 ? "Across " + pieces + " pieces of work you explain the problem, your process and the result the way someone practising "
-                + career.label() + " does. You're a Professional in this career."
+                + career.label() + " does. Next, show the work is yours."
                 : "Not yet. From what you've written, there isn't enough yet to show professional " + career.label()
                 + " work across more than one piece. This is about how much your write-ups show, not about you.";
     }
@@ -279,7 +279,7 @@ final class GummiEvaluator {
     }
 
     private static String nextStep(boolean pass, List<String> gaps) {
-        if (pass) return "Join a team, apply for work or teach what you know.";
+        if (pass) return "Put your private code on the page of one piece of work, then take the timed test.";
         return gaps.isEmpty() ? "Add another piece of work and go deeper on your process and results." : gaps.get(0);
     }
 
