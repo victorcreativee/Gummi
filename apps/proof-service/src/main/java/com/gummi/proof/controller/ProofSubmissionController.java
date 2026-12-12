@@ -61,6 +61,14 @@ public class ProofSubmissionController {
         return proof;
     }
 
+    /** Owner only: their side of it while the proof is flagged. The gateway sets userId from the login. */
+    @PostMapping("/{proofId}/explain")
+    public ProofSubmission explain(@PathVariable UUID proofId, @RequestBody Map<String, Object> body) {
+        Object userId = body.get("userId");
+        if (userId == null) throw new com.gummi.proof.service.NotAllowedException("Log in again.");
+        return proofSubmissionService.explainDuplicate(proofId, UUID.fromString(userId.toString()), (String) body.get("note"));
+    }
+
     @DeleteMapping("/{proofId}")
     public Map<String, Object> deleteProof(@PathVariable UUID proofId, @RequestParam UUID userId) {
         proofSubmissionService.deleteProof(proofId, userId);

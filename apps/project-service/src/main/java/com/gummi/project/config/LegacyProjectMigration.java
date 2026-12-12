@@ -51,6 +51,10 @@ public class LegacyProjectMigration implements ApplicationRunner {
                   )
                 """);
 
+        // Hibernate made a check constraint listing the member statuses and never widens it,
+        // so it's dropped to let INVITED in. Java's enum is what keeps the values honest.
+        jdbc.execute("alter table project_members drop constraint if exists project_members_status_check");
+
         if (accepted + duplicates + leads > 0) {
             log.info("Updated legacy projects: {} members accepted, {} duplicates removed, {} leads added",
                     accepted, duplicates, leads);

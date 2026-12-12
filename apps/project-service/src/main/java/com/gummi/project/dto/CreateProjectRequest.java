@@ -20,6 +20,10 @@ public record CreateProjectRequest(
         @Size(max = 255, message = "Keep the roles list under 255 characters")
         String neededRoles,
 
+        /** The careers the team needs; at most four. Empty means the lead's own careers. */
+        @Size(max = 4, message = "Choose up to four fields")
+        java.util.List<String> careers,
+
         @NotNull(message = "Choose a team size")
         @Min(value = 2, message = "A team has at least 2 people")
         @Max(value = 12, message = "Teams are capped at 12 people")

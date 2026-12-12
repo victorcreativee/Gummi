@@ -174,15 +174,30 @@ public class OpportunityService {
         application.setProofIds(proofIds);
         application.recordTrust(snapshot);
         Application saved = applications.save(application);
-        notifier.send(opportunity.getPosterId(), actor.displayName() + " applied to “" + opportunity.getTitle() + "”.",
+        // No name: the poster first reads applications on the work alone.
+        notifier.send(opportunity.getPosterId(), "Someone new applied to “" + opportunity.getTitle() + "”.",
                 linkTo(opportunity));
         return saved;
     }
 
     /** The poster's view of who applied. Notes are private, so this needs the poster's token. */
-    public List<Application> getApplications(UUID opportunityId, Actor actor) {
+    public List<ReviewedApplication> getApplications(UUID opportunityId, Actor actor) {
         requirePoster(getOpportunity(opportunityId), actor);
-        return applications.findByOpportunityIdOrderByCreatedAtAsc(opportunityId);
+        List<Application> list = applications.findByOpportunityIdOrderByCreatedAtAsc(opportunityId);
+        Map<UUID, TrustClient.ProofLine> proofsById = trust.proofsOf(
+                        list.stream().filter(a -> !a.getProofIds().isEmpty()).map(Application::getApplicantId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(TrustClient.ProofLine::id, p -> p, (a, b) -> a));
+        List<ReviewedApplication> result = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            Application a = list.get(i);
+            List<ReviewedApplication.Evidence> evidence = a.getProofIds().stream()
+                    .map(id -> proofsById.get(UUID.fromString(id)))
+                    .filter(p -> p != null && p.userId().equals(a.getApplicantId()))
+                    .map(p -> new ReviewedApplication.Evidence(p.id(), p.title(), p.career(), p.tools(), p.verified()))
+                    .toList();
+            result.add(ReviewedApplication.of(a, i + 1, evidence));
+        }
+        return result;
     }
 
     public List<MyApplication> getMyApplications(Actor actor) {
@@ -212,12 +227,16 @@ public class OpportunityService {
         if (request.status() == OFFERED) {
             application.setOfferMessage(request.message());
         }
+        if (request.status() == DECLINED) {
+            application.setDeclineNote(request.message());
+        }
         application.moveTo(request.status());
         String title = "“" + opportunity.getTitle() + "”";
         notifier.send(application.getApplicantId(), switch (request.status()) {
             case SHORTLISTED -> "You're shortlisted for " + title + ".";
             case OFFERED -> opportunity.getPosterName() + " made you an offer for " + title + ".";
-            default -> "Your application to " + title + " wasn't successful this time.";
+            default -> "Your application to " + title + " wasn't successful this time."
+                    + (application.getDeclineNote() != null ? " " + opportunity.getPosterName() + " left you a note." : "");
         }, linkTo(opportunity));
         return applications.save(application);
     }
@@ -240,7 +259,8 @@ public class OpportunityService {
         }
         application.moveTo(request.status());
         Opportunity opportunity = getOpportunity(application.getOpportunityId());
-        notifier.send(opportunity.getPosterId(), application.getApplicantName()
+        String who = application.isRevealed() ? application.getApplicantName() : "An applicant";
+        notifier.send(opportunity.getPosterId(), who
                         + (request.status() == ACCEPTED ? " accepted your offer for “" : " withdrew from “")
                         + opportunity.getTitle() + "”.",
                 linkTo(opportunity));
@@ -248,13 +268,22 @@ public class OpportunityService {
     }
 
     @Transactional
-    public Opportunity close(UUID opportunityId, Actor actor) {
+    public Opportunity close(UUID opportunityId, Actor actor, String note) {
         Opportunity opportunity = getOpportunity(opportunityId);
         requirePoster(opportunity, actor);
         if (opportunity.isClosed()) {
             throw new NotAllowedException("This opportunity is already closed.");
         }
         opportunity.close();
+        // Nobody is left waiting: everyone not yet offered gets an answer, with the poster's note if there is one.
+        for (Application a : applications.findByOpportunityIdOrderByCreatedAtAsc(opportunityId)) {
+            if (a.getStatus() != APPLIED && a.getStatus() != SHORTLISTED) continue;
+            a.setDeclineNote(note);
+            a.moveTo(DECLINED);
+            applications.save(a);
+            notifier.send(a.getApplicantId(), "“" + opportunity.getTitle() + "” has closed, and your application wasn't successful this time."
+                    + (a.getDeclineNote() != null ? " " + opportunity.getPosterName() + " left you a note." : ""), linkTo(opportunity));
+        }
         return opportunities.save(opportunity).withApplicationCount(opportunity.getApplicationCount());
     }
 

@@ -1,3 +1,9 @@
 .dev-logs/
 apps/landing/.firebase/
 firebase-debug.log
+
+# Admin emails, kept out of the repository
+infrastructure/admin.env
+
+# Payment provider keys, kept out of the repository
+infrastructure/payments.env

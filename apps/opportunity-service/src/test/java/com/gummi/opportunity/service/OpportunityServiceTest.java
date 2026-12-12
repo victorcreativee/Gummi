@@ -196,4 +196,63 @@ class OpportunityServiceTest {
         service.respond(id, new StatusRequest(memberId, "Aline", "MEMBER", ACCEPTED, null));
         verify(notifier).send(eq(posterId), contains("accepted your offer"), any());
     }
+
+    private Application named(UUID applicant, String name, ApplicationStatus status, List<UUID> proofs) {
+        Application a = new Application();
+        a.setOpportunityId(opportunityId);
+        a.setApplicantId(applicant);
+        a.setApplicantName(name);
+        a.setNote("I built a savings dashboard used by 40 groups.");
+        a.setProofIds(proofs);
+        a.recordTrust(new TrustSnapshot(2, 4.4, 3));
+        a.moveTo(status);
+        return a;
+    }
+
+    @Test
+    void thePosterReadsApplicationsWithoutNamesUntilTheyShortlist() {
+        UUID other = UUID.randomUUID();
+        Application first = named(memberId, "Aline", APPLIED, List.of(proofId));
+        Application second = named(other, "Brian", SHORTLISTED, List.of());
+        when(applications.findByOpportunityIdOrderByCreatedAtAsc(opportunityId)).thenReturn(List.of(first, second));
+        when(trust.proofsOf(any())).thenReturn(List.of(
+                new TrustClient.ProofLine(proofId, memberId, "Aline", "Savings dashboard", "CREATIVE_DESIGN", "Figma", true)));
+
+        var seen = service.getApplications(opportunityId, new Actor(posterId, "Org", "ORGANIZATION"));
+        assertEquals("Applicant 1", seen.get(0).label());
+        assertNull(seen.get(0).applicantName());
+        assertNull(seen.get(0).applicantId());
+        assertEquals("Savings dashboard", seen.get(0).proofs().get(0).title());
+        assertNull(seen.get(0).proofs().get(0).id(), "A proof page would name its owner");
+        assertEquals("Brian", seen.get(1).applicantName());
+        assertThrows(NotAllowedException.class,
+                () -> service.getApplications(opportunityId, new Actor(memberId, "Aline", "MEMBER")));
+    }
+
+    @Test
+    void theApplyNoticeNamesNobody() {
+        when(trust.trustOf(memberId)).thenReturn(new TrustSnapshot(2, 4.4, 3));
+        service.apply(opportunityId, apply("MEMBER", List.of()));
+        verify(notifier).send(eq(posterId), argThat(m -> m.startsWith("Someone new applied") && !m.contains("Aline")), any());
+    }
+
+    @Test
+    void aDeclineCanCarryANoteAndClosingAnswersEveryoneStillWaiting() {
+        UUID id = stubApplication(new Application(), APPLIED);
+        service.decide(id, new StatusRequest(posterId, "Org", "ORGANIZATION", DECLINED, "We needed more motion work."));
+        assertEquals("We needed more motion work.", applications.findById(id).orElseThrow().getDeclineNote());
+
+        Application waiting = named(UUID.randomUUID(), "Kalisa", APPLIED, List.of());
+        Application shortlisted = named(UUID.randomUUID(), "Ines", SHORTLISTED, List.of());
+        Application offered = named(UUID.randomUUID(), "Brian", OFFERED, List.of());
+        when(applications.findByOpportunityIdOrderByCreatedAtAsc(opportunityId)).thenReturn(List.of(waiting, shortlisted, offered));
+        service.close(opportunityId, new Actor(posterId, "Org", "ORGANIZATION"), "We hired someone. Thank you for applying.");
+        assertEquals(DECLINED, waiting.getStatus());
+        assertEquals(DECLINED, shortlisted.getStatus());
+        assertEquals(OFFERED, offered.getStatus(), "An open offer stays for the applicant to answer");
+        assertEquals("We hired someone. Thank you for applying.", waiting.getDeclineNote());
+        assertFalse(waiting.isRevealed(), "Never shortlisted, so still nameless");
+        assertTrue(shortlisted.isRevealed(), "A name the poster has seen stays shown after a decline");
+        verify(notifier).send(eq(waiting.getApplicantId()), contains("has closed"), any());
+    }
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Service } from "../../lib/api";
-import { categoryLabel, formatDays } from "../../lib/format";
+import { categoryLabel, formatDays, formatPrice } from "../../lib/format";
 
 /** A service in a list: what it is, who does it, the price and how others found it. */
 export default function ServiceRow({ service, hideOwner = false }: { service: Service; hideOwner?: boolean }) {
@@ -16,7 +16,7 @@ export default function ServiceRow({ service, hideOwner = false }: { service: Se
             <p className="mt-1.5 font-medium">{service.title}</p>
             {!hideOwner && <p className="mt-0.5 text-sm text-ink-2">{service.ownerName}</p>}
           </div>
-          <p className="shrink-0 text-right font-semibold tabular-nums">${service.priceUsd}</p>
+          <p className="shrink-0 text-right font-semibold tabular-nums">{formatPrice(service.price, service.currency)}</p>
         </div>
         <p className="mt-2 line-clamp-2 text-sm text-ink-2">{service.summary}</p>
         <div className="mt-auto flex flex-wrap justify-between gap-x-4 gap-y-1 pt-3 text-xs text-ink-3 tabular-nums">

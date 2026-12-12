@@ -1,13 +1,28 @@
 import Link from "next/link";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
-import { DetailCrumb, DetailMissing, DetailTitle, PersonLink, Property, SectionTitle } from "../../../components/ui/Detail";
+import {
+  DetailCrumb,
+  DetailMissing,
+  DetailTitle,
+  PersonLink,
+  Property,
+  SectionTitle,
+} from "../../../components/ui/Detail";
 import DateStub from "../../../components/learn/DateStub";
 import SessionPanel from "../../../components/learn/SessionPanel";
 import Avatar from "../../../components/ui/Avatar";
 import Badge from "../../../components/ui/Badge";
 import LocalTime from "../../../components/ui/LocalTime";
 import { ArrowLeftIcon, TargetIcon } from "../../../components/ui/Icons";
-import { getChallenge, getLearningSession, getSessionSeats, type Seat } from "../../../lib/api";
+import {
+  getChallenge,
+  getLearningSession,
+  getSessionSeats,
+  getTeachingRecord,
+  type Seat,
+} from "../../../lib/api";
+import AfterSession from "../../../components/learn/AfterSession";
+import TeachingRecordCard from "../../../components/learn/TeachingRecordCard";
 import {
   categoryLabel,
   formatDuration,
@@ -25,11 +40,16 @@ export default async function SessionPage({ params }: SessionPageProps) {
     getLearningSession(sessionId).catch(() => null),
     getSessionSeats(sessionId).catch((): Seat[] => []),
   ]);
-  const challenge = session?.challengeId
-    ? await getChallenge(session.challengeId).catch(() => null)
-    : null;
+  const [challenge, record] = await Promise.all([
+    session?.challengeId
+      ? getChallenge(session.challengeId).catch(() => null)
+      : null,
+    session ? getTeachingRecord(session.hostId).catch(() => null) : null,
+  ]);
 
-  const crumb = <DetailCrumb href="/learn" section="Learn" title={session?.title} />;
+  const crumb = (
+    <DetailCrumb href="/learn" section="Learn" title={session?.title} />
+  );
 
   if (!session) {
     return (
@@ -47,25 +67,43 @@ export default async function SessionPage({ params }: SessionPageProps) {
         </Link>
 
         <div className="detail-grid mt-10">
-          <DetailTitle eyebrow={`${sessionFormatLabel(session.format)} / ${categoryLabel(session.careerCategory)}`}>{session.title}</DetailTitle>
+          <DetailTitle
+            eyebrow={`${sessionFormatLabel(session.format)} / ${categoryLabel(session.careerCategory)}`}
+          >
+            {session.title}
+          </DetailTitle>
 
           <aside className="detail-side">
             <div className="lg:sticky lg:top-20">
               <div className="flex overflow-hidden rounded-lg border border-line">
-                <DateStub iso={session.startsAt} muted={session.past || session.cancelled} />
+                <DateStub
+                  iso={session.startsAt}
+                  muted={session.past || session.cancelled}
+                />
                 <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <p className="font-medium tabular-nums">
-                      <LocalTime iso={session.startsAt} options={{ hour: "numeric", minute: "2-digit" }} />
+                      <LocalTime
+                        iso={session.startsAt}
+                        options={{ hour: "numeric", minute: "2-digit" }}
+                      />
                     </p>
-                    <p className="text-xs text-ink-3">{formatDuration(session.durationMinutes)}, your time</p>
+                    <p className="text-xs text-ink-3">
+                      {formatDuration(session.durationMinutes)}, your time
+                    </p>
                     {(session.cancelled || session.past) && (
                       <p className="mt-1.5">
-                        {session.cancelled ? <Badge tone="danger">Cancelled</Badge> : <Badge>Ended</Badge>}
+                        {session.cancelled ? (
+                          <Badge tone="danger">Cancelled</Badge>
+                        ) : (
+                          <Badge>Ended</Badge>
+                        )}
                       </p>
                     )}
                   </div>
-                  <p className="shrink-0 text-xl font-semibold tabular-nums">{formatPrice(session.priceUsd)}</p>
+                  <p className="shrink-0 text-xl font-semibold tabular-nums">
+                    {formatPrice(session.price, session.currency)}
+                  </p>
                 </div>
               </div>
 
@@ -83,11 +121,18 @@ export default async function SessionPage({ params }: SessionPageProps) {
                   </span>
                 </Property>
               </dl>
+              {record && (
+                <div className="mt-4">
+                  <TeachingRecordCard record={record} name={session.hostName} />
+                </div>
+              )}
             </div>
           </aside>
 
           <div className="min-w-0">
-            <p className="mt-8 text-[17px] leading-8 whitespace-pre-line text-ink">{session.summary}</p>
+            <p className="mt-8 text-[17px] leading-8 whitespace-pre-line text-ink">
+              {session.summary}
+            </p>
 
             {challenge && (
               <Link
@@ -99,15 +144,19 @@ export default async function SessionPage({ params }: SessionPageProps) {
                   <p className="text-xs text-ink-3">Practice challenge</p>
                   <p className="mt-0.5 font-medium">{challenge.title}</p>
                   <p className="mt-0.5 text-sm text-ink-2">
-                    Build it after the session. Your submission becomes proof, reviewed by peers and
-                    Experts.
+                    Build it after the session. Your submission becomes proof,
+                    reviewed by peers and Experts.
                   </p>
                 </div>
               </Link>
             )}
 
+            <AfterSession sessionId={session.id} />
+
             <section className="mt-16 border-t border-line pt-10">
-              <SectionTitle count={seats.length}>Who&apos;s coming</SectionTitle>
+              <SectionTitle count={seats.length}>
+                {session.past && !session.cancelled ? "Who came" : "Who’s coming"}
+              </SectionTitle>
               {seats.length > 0 ? (
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {seats.map((seat) => (
@@ -123,7 +172,9 @@ export default async function SessionPage({ params }: SessionPageProps) {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-4 text-sm text-ink-3">Be the first to take a seat.</p>
+                <p className="mt-4 text-sm text-ink-3">
+                  Be the first to take a seat.
+                </p>
               )}
             </section>
           </div>

@@ -89,6 +89,9 @@ public class ProfessionalEvaluationService {
     public void request(UUID userId, CareerCategory career) {
         ProfessionalEvaluation evaluation = evaluations.findByUserIdAndCareer(userId, career)
                 .orElseGet(() -> new ProfessionalEvaluation(userId, career));
+        if (evaluation.isRevoked()) {
+            throw new IllegalArgumentException("Your status in " + career.label() + " was removed after a review. Contact Gummi.");
+        }
         if (evaluation.isWriteUpPassed() || evaluation.isRunning(PATIENCE)) {
             return;
         }

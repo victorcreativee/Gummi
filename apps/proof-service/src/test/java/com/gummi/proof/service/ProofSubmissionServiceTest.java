@@ -92,4 +92,40 @@ class ProofSubmissionServiceTest {
         verify(challenges).releaseSubmission(challengeId);
         verify(proofs).delete(proof);
     }
+
+    private com.gummi.proof.model.ProofReview review(int score, boolean expert) {
+        var r = new com.gummi.proof.model.ProofReview();
+        r.setProofId(proofId);
+        r.setReviewerId(UUID.randomUUID());
+        r.setReviewerRole(expert ? "EXPERT" : "MEMBER");
+        r.setQuality(score);
+        r.setExecution(score);
+        r.setOriginality(score);
+        return r;
+    }
+
+    @Test
+    void aFlaggedProofIsHeldBackFromVerificationUntilAnAdminClearsIt() {
+        proof.setTitle("Checkout");
+        proof.flagDuplicateOf(UUID.randomUUID(), DuplicateCheck.SAME_LINK);
+        var strong = List.of(review(5, true));
+        proof.applyVerdict(VerificationPolicy.evaluate(strong), 1, UUID.randomUUID(), java.time.Instant.now());
+        assertEquals(VerificationPolicy.IN_REVIEW, proof.getReviewStatus());
+
+        when(reviews.findByProofIdOrderByCreatedAtDesc(proofId)).thenReturn(strong);
+        service.clearDuplicate(proofId);
+        assertNull(proof.getDuplicateOfProofId());
+        assertEquals(VerificationPolicy.VERIFIED, proof.getReviewStatus());
+        assertThrows(NotAllowedException.class, () -> service.clearDuplicate(proofId));
+    }
+
+    @Test
+    void onlyTheOwnerExplainsAndOnlyWhileFlagged() {
+        String note = "My drafts from March are in the Figma version history; Aline reviewed them with me.";
+        assertThrows(NotAllowedException.class, () -> service.explainDuplicate(proofId, ownerId, note));
+        proof.flagDuplicateOf(UUID.randomUUID(), DuplicateCheck.SIMILAR_TEXT);
+        assertThrows(RuntimeException.class, () -> service.explainDuplicate(proofId, UUID.randomUUID(), note));
+        assertThrows(NotAllowedException.class, () -> service.explainDuplicate(proofId, ownerId, "It's mine"));
+        assertEquals(note, service.explainDuplicate(proofId, ownerId, note).getDuplicateNote());
+    }
 }

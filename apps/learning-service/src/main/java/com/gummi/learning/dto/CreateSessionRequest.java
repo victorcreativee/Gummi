@@ -39,8 +39,10 @@ public record CreateSessionRequest(
 
         @NotNull(message = "Choose a price")
         @Min(value = 0, message = "The price can't be negative")
-        @Max(value = 10, message = "Sessions cost at most $10")
-        Integer priceUsd,
+        Integer price,
+
+        @Pattern(regexp = "USD|RWF", message = "Choose US dollars or Rwandan francs")
+        String currency,
 
         @NotBlank(message = "Add the meeting link")
         @Size(max = 500, message = "The meeting link is too long")

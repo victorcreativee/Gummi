@@ -40,8 +40,12 @@ public class LearningSession {
     private Integer capacity;
 
     /** Whole dollars, 0 to 10. Zero is a free session. */
-    @Column(nullable = false)
-    private Integer priceUsd;
+    @Column(name = "price_usd", nullable = false)
+    private Integer price;
+
+    /** USD or RWF. Amounts in cents fields are in the currency's smallest unit: cents, or francs. */
+    @Column(nullable = false, length = 3, columnDefinition = "varchar(3) default 'USD'")
+    private String currency = "USD";
 
     /** Only shown to the host and people with a seat. */
     @JsonIgnore
@@ -126,12 +130,20 @@ public class LearningSession {
         this.capacity = capacity;
     }
 
-    public Integer getPriceUsd() {
-        return priceUsd;
+    public String getCurrency() {
+        return currency;
     }
 
-    public void setPriceUsd(Integer priceUsd) {
-        this.priceUsd = priceUsd;
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
+    public Integer getPrice() {
+        return price;
+    }
+
+    public void setPrice(Integer price) {
+        this.price = price;
     }
 
     public String getMeetingLink() {
@@ -189,12 +201,12 @@ public class LearningSession {
 
     @JsonProperty("platformFeeCents")
     public int getPlatformFeeCents() {
-        return FeePolicy.platformFeeCents(priceUsd);
+        return FeePolicy.platformFeeCents(price, currency);
     }
 
     @JsonProperty("hostEarningsCents")
     public int getHostEarningsCents() {
-        return FeePolicy.hostEarningsCents(priceUsd);
+        return FeePolicy.hostEarningsCents(price, currency);
     }
 
     @JsonIgnore

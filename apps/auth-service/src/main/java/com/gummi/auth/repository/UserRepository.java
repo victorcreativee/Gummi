@@ -9,4 +9,7 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByEmail(String email);
     Optional<User> findByEmail(String email);
+
+    @org.springframework.data.jpa.repository.Query("select u.id from User u where u.suspended = true")
+    java.util.List<UUID> findSuspendedIds();
 }

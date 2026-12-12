@@ -124,12 +124,26 @@ export function sessionFormatLabel(value?: string | null) {
   return SESSION_FORMATS.find((f) => f.value === value)?.label || humanize(value);
 }
 
-export function formatPrice(usd: number) {
-  return usd === 0 ? "Free" : `$${usd}`;
+export type Currency = "USD" | "RWF";
+
+export const CURRENCIES: { value: Currency; label: string }[] = [
+  { value: "RWF", label: "Rwandan francs (RWF)" },
+  { value: "USD", label: "US dollars (USD)" },
+];
+
+/** A price in whole units: "$5", "15,000 RWF", or "Free". */
+export function formatPrice(amount: number, currency: string = "USD") {
+  if (amount === 0) return "Free";
+  return currency === "RWF" ? `${amount.toLocaleString("en-US")} RWF` : `$${amount.toLocaleString("en-US")}`;
 }
 
-export function formatCents(cents: number) {
-  return `$${(cents / 100).toFixed(2)}`;
+/** An amount in the currency's smallest unit: cents for dollars, francs for francs. */
+export function formatCents(minor: number, currency: string = "USD") {
+  return currency === "RWF" ? `${Math.round(minor).toLocaleString("en-US")} RWF` : `$${(minor / 100).toFixed(2)}`;
+}
+
+export function minorUnits(currency: string) {
+  return currency === "RWF" ? 1 : 100;
 }
 
 /** 90 -> "1 h 30 min" */
@@ -214,3 +228,21 @@ export const SKILL_LEVELS = {
   VERIFIED: { label: "Verified", tone: "ok", detail: "In a verified proof" },
   PROVEN: { label: "Proven", tone: "ok", detail: "In two or more verified proofs" },
 } as const;
+
+/** A venture always grows from a finished project, so it starts at prototype, never at idea. */
+export const VENTURE_STAGES: { value: "PROTOTYPE" | "LAUNCHED" | "GROWING"; label: string; detail: string }[] = [
+  { value: "PROTOTYPE", label: "Prototype", detail: "It works, and a few people have used it." },
+  { value: "LAUNCHED", label: "Launched", detail: "It's out, and people use it without you there." },
+  { value: "GROWING", label: "Growing", detail: "More people every month, and some revenue or funding." },
+];
+
+/** Mentors are Experts, or members who are Professionals in the field they mentor in. */
+export function mentorTitle(role?: string | null) {
+  return role === "EXPERT" ? "Expert" : "Professional";
+}
+
+/** "Mentored 3 · 2 said it helped", or nothing for someone new to it. */
+export function mentorRecord(mentored: number, helped: number) {
+  if (mentored === 0) return "New mentor";
+  return `Mentored ${mentored}${helped > 0 ? ` · ${helped} said it helped` : ""}`;
+}

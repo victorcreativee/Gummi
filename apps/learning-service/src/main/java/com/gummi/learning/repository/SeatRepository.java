@@ -14,6 +14,8 @@ public interface SeatRepository extends JpaRepository<Seat, UUID> {
 
     List<Seat> findByUserId(UUID userId);
 
+    List<Seat> findBySessionIdIn(java.util.Collection<UUID> sessionIds);
+
     Optional<Seat> findBySessionIdAndUserId(UUID sessionId, UUID userId);
 
     long countBySessionId(UUID sessionId);

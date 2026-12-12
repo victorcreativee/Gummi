@@ -59,6 +59,18 @@ public class ProofProxyController {
                 .body(Map.class);
     }
 
+    /** The owner's note on a flagged proof; the proof service checks it's theirs. */
+    @PostMapping("/{proofId}/explain")
+    public Map explainProof(@PathVariable String proofId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        body.put("userId", AuthenticatedUser.from(request).userId());
+        return restClient.post()
+                .uri(proofServiceUrl + "/api/proofs/{id}/explain", proofId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
+    }
+
     @DeleteMapping("/{proofId}")
     public Map deleteProof(@PathVariable String proofId, HttpServletRequest request) {
         return restClient.delete()

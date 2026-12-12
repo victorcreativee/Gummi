@@ -1,3 +1,4 @@
+import Link from "next/link";
 import WorkspaceShell from "../../components/workspace/WorkspaceShell";
 import PageIntro from "../../components/ui/PageIntro";
 import FilterChips from "../../components/ui/FilterChips";
@@ -5,6 +6,8 @@ import EmptyPanel from "../../components/ui/EmptyPanel";
 import HostSessionButton from "../../components/learn/HostSessionButton";
 import SessionRow from "../../components/learn/SessionRow";
 import MySessions from "../../components/learn/MySessions";
+import PathsForYou from "../../components/learn/PathsForYou";
+import MentoringForYou from "../../components/mentoring/MentoringForYou";
 import { getLearningSessions, type LearningSession } from "../../lib/api";
 import { CAREER_CATEGORIES, categoryLabel } from "../../lib/format";
 
@@ -26,9 +29,20 @@ export default async function LearnPage({ searchParams }: LearnPageProps) {
     <WorkspaceShell active="learn" title="Learn">
       <main className="page">
         <PageIntro title="Learn from people who do the work." action={<HostSessionButton />}>
-          Live, practical sessions with Experts and Professionals. Free or $1 to $10, never a $300 course. Learn it,
-          then prove it.
+          Live, practical sessions with Experts and Professionals,{" "}
+          <Link href="/learn/paths" className="link">
+            paths
+          </Link>{" "}
+          that lay out a field step by step, and{" "}
+          <Link href="/learn/mentors" className="link">
+            mentors
+          </Link>{" "}
+          who take a few people at a time. Free or $1 to $10, never a $300 course. Learn it, then prove it.
         </PageIntro>
+
+        <MentoringForYou />
+
+        <PathsForYou />
 
         <MySessions />
 

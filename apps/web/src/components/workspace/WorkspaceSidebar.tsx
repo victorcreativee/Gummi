@@ -9,9 +9,19 @@ import {
   RouteIcon,
   TargetIcon,
   ToolIcon,
+  UserIcon,
 } from "../ui/Icons";
 
-export type WorkspaceSection = "home" | "explore" | "learn" | "challenges" | "projects" | "opportunities" | "services" | "journey";
+export type WorkspaceSection =
+  | "home"
+  | "explore"
+  | "learn"
+  | "challenges"
+  | "projects"
+  | "opportunities"
+  | "services"
+  | "communities"
+  | "journey";
 
 type WorkspaceSidebarProps = {
   active: WorkspaceSection;
@@ -26,6 +36,7 @@ export const NAV = [
   { section: "projects", label: "Projects", icon: FolderIcon, href: "/projects" },
   { section: "opportunities", label: "Opportunities", icon: BriefcaseIcon, href: "/opportunities" },
   { section: "services", label: "Services", icon: ToolIcon, href: "/services" },
+  { section: "communities", label: "Communities", icon: UserIcon, href: "/communities" },
   { section: "journey", label: "My Journey", icon: RouteIcon, href: "/dashboard" },
 ] as const;
 

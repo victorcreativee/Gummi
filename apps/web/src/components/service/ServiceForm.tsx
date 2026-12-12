@@ -19,7 +19,7 @@ const DAYS = [1, 2, 3, 5, 7, 10, 14, 21, 30];
 /** Offering and editing a service share one form. */
 export default function ServiceForm({ careers, initial, submitLabel, cancelHref, onSubmit }: ServiceFormProps) {
   const [values, setValues] = useState<ServiceInput>(
-    initial ?? { career: careers[0] ?? "", title: "", summary: "", includes: "", priceUsd: 50, deliveryDays: 7 }
+    initial ?? { career: careers[0] ?? "", title: "", summary: "", includes: "", price: 50000, currency: "RWF", deliveryDays: 7 }
   );
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -110,18 +110,24 @@ export default function ServiceForm({ careers, initial, submitLabel, cancelHref,
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
           <label htmlFor="price" className="label">
-            Price in US dollars
+            Price
           </label>
-          <input
-            id="price"
-            type="number"
-            min={1}
-            max={100000}
-            value={values.priceUsd}
-            onChange={(e) => set("priceUsd", Number(e.target.value))}
-            required
-            className="input"
-          />
+          <div className="flex gap-2">
+            <input
+              id="price"
+              type="number"
+              min={values.currency === "RWF" ? 500 : 1}
+              max={values.currency === "RWF" ? 100000000 : 100000}
+              value={values.price}
+              onChange={(e) => set("price", Number(e.target.value))}
+              required
+              className="input min-w-0 flex-1"
+            />
+            <select aria-label="Currency" value={values.currency} onChange={(e) => set("currency", e.target.value)} className="input w-24">
+              <option value="RWF">RWF</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
         </div>
         <div>
           <label htmlFor="days" className="label">
@@ -138,7 +144,8 @@ export default function ServiceForm({ careers, initial, submitLabel, cancelHref,
       </div>
 
       <p className="rounded-md border border-line bg-paper px-3 py-2.5 text-sm text-ink-2">
-        Payments aren&apos;t connected yet. You and your client agree how payment works in the request thread.
+        Clients pay through Gummi once you accept, by mobile money or card. Gummi holds the money until they confirm the
+        work is done, then pays it to you, less Gummi&apos;s 12%.
       </p>
 
       {message && (

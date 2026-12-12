@@ -7,11 +7,24 @@ import Avatar from "../../../components/ui/Avatar";
 import ReviewPanel from "../../../components/proof/ReviewPanel";
 import FirstReadPanel from "../../../components/proof/FirstReadPanel";
 import OwnerActions from "../../../components/proof/OwnerActions";
+import DuplicateNotice from "../../../components/proof/DuplicateNotice";
+import ReportButton from "../../../components/ui/ReportButton";
+import { ExternalIcon } from "../../../components/ui/Icons";
 import {
-  ExternalIcon,
-} from "../../../components/ui/Icons";
-import { getChallenge, getPerson, getProofById, getProofReviews, type ProofReview } from "../../../lib/api";
-import { categoryLabel, formatDate, humanize, proofStatus, safeLink } from "../../../lib/format";
+  getChallenge,
+  getPerson,
+  getProofById,
+  getProofReviews,
+  type ProofReview,
+} from "../../../lib/api";
+import {
+  categoryLabel,
+  formatDate,
+  humanize,
+  proofStatus,
+  safeLink,
+} from "../../../lib/format";
+import ViewBeacon from "../../../components/reach/ViewBeacon";
 
 type ProofDetailPageProps = {
   params: Promise<{
@@ -54,13 +67,17 @@ function ReviewItem({ review }: { review: ProofReview }) {
             ) : (
               <span className="text-xs text-ink-3">Peer</span>
             )}
-            <span className="text-xs text-ink-3">· {formatDate(review.createdAt)}</span>
+            <span className="text-xs text-ink-3">
+              · {formatDate(review.createdAt)}
+            </span>
           </div>
           <p className="mt-1 text-xs text-ink-3 tabular-nums">
-            {mean.toFixed(1)} / 5 · quality {review.quality} · execution {review.execution} · originality{" "}
-            {review.originality}
+            {mean.toFixed(1)} / 5 · quality {review.quality} · execution{" "}
+            {review.execution} · originality {review.originality}
           </p>
-          <p className="mt-3 text-sm leading-6 whitespace-pre-line text-ink">{review.strengths}</p>
+          <p className="mt-3 text-sm leading-6 whitespace-pre-line text-ink">
+            {review.strengths}
+          </p>
           {review.suggestions && (
             <p className="mt-3 border-l-2 border-line-2 pl-3 text-sm leading-6 whitespace-pre-line text-ink-2">
               {review.suggestions}
@@ -86,7 +103,9 @@ export default async function ProofDetailPage({
       <WorkspaceShell active="journey" title="Proof">
         <section className="mx-auto max-w-md px-4 py-24 text-center">
           <p className="font-serif text-4xl italic">Hmm.</p>
-          <h1 className="mt-4 text-xl font-semibold">We couldn&apos;t find that proof</h1>
+          <h1 className="mt-4 text-xl font-semibold">
+            We couldn&apos;t find that proof
+          </h1>
           <p className="mt-2 text-sm text-ink-2">
             It may have been removed, or the link is incomplete.
           </p>
@@ -99,7 +118,9 @@ export default async function ProofDetailPage({
   }
 
   const [challenge, owner] = await Promise.all([
-    proof.challengeId ? getChallenge(proof.challengeId).catch(() => null) : null,
+    proof.challengeId
+      ? getChallenge(proof.challengeId).catch(() => null)
+      : null,
     // Older proofs didn't store a name; the directory has it.
     proof.ownerName ? null : getPerson(proof.userId).catch(() => null),
   ]);
@@ -115,11 +136,13 @@ export default async function ProofDetailPage({
     <WorkspaceShell active="journey" title={proof.title}>
       <article className="page-detail">
         <BackToOwner ownerId={proof.userId} ownerName={ownerName} />
+        <ViewBeacon kind="PROOF" objectId={proof.id} ownerId={proof.userId} />
 
         <div className="detail-grid mt-10">
           <header className="min-w-0">
             <p className="eyebrow">
-              {categoryLabel(proof.careerCategory)} / {humanize(proof.proofType)}
+              {categoryLabel(proof.careerCategory)} /{" "}
+              {humanize(proof.proofType)}
             </p>
             <h1 className="mt-2 text-4xl leading-tight font-semibold tracking-tight md:text-[44px]">
               {proof.title}
@@ -150,14 +173,20 @@ export default async function ProofDetailPage({
               <dl className="border-y border-line py-3">
                 {ownerName && (
                   <Property label="By">
-                    <Link href={`/profile/${proof.userId}`} className="hover:underline">
+                    <Link
+                      href={`/profile/${proof.userId}`}
+                      className="hover:underline"
+                    >
                       {ownerName}
                     </Link>
                   </Property>
                 )}
                 {challenge && (
                   <Property label="Challenge">
-                    <Link href={`/challenges/${challenge.id}#submissions`} className="link">
+                    <Link
+                      href={`/challenges/${challenge.id}#submissions`}
+                      className="link"
+                    >
                       {challenge.title}
                     </Link>
                   </Property>
@@ -169,14 +198,20 @@ export default async function ProofDetailPage({
                 </Property>
                 {reviews.length > 0 && (
                   <Property label="Verification">
-                    <span className="tabular-nums">{proof.verificationScore} / 100</span>
+                    <span className="tabular-nums">
+                      {proof.verificationScore} / 100
+                    </span>
                     <span className="text-ink-3">
-                      {" "}· {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+                      {" "}
+                      · {reviews.length}{" "}
+                      {reviews.length === 1 ? "review" : "reviews"}
                     </span>
                   </Property>
                 )}
                 {proof.createdAt && (
-                  <Property label="Submitted">{formatDate(proof.createdAt)}</Property>
+                  <Property label="Submitted">
+                    {formatDate(proof.createdAt)}
+                  </Property>
                 )}
                 {tools.length > 0 && (
                   <Property label="Tools">
@@ -206,30 +241,36 @@ export default async function ProofDetailPage({
                   </Property>
                 )}
               </dl>
+              <div className="mt-3">
+                <ReportButton
+                  targetType="PROOF"
+                  targetId={proof.id}
+                  targetOwnerId={proof.userId}
+                  targetTitle={proof.title}
+                />
+              </div>
             </div>
           </aside>
 
           <div className="min-w-0">
             {proof.duplicateOfProofId && (
-              <aside className="mt-8 rounded-lg border border-warn/30 bg-warn-soft p-4">
-                <p className="text-sm font-medium text-warn">Looks like another member&apos;s proof</p>
-                <p className="mt-1 text-sm leading-6 text-ink-2">
-                  {proof.duplicateReason === "SAME_LINK"
-                    ? "It links to the same work as a proof someone else submitted."
-                    : "Its write-up is very close to a proof someone else submitted."}{" "}
-                  Reviewers, please compare before rating.{" "}
-                  <Link href={`/proofs/${proof.duplicateOfProofId}`} className="link">
-                    Open the other proof
-                  </Link>
-                </p>
-              </aside>
+              <DuplicateNotice
+                proofId={proof.id}
+                ownerId={proof.userId}
+                ownerName={proof.ownerName}
+                originalId={proof.duplicateOfProofId}
+                reason={proof.duplicateReason}
+                note={proof.duplicateNote}
+              />
             )}
 
             {proof.reviewNotes && (
               <aside className="mt-8 flex gap-3 rounded-lg bg-paper p-4">
-                    <div>
+                <div>
                   <p className="text-sm font-medium">Reviewer note</p>
-                  <p className="mt-1 text-sm leading-6 text-ink-2">{proof.reviewNotes}</p>
+                  <p className="mt-1 text-sm leading-6 text-ink-2">
+                    {proof.reviewNotes}
+                  </p>
                 </div>
               </aside>
             )}
@@ -255,10 +296,14 @@ export default async function ProofDetailPage({
               </div>
             )}
 
-            <section id="feedback" className="mt-16 scroll-mt-20 border-t border-line pt-10">
+            <section
+              id="feedback"
+              className="mt-16 scroll-mt-20 border-t border-line pt-10"
+            >
               <h2 className="text-lg font-semibold tracking-tight">Feedback</h2>
               <p className="mt-1 text-sm text-ink-2">
-                Verified after one Expert review, or three peer reviews, averaging 3.5 or more.
+                Verified after one Expert review, or three peer reviews,
+                averaging 3.5 or more.
               </p>
 
               <div className="mt-6">
@@ -272,7 +317,9 @@ export default async function ProofDetailPage({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-6 text-sm text-ink-3">Nobody&apos;s reviewed this yet.</p>
+                <p className="mt-6 text-sm text-ink-3">
+                  Nobody&apos;s reviewed this yet.
+                </p>
               )}
 
               <div className="mt-6">

@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import Modal from "../ui/Modal";
 import { updateProject, type Project } from "../../lib/api";
+import CareerPicker from "./CareerPicker";
 
 const DESCRIPTION_MIN = 30;
 
@@ -34,6 +35,7 @@ function EditProjectForm({ project, onDone }: { project: Project; onDone: () => 
   const [title, setTitle] = useState(project.title);
   const [description, setDescription] = useState(project.description || "");
   const [neededRoles, setNeededRoles] = useState(project.neededRoles || "");
+  const [careers, setCareers] = useState<string[]>(project.careers ?? []);
   const [teamSize, setTeamSize] = useState(project.teamSize);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -54,6 +56,7 @@ function EditProjectForm({ project, onDone }: { project: Project; onDone: () => 
         title,
         description,
         neededRoles: neededRoles || undefined,
+        careers,
         teamSize,
       });
       onDone();
@@ -111,6 +114,7 @@ function EditProjectForm({ project, onDone }: { project: Project; onDone: () => 
           />
           <p className="hint">Separate roles with commas. Clear it once you&apos;re set.</p>
         </div>
+        <CareerPicker id="editCareers" value={careers} onChange={setCareers} />
         <div>
           <label htmlFor="editTeamSize" className="label">
             Team size

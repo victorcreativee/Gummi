@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.isNull;
 
 class LearningServiceTest {
 
@@ -35,6 +36,7 @@ class LearningServiceTest {
 
     private Notifier notifier;
     private ProfessionalClient professionals;
+    private PaymentClient payments;
 
     @BeforeEach
     void setUp() {
@@ -42,11 +44,12 @@ class LearningServiceTest {
         seats = mock(SeatRepository.class);
         notifier = mock(Notifier.class);
         professionals = mock(ProfessionalClient.class);
-        service = new LearningService(sessions, seats, mock(ChallengeClient.class), notifier, professionals);
+        payments = mock(PaymentClient.class);
+        service = new LearningService(sessions, seats, mock(ChallengeClient.class), notifier, professionals, payments);
 
         session = new LearningSession();
         session.setHostId(hostId);
-        session.setPriceUsd(5);
+        session.setPrice(5);
         session.setCapacity(2);
         session.setDurationMinutes(60);
         session.setStartsAt(Instant.now().plusSeconds(3600));
@@ -59,7 +62,7 @@ class LearningServiceTest {
     private CreateSessionRequest host(Actor actor) {
         return new CreateSessionRequest(actor.id(), actor.displayName(), actor.role(), "Motion basics",
                 "A longer summary of what people will learn in this session.", SessionFormat.WORKSHOP,
-                CareerCategory.MOTION_DESIGN, Instant.now().plusSeconds(7200), 60, 10, 3,
+                CareerCategory.MOTION_DESIGN, Instant.now().plusSeconds(7200), 60, 10, 3, "USD",
                 "https://meet.example.test/new", null);
     }
 
@@ -81,26 +84,43 @@ class LearningServiceTest {
     private UpdateSessionRequest edit(UUID actorId, int capacity, int price) {
         return new UpdateSessionRequest(actorId, "Host", "EXPERT", "New title",
                 "A longer summary of what people will learn in this session.", SessionFormat.WORKSHOP,
-                CareerCategory.SOFTWARE_ENGINEERING, Instant.now().plusSeconds(7200), 90, capacity, price,
+                CareerCategory.SOFTWARE_ENGINEERING, Instant.now().plusSeconds(7200), 90, capacity, price, "USD",
                 "https://meet.example.test/new", null);
     }
 
     @Test
     void platformKeepsTwelvePercent() {
-        assertEquals(60, FeePolicy.platformFeeCents(5));
-        assertEquals(440, FeePolicy.hostEarningsCents(5));
-        assertEquals(12, FeePolicy.platformFeeCents(1));
-        assertEquals(0, FeePolicy.platformFeeCents(0));
-        assertEquals(1000, FeePolicy.platformFeeCents(10) + FeePolicy.hostEarningsCents(10));
+        assertEquals(60, FeePolicy.platformFeeCents(5, "USD"));
+        assertEquals(440, FeePolicy.hostEarningsCents(5, "USD"));
+        assertEquals(12, FeePolicy.platformFeeCents(1, "USD"));
+        assertEquals(0, FeePolicy.platformFeeCents(0, "USD"));
+        assertEquals(1000, FeePolicy.platformFeeCents(10, "USD") + FeePolicy.hostEarningsCents(10, "USD"));
     }
 
     @Test
-    void seatRecordsThePriceAndSplit() {
-        Seat seat = service.reserveSeat(sessionId, member);
-        assertEquals(5, seat.getPriceUsd());
+    void aPaidSeatIsOnlyGivenOncePaymentArrives() {
+        assertThrows(NotAllowedException.class, () -> service.reserveSeat(sessionId, member));
+
+        Seat seat = service.addPaidSeat(sessionId, member.id(), "Aline");
+        assertEquals(5, seat.getPrice());
         assertEquals(60, seat.getPlatformFeeCents());
         assertEquals(440, seat.getHostEarningsCents());
-        assertFalse(seat.isPaid());
+        assertTrue(seat.isPaid());
+    }
+
+    @Test
+    void cancellingASessionRefundsEveryPaidSeat() {
+        service.cancelSession(sessionId, new Actor(hostId, "Host", "EXPERT"));
+        verify(payments).refund(eq("SESSION_SEAT"), eq(sessionId), isNull(), any());
+    }
+
+    @Test
+    void sessionsInFrancsHaveTheirOwnCap() {
+        assertThrows(NotAllowedException.class, () -> service.createSession(new CreateSessionRequest(hostId, "Host", "EXPERT", "Motion basics",
+                "A longer summary of what people will learn in this session.", SessionFormat.WORKSHOP,
+                CareerCategory.MOTION_DESIGN, Instant.now().plusSeconds(7200), 60, 10, 20000, "RWF",
+                "https://meet.example.test/new", null)));
+        assertEquals(12, FeePolicy.platformFeeCents(100, "RWF"));
     }
 
     @Test
@@ -161,7 +181,7 @@ class LearningServiceTest {
 
     @Test
     void cancellingTellsEveryoneWithASeat() {
-        Seat seat = new Seat(sessionId, member.id(), "Aline", 5, 60, 440);
+        Seat seat = new Seat(sessionId, member.id(), "Aline", 5, "USD", 60, 440);
         when(seats.findBySessionIdOrderByReservedAtAsc(any())).thenReturn(List.of(seat));
 
         service.cancelSession(sessionId, new Actor(hostId, "Host", "EXPERT"));
@@ -171,11 +191,11 @@ class LearningServiceTest {
 
     @Test
     void onlyANewTimeOrLinkTellsSeatHolders() {
-        Seat seat = new Seat(sessionId, member.id(), "Aline", 5, 60, 440);
+        Seat seat = new Seat(sessionId, member.id(), "Aline", 5, "USD", 60, 440);
         when(seats.findBySessionIdOrderByReservedAtAsc(any())).thenReturn(List.of(seat));
         UpdateSessionRequest sameTimeAndLink = new UpdateSessionRequest(hostId, "Host", "EXPERT", "Renamed",
                 "A longer summary of what people will learn in this session.", SessionFormat.WORKSHOP,
-                CareerCategory.SOFTWARE_ENGINEERING, session.getStartsAt(), 60, 4, 5, "https://meet.example.test/same", null);
+                CareerCategory.SOFTWARE_ENGINEERING, session.getStartsAt(), 60, 4, 5, "USD", "https://meet.example.test/same", null);
         session.setMeetingLink("https://meet.example.test/same");
 
         service.updateSession(sessionId, sameTimeAndLink);

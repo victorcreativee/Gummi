@@ -7,6 +7,8 @@ export type SessionUser = {
   id: string;
   fullName: string;
   role: Role;
+  /** Runs Gummi. The server decides; the browser only uses it to show the dashboard link. */
+  admin: boolean;
 };
 
 // The signed-in user lives in localStorage; read it without a setState-in-effect.
@@ -29,6 +31,7 @@ export function useStoredUser(): SessionUser | null {
       id: String(user.id || user.userId || ""),
       fullName: user.fullName || "",
       role: normalizeRole(user.role),
+      admin: user.admin === true,
     };
   } catch {
     return null;

@@ -3,7 +3,7 @@ package com.gummi.gateway;
 import jakarta.servlet.http.HttpServletRequest;
 
 /** The caller as proven by their token. Set by {@link AuthInterceptor}. */
-public record AuthenticatedUser(String userId, String role, String name) {
+public record AuthenticatedUser(String userId, String role, String name, boolean admin, String email) {
 
     static final String ATTRIBUTE = "gummi.authenticatedUser";
 

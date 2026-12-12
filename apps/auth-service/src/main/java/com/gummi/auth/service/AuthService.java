@@ -1,5 +1,6 @@
 package com.gummi.auth.service;
 
+import com.gummi.auth.dto.AdminPerson;
 import com.gummi.auth.dto.AuthResponse;
 import com.gummi.auth.dto.LoginRequest;
 import com.gummi.auth.dto.PersonCard;
@@ -22,15 +23,42 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AdminList admins;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService
+            JwtService jwtService,
+            AdminList admins
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.admins = admins;
+    }
+
+    /**
+     * Run from the server's own command line, never from the website. Creates the account for an
+     * email on the admin list, or sets a new password on it if someone else got there first.
+     */
+    public AdminPerson setUpAdmin(String email, String fullName, String password) {
+        String cleanEmail = email == null ? "" : email.toLowerCase().trim();
+        if (!admins.isAdmin(cleanEmail)) {
+            throw new IllegalArgumentException("Add this email to GUMMI_ADMIN_EMAILS first, then restart the auth service.");
+        }
+        admins.requireStrongPassword(cleanEmail, password);
+        User user = userRepository.findByEmail(cleanEmail).orElseGet(User::new);
+        if (user.getId() == null) {
+            user.setEmail(cleanEmail);
+            user.setRole(Role.MEMBER);
+        }
+        if (fullName != null && !fullName.isBlank()) user.setFullName(fullName.trim());
+        if (user.getFullName() == null) user.setFullName("Gummi admin");
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setSuspended(false);
+        User saved = userRepository.save(user);
+        return new AdminPerson(saved.getId(), saved.getFullName(), saved.getRole().name(), saved.getCreatedAt(),
+                saved.isSuspended(), true);
     }
 
     public List<PersonCard> getPeople() {
@@ -51,6 +79,10 @@ public class AuthService {
         if (userRepository.existsByEmail(cleanEmail)) {
             throw new IllegalArgumentException("An account with this email already exists");
         }
+        // Admin accounts are made on the server, so nobody can claim an admin's address by signing up first.
+        if (admins.isAdmin(cleanEmail)) {
+            throw new IllegalArgumentException("This email can't be used to sign up here.");
+        }
 
         User user = new User();
         user.setFullName(request.getFullName().trim());
@@ -61,13 +93,8 @@ public class AuthService {
         User savedUser = userRepository.save(user);
         String token = jwtService.generateToken(savedUser);
 
-        return new AuthResponse(
-                savedUser.getId(),
-                savedUser.getFullName(),
-                savedUser.getEmail(),
-                savedUser.getRole().name(),
-                token
-        );
+        return new AuthResponse(savedUser.getId(), savedUser.getFullName(), savedUser.getEmail(),
+                savedUser.getRole().name(), token, jwtService.isAdmin(savedUser));
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -84,16 +111,14 @@ public class AuthService {
         if (!passwordMatches) {
             throw new IllegalArgumentException("Invalid email or password");
         }
+        if (user.isSuspended()) {
+            throw new IllegalArgumentException("This account is suspended. Contact Gummi if you think this is a mistake.");
+        }
 
         String token = jwtService.generateToken(user);
 
-        return new AuthResponse(
-                user.getId(),
-                user.getFullName(),
-                user.getEmail(),
-                user.getRole().name(),
-                token
-        );
+        return new AuthResponse(user.getId(), user.getFullName(), user.getEmail(),
+                user.getRole().name(), token, jwtService.isAdmin(user));
     }
 
     /** Only the evaluator's rule leads here. A fresh token carries the new role straight away. */
@@ -107,6 +132,46 @@ public class AuthService {
         User saved = userRepository.save(user);
         return new AuthResponse(saved.getId(), saved.getFullName(), saved.getEmail(), saved.getRole().name(),
                 jwtService.generateToken(saved));
+    }
+
+    /** Everyone, newest first, for the admin dashboard. Emails stay out of it. */
+    public List<AdminPerson> adminPeople() {
+        return userRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).stream()
+                .map(user -> new AdminPerson(user.getId(), user.getFullName(), user.getRole().name(), user.getCreatedAt(),
+                        user.isSuspended(), jwtService.isAdmin(user)))
+                .toList();
+    }
+
+    public AdminPerson suspend(UUID userId, boolean suspended) {
+        User user = found(userId);
+        if (suspended && jwtService.isAdmin(user)) {
+            throw new IllegalArgumentException("Admins can't be suspended from the dashboard.");
+        }
+        user.setSuspended(suspended);
+        User saved = userRepository.save(user);
+        return new AdminPerson(saved.getId(), saved.getFullName(), saved.getRole().name(), saved.getCreatedAt(),
+                saved.isSuspended(), jwtService.isAdmin(saved));
+    }
+
+    /** Expert status can be taken back, never given: that only happens by rule. */
+    public AdminPerson removeExpert(UUID userId) {
+        User user = found(userId);
+        if (user.getRole() != Role.EXPERT) {
+            throw new IllegalArgumentException("This person isn't an Expert.");
+        }
+        user.setRole(Role.MEMBER);
+        User saved = userRepository.save(user);
+        return new AdminPerson(saved.getId(), saved.getFullName(), saved.getRole().name(), saved.getCreatedAt(),
+                saved.isSuspended(), jwtService.isAdmin(saved));
+    }
+
+    public List<UUID> suspendedIds() {
+        return userRepository.findSuspendedIds();
+    }
+
+    private User found(UUID userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "We couldn't find that person."));
     }
 
     private Role resolveSignupRole(String requested) {

@@ -19,6 +19,16 @@ public class JwtService {
     @Value("${gummi.jwt.expiration-ms}")
     private long expirationMs;
 
+    private final AdminList admins;
+
+    public JwtService(AdminList admins) {
+        this.admins = admins;
+    }
+
+    public boolean isAdmin(User user) {
+        return admins.isAdmin(user.getEmail());
+    }
+
     public String generateToken(User user) {
         SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
 
@@ -30,6 +40,7 @@ public class JwtService {
                 .claim("email", user.getEmail())
                 .claim("name", user.getFullName())
                 .claim("role", user.getRole().name())
+                .claim("admin", admins.isAdmin(user.getEmail()))
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(key)

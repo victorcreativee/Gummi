@@ -15,6 +15,10 @@ class DuplicateCheckTest {
             + "above the mobile money prompt, which removed the doubt that made people abandon at the payment step "
             + "and lifted completed orders in the first two weeks";
 
+    private static final java.time.Instant START = java.time.Instant.parse("2026-01-01T00:00:00Z");
+    private int made;
+
+    /** Each proof is posted a minute after the one made before it. */
     private ProofSubmission proof(UUID owner, String link, String description) {
         ProofSubmission proof = new ProofSubmission();
         proof.setUserId(owner);
@@ -24,6 +28,9 @@ class DuplicateCheckTest {
             Field id = ProofSubmission.class.getDeclaredField("id");
             id.setAccessible(true);
             id.set(proof, UUID.randomUUID());
+            Field created = ProofSubmission.class.getDeclaredField("createdAt");
+            created.setAccessible(true);
+            created.set(proof, START.plusSeconds(60L * made++));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -61,5 +68,26 @@ class DuplicateCheckTest {
         ProofSubmission tiny = proof(UUID.randomUUID(), null, "A checkout redesign.");
         assertTrue(DuplicateCheck.find(different, List.of(theirs)).isEmpty());
         assertTrue(DuplicateCheck.find(tiny, List.of(proof(UUID.randomUUID(), null, "A checkout redesign."))).isEmpty());
+    }
+
+    @Test
+    void theOlderProofIsTheOriginalSoItIsNeverFlaggedAgainstANewerCopy() {
+        ProofSubmission original = proof(UUID.randomUUID(), "https://figma.com/file/abc", WRITE_UP);
+        ProofSubmission copy = proof(UUID.randomUUID(), "https://figma.com/file/abc", WRITE_UP);
+        assertTrue(DuplicateCheck.find(original, List.of(copy)).isEmpty());
+        assertTrue(DuplicateCheck.find(copy, List.of(original)).isPresent());
+    }
+
+    @Test
+    void removedProofsAndAPairAnAdminClearedDontCount() {
+        ProofSubmission original = proof(UUID.randomUUID(), "https://figma.com/file/abc", WRITE_UP);
+        ProofSubmission mine = proof(UUID.randomUUID(), "https://figma.com/file/abc", "Mine");
+        mine.flagDuplicateOf(original.getId(), DuplicateCheck.SAME_LINK);
+        mine.clearDuplicate();
+        assertTrue(DuplicateCheck.find(mine, List.of(original)).isEmpty());
+
+        ProofSubmission gone = proof(UUID.randomUUID(), "https://figma.com/file/xyz", WRITE_UP);
+        gone.remove("Spam");
+        assertTrue(DuplicateCheck.find(proof(UUID.randomUUID(), "https://figma.com/file/xyz", "Later"), List.of(gone)).isEmpty());
     }
 }

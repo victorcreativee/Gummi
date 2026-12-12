@@ -38,7 +38,8 @@ export default function EditServicePage({ params }: { params: Promise<{ serviceI
                 title: service.title,
                 summary: service.summary,
                 includes: service.includes,
-                priceUsd: service.priceUsd,
+                price: service.price,
+                currency: service.currency,
                 deliveryDays: service.deliveryDays,
               }}
               submitLabel="Save changes"

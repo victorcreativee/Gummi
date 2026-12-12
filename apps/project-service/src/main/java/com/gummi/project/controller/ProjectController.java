@@ -5,6 +5,7 @@ import com.gummi.project.model.Project;
 import com.gummi.project.model.ProjectMember;
 import com.gummi.project.model.ProjectStatus;
 import com.gummi.project.service.ProjectService;
+import com.gummi.project.service.TeamMatching;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,9 +19,33 @@ import java.util.UUID;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final TeamMatching matching;
 
-    public ProjectController(ProjectService projectService) {
+    public ProjectController(ProjectService projectService, TeamMatching matching) {
         this.projectService = projectService;
+        this.matching = matching;
+    }
+
+    /** Private to the caller: open teams that need what they've proven, and invites waiting for them. */
+    @PostMapping("/matches")
+    public TeamMatching.Matches matches(@Valid @RequestBody ActorRequest request) {
+        return matching.matchesFor(request.actor());
+    }
+
+    /** For the lead only: proven people who fit the team. */
+    @PostMapping("/{projectId}/suggestions")
+    public TeamMatching.Suggestions suggestions(@PathVariable UUID projectId, @Valid @RequestBody ActorRequest request) {
+        return matching.suggestionsFor(projectId, request.actor());
+    }
+
+    @PostMapping("/{projectId}/invites")
+    public ProjectMember invite(@PathVariable UUID projectId, @Valid @RequestBody InviteRequest request) {
+        return projectService.invite(projectId, request);
+    }
+
+    @PostMapping("/{projectId}/invite/answer")
+    public ProjectMember answerInvite(@PathVariable UUID projectId, @Valid @RequestBody DecisionRequest request) {
+        return projectService.answerInvite(projectId, request);
     }
 
     @GetMapping

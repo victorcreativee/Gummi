@@ -17,6 +17,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.eq;
 
 class ServiceMarketTest {
 
@@ -29,6 +30,7 @@ class ServiceMarketTest {
     private ServiceOfferRepository services;
     private ServiceRequestRepository requests;
     private TrustClient trust;
+    private PaymentClient payments;
     private ServiceMarket market;
     private ServiceOffer service;
     private ServiceRequest current;
@@ -39,10 +41,11 @@ class ServiceMarketTest {
         requests = mock(ServiceRequestRepository.class);
         RequestMessageRepository messages = mock(RequestMessageRepository.class);
         trust = mock(TrustClient.class);
-        market = new ServiceMarket(services, requests, messages, trust, mock(Notifier.class));
+        payments = mock(PaymentClient.class);
+        market = new ServiceMarket(services, requests, messages, trust, mock(Notifier.class), payments);
 
         service = new ServiceOffer(ownerId, "Ines");
-        service.describe(CareerCategory.MOTION_DESIGN, "Explainer", "A ninety second explainer for your product or service.", "Script\nAnimation", 150, 7);
+        service.describe(CareerCategory.MOTION_DESIGN, "Explainer", "A ninety second explainer for your product or service.", "Script\nAnimation", 150, "USD", 7);
         ReflectionTestUtils.setField(service, "id", serviceId);
         when(services.findById(serviceId)).thenReturn(Optional.of(service));
         when(services.save(any())).thenAnswer(call -> call.getArgument(0));
@@ -56,8 +59,45 @@ class ServiceMarketTest {
         when(trust.professionalCareersOf(ownerId)).thenReturn(List.of("MOTION_DESIGN"));
     }
 
+    @Test
+    void noDeliveryBeforePayment() {
+        requested();
+        market.move(requestId, act(ownerId, null, ServiceRequestStatus.ACCEPTED));
+        assertThrows(NotAllowedException.class, () -> market.move(requestId, act(ownerId, null, ServiceRequestStatus.DELIVERED)));
+    }
+
+    @Test
+    void confirmingTheWorkReleasesThePayment() {
+        requested();
+        market.move(requestId, act(ownerId, null, ServiceRequestStatus.ACCEPTED));
+        market.paymentChanged(requestId, "PAID");
+        market.move(requestId, act(ownerId, null, ServiceRequestStatus.DELIVERED));
+        market.move(requestId, act(clientId, null, ServiceRequestStatus.COMPLETED));
+        verify(payments).release("SERVICE_REQUEST", requestId);
+        assertEquals("RELEASED", current.getPayment());
+    }
+
+    @Test
+    void cancellingAfterPayingRefunds() {
+        requested();
+        market.move(requestId, act(ownerId, null, ServiceRequestStatus.ACCEPTED));
+        market.paymentChanged(requestId, "PAID");
+        market.move(requestId, act(clientId, null, ServiceRequestStatus.CANCELLED));
+        verify(payments).refund(eq("SERVICE_REQUEST"), eq(requestId), eq(clientId), any());
+        assertEquals("REFUNDED", current.getPayment());
+    }
+
+    @Test
+    void onlyTheBuyerCanPayAndOnlyOnceAccepted() {
+        requested();
+        assertThrows(NotAllowedException.class, () -> market.quote(requestId, clientId));
+        market.move(requestId, act(ownerId, null, ServiceRequestStatus.ACCEPTED));
+        assertThrows(NotAllowedException.class, () -> market.quote(requestId, strangerId));
+        assertEquals(150, market.quote(requestId, clientId).get("price"));
+    }
+
     private ServiceInput offer(UUID who, String role, CareerCategory career) {
-        return new ServiceInput(who, "Ines", role, career, "Explainer", "A ninety second explainer for your product or service.", "Script", 150, 7);
+        return new ServiceInput(who, "Ines", role, career, "Explainer", "A ninety second explainer for your product or service.", "Script", 150, "USD", 7);
     }
 
     private ServiceAction act(UUID who, String text, ServiceRequestStatus status) {
@@ -110,6 +150,7 @@ class ServiceMarketTest {
     void theWorkMovesFromAskedToDone() {
         requested();
         market.move(requestId, act(ownerId, null, ServiceRequestStatus.ACCEPTED));
+        market.paymentChanged(requestId, "PAID");
         market.move(requestId, new ServiceAction(ownerId, "Ines", "MEMBER", null, ServiceRequestStatus.DELIVERED, "https://vimeo.com/1", null, null));
         market.move(requestId, act(clientId, null, ServiceRequestStatus.COMPLETED));
         market.review(requestId, new ServiceAction(clientId, "Client", "MEMBER", "Clear and on time.", null, null, 5, null));
@@ -130,6 +171,7 @@ class ServiceMarketTest {
     void theOwnerCantConfirmTheirOwnWork() {
         requested();
         market.move(requestId, act(ownerId, null, ServiceRequestStatus.ACCEPTED));
+        market.paymentChanged(requestId, "PAID");
         market.move(requestId, act(ownerId, null, ServiceRequestStatus.DELIVERED));
         assertThrows(NotAllowedException.class, () -> market.move(requestId, act(ownerId, null, ServiceRequestStatus.COMPLETED)));
     }
@@ -145,6 +187,7 @@ class ServiceMarketTest {
     void theOwnerCantReviewThemselves() {
         requested();
         market.move(requestId, act(ownerId, null, ServiceRequestStatus.ACCEPTED));
+        market.paymentChanged(requestId, "PAID");
         market.move(requestId, act(ownerId, null, ServiceRequestStatus.DELIVERED));
         market.move(requestId, act(clientId, null, ServiceRequestStatus.COMPLETED));
         assertThrows(NotAllowedException.class,

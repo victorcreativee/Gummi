@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Avatar from "../ui/Avatar";
-import { ChevronDownIcon, ExternalIcon, LogoutIcon, RouteIcon, TargetIcon } from "../ui/Icons";
+import { BriefcaseIcon, ChevronDownIcon, ExternalIcon, LogoutIcon, RouteIcon, TargetIcon, ToolIcon } from "../ui/Icons";
 import { NAV, type WorkspaceSection } from "./WorkspaceSidebar";
 import { ROLE_LABELS, normalizeRole } from "../../lib/roles";
 import { setTheme, useThemeChoice, type ThemeChoice } from "../../lib/theme";
@@ -13,6 +13,7 @@ type AccountMenuProps = {
   fullName?: string;
   role?: string;
   active: WorkspaceSection;
+  isAdmin?: boolean;
   onLogout: () => void;
 };
 
@@ -25,7 +26,7 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 const item = "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm text-ink-2 hover:bg-paper-2 hover:text-ink";
 
 /** The signed-in person, with their pages and log out. On phones it also carries the navigation. */
-export default function AccountMenu({ userId, fullName, role, active, onLogout }: AccountMenuProps) {
+export default function AccountMenu({ userId, fullName, role, active, isAdmin = false, onLogout }: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const theme = useThemeChoice();
@@ -85,6 +86,14 @@ export default function AccountMenu({ userId, fullName, role, active, onLogout }
           <Link href={`/profile/${userId}`} role="menuitem" className={item} onClick={() => setOpen(false)}>
             <ExternalIcon size={15} /> Public profile
           </Link>
+          <Link href="/payments" role="menuitem" className={item} onClick={() => setOpen(false)}>
+            <BriefcaseIcon size={15} /> Payments
+          </Link>
+          {isAdmin && (
+            <Link href="/admin" role="menuitem" className={item} onClick={() => setOpen(false)}>
+              <ToolIcon size={15} /> Admin
+            </Link>
+          )}
           {normalizeRole(role) === "EXPERT" && (
             <Link href="/train" role="menuitem" className={item} onClick={() => setOpen(false)}>
               <TargetIcon size={15} /> Train the evaluator

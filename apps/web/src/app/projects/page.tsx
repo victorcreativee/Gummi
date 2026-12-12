@@ -4,7 +4,14 @@ import FilterChips from "../../components/ui/FilterChips";
 import EmptyPanel from "../../components/ui/EmptyPanel";
 import StartProjectButton from "../../components/project/StartProjectButton";
 import ProjectRow from "../../components/project/ProjectRow";
-import { getPeople, getProjects, type PersonCard, type Project, type ProjectStatus } from "../../lib/api";
+import TeamsForYou from "../../components/project/TeamsForYou";
+import {
+  getPeople,
+  getProjects,
+  type PersonCard,
+  type Project,
+  type ProjectStatus,
+} from "../../lib/api";
 import { PROJECT_STATUS_LABELS } from "../../lib/format";
 import { namedProject } from "../../lib/names";
 
@@ -19,7 +26,9 @@ const TABS: { value?: ProjectStatus; label: string }[] = [
   { value: undefined, label: "All" },
 ];
 
-export default async function ProjectsPage({ searchParams }: ProjectsPageProps) {
+export default async function ProjectsPage({
+  searchParams,
+}: ProjectsPageProps) {
   const { status } = await searchParams;
   // Recruiting is the default view: it's where someone can act.
   const selected =
@@ -37,10 +46,16 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
   return (
     <WorkspaceShell active="projects" title="Projects">
       <main className="page">
-        <PageIntro title="Build something real, together." action={<StartProjectButton />}>
-          Join a team or start one. When a project is done, teammates rate each other on
+        <PageIntro
+          title="Build something real, together."
+          action={<StartProjectButton />}
+        >
+          Join a team or start one. Leads can invite proven people Gummi
+          suggests. When a project is done, teammates rate each other on
           reliability, contribution, communication and delivery.
         </PageIntro>
+
+        <TeamsForYou />
 
         <FilterChips
           label="Filter by status"
@@ -54,12 +69,20 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
         {projects.length > 0 ? (
           <ul className="card-list mt-6">
             {projects.map((project) => (
-              <ProjectRow key={project.id} project={project} hideStatus={selected !== undefined} />
+              <ProjectRow
+                key={project.id}
+                project={project}
+                hideStatus={selected !== undefined}
+              />
             ))}
           </ul>
         ) : (
           <EmptyPanel
-            title={selected === "LOOKING_FOR_MEMBERS" ? "No teams are recruiting right now" : "Nothing to show here yet"}
+            title={
+              selected === "LOOKING_FOR_MEMBERS"
+                ? "No teams are recruiting right now"
+                : "Nothing to show here yet"
+            }
           >
             Professionals can start one, or join a team.
           </EmptyPanel>

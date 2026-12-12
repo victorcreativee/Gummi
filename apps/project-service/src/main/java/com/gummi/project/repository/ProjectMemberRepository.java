@@ -21,6 +21,10 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, UU
 
     List<ProjectMember> findByUserIdAndStatus(UUID userId, MemberStatus status);
 
+    List<ProjectMember> findByUserId(UUID userId);
+
+    List<ProjectMember> findByStatus(MemberStatus status);
+
     long countByProjectIdAndStatus(UUID projectId, MemberStatus status);
 
     @Query("select m.projectId, count(m) from ProjectMember m where m.status = :status group by m.projectId")

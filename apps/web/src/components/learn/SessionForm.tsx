@@ -10,12 +10,17 @@ import {
   formatCents,
   formatDuration,
   formatPrice,
+  minorUnits,
 } from "../../lib/format";
 
 const SUMMARY_MIN = 30;
 const PLATFORM_FEE_PERCENT = 12;
 const DURATIONS = [30, 45, 60, 90, 120, 180, 240];
-const PRICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+/** Learning stays affordable in either currency: never a $300 course. */
+const PRICES: Record<string, number[]> = {
+  USD: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  RWF: [0, 500, 1000, 1500, 2000, 3000, 5000, 7000, 10000, 15000],
+};
 
 type SessionFormProps = {
   hostId: string;
@@ -52,7 +57,8 @@ export default function SessionForm({
   const [startsAt, setStartsAt] = useState(initial ? toLocalInput(initial.startsAt) : "");
   const [durationMinutes, setDurationMinutes] = useState(initial?.durationMinutes ?? 60);
   const [capacity, setCapacity] = useState(initial?.capacity ?? 20);
-  const [priceUsd, setPriceUsd] = useState(initial?.priceUsd ?? 3);
+  const [price, setPrice] = useState(initial?.price ?? 2000);
+  const [currency, setCurrency] = useState(initial?.currency ?? "RWF");
   const [meetingLink, setMeetingLink] = useState(initial?.meetingLink ?? "");
   const [challengeId, setChallengeId] = useState(initial?.challengeId ?? "");
   const [myChallenges, setMyChallenges] = useState<Challenge[]>([]);
@@ -71,7 +77,8 @@ export default function SessionForm({
   const field = !initial && careers.length > 0 && !careers.includes(careerCategory) ? careers[0] : careerCategory;
 
   const priceLocked = seatsTaken > 0;
-  const feeCents = Math.round(priceUsd * PLATFORM_FEE_PERCENT);
+  const feeCents = Math.round((price * minorUnits(currency) * PLATFORM_FEE_PERCENT) / 100);
+  const prices = PRICES[currency].includes(price) ? PRICES[currency] : [...PRICES[currency], price].sort((a, b) => a - b);
   const minStart = toLocalInput(new Date().toISOString());
   // A duration the host set that isn't in the list still shows as selected.
   const durations = DURATIONS.includes(durationMinutes) ? DURATIONS : [...DURATIONS, durationMinutes].sort((a, b) => a - b);
@@ -98,7 +105,8 @@ export default function SessionForm({
         startsAt: new Date(startsAt).toISOString(),
         durationMinutes,
         capacity,
-        priceUsd,
+        price,
+        currency,
         meetingLink,
         challengeId: challengeId || undefined,
       });
@@ -245,25 +253,40 @@ export default function SessionForm({
           <label htmlFor="price" className="label">
             Price per seat
           </label>
-          <select
-            id="price"
-            value={priceUsd}
-            onChange={(e) => setPriceUsd(Number(e.target.value))}
-            disabled={priceLocked}
-            className="input"
-          >
-            {PRICES.map((price) => (
-              <option key={price} value={price}>
-                {formatPrice(price)}
-              </option>
-            ))}
-          </select>
+          <div className="flex gap-2">
+            <select
+              id="price"
+              value={price}
+              onChange={(e) => setPrice(Number(e.target.value))}
+              disabled={priceLocked}
+              className="input min-w-0 flex-1"
+            >
+              {prices.map((option) => (
+                <option key={option} value={option}>
+                  {formatPrice(option, currency)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Currency"
+              value={currency}
+              onChange={(e) => {
+                setCurrency(e.target.value);
+                setPrice(0);
+              }}
+              disabled={priceLocked}
+              className="input w-24"
+            >
+              <option value="RWF">RWF</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
           <p className="hint">
             {priceLocked
               ? "People have reserved at this price, so it stays as it is."
-              : priceUsd === 0
+              : price === 0
                 ? "Free for everyone."
-                : `You keep ${formatCents(priceUsd * 100 - feeCents)} a seat; Gummi keeps ${formatCents(feeCents)} (${PLATFORM_FEE_PERCENT}%).`}
+                : `You keep ${formatCents(price * minorUnits(currency) - feeCents, currency)} a seat; Gummi keeps ${formatCents(feeCents, currency)} (${PLATFORM_FEE_PERCENT}%). Paid when the session ends.`}
           </p>
         </div>
       </div>

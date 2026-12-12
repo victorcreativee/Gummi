@@ -3,6 +3,7 @@ package com.gummi.proof.service;
 import com.gummi.proof.dto.CreateProofRequest;
 import com.gummi.proof.dto.ProofStats;
 import com.gummi.proof.model.Challenge;
+import com.gummi.proof.model.ProofReview;
 import com.gummi.proof.model.ProofSubmission;
 import com.gummi.proof.model.ProofType;
 import com.gummi.proof.repository.ProofReviewRepository;
@@ -61,9 +62,11 @@ public class ProofSubmissionService {
                     "/challenges/" + challenge.getId() + "#submissions");
         }
         proof.touch();
-        flagIfDuplicate(proof);
+        boolean flagged = flagIfDuplicate(proof);
         refreshOwnerName(request);
-        return proofSubmissionRepository.save(proof);
+        ProofSubmission saved = proofSubmissionRepository.save(proof);
+        if (flagged) tellOwnerFlagged(saved);
+        return saved;
     }
 
     /**
@@ -84,11 +87,12 @@ public class ProofSubmissionService {
             proof.setProofType(request.getProofType());
         }
         applyContent(proof, request);
-        proof.flagDuplicateOf(null, null);
-        flagIfDuplicate(proof);
+        boolean flagged = flagIfDuplicate(proof);
         proof.touch();
         refreshOwnerName(request);
-        return proofSubmissionRepository.save(proof);
+        ProofSubmission saved = proofSubmissionRepository.save(proof);
+        if (flagged) tellOwnerFlagged(saved);
+        return saved;
     }
 
     /** The owner can always take their work down; its reviews go with it. */
@@ -113,9 +117,62 @@ public class ProofSubmissionService {
         proof.setToolsUsed(blankToNull(request.getToolsUsed()));
     }
 
-    private void flagIfDuplicate(ProofSubmission proof) {
-        DuplicateCheck.find(proof, proofSubmissionRepository.findAll())
-                .ifPresent(match -> proof.flagDuplicateOf(match.proofId(), match.reason()));
+    /** Sets or clears the flag from the current content. True when it's newly flagged against a proof. */
+    private boolean flagIfDuplicate(ProofSubmission proof) {
+        UUID before = proof.getDuplicateOfProofId();
+        var match = DuplicateCheck.find(proof, proofSubmissionRepository.findAll());
+        proof.flagDuplicateOf(match.map(DuplicateCheck.Match::proofId).orElse(null), match.map(DuplicateCheck.Match::reason).orElse(null));
+        return match.isPresent() && !match.get().proofId().equals(before);
+    }
+
+    private void tellOwnerFlagged(ProofSubmission proof) {
+        notifier.send(proof.getUserId(), "Your proof “" + proof.getTitle() + "” looks close to another member's. "
+                + "Add a note saying how it's yours; it can't be verified until a Gummi admin has compared the two.",
+                "/proofs/" + proof.getId());
+    }
+
+    // ---- Suspected copies ----
+
+    public record Flag(ProofSubmission proof, ProofSubmission original) {
+    }
+
+    /** The owner's side of it: how the work is theirs. Shown to reviewers and to the admin who compares. */
+    @Transactional
+    public ProofSubmission explainDuplicate(UUID proofId, UUID userId, String note) {
+        ProofSubmission proof = requireOwner(proofId, userId);
+        if (proof.getDuplicateOfProofId() == null) throw new NotAllowedException("This proof isn't flagged.");
+        String text = note == null ? "" : note.trim();
+        if (text.length() < 20 || text.length() > 600) {
+            throw new NotAllowedException("Explain in 20 to 600 characters: drafts, files or people who can vouch help most.");
+        }
+        proof.explainDuplicate(text);
+        return proofSubmissionRepository.save(proof);
+    }
+
+    /** For admins: every proof still flagged, next to the one it looks like, oldest first. */
+    public List<Flag> flagged() {
+        List<ProofSubmission> list = proofSubmissionRepository.findByDuplicateOfProofIdIsNotNullAndRemovedFalseOrderByCreatedAtAsc();
+        java.util.Map<UUID, ProofSubmission> originals = new java.util.HashMap<>();
+        proofSubmissionRepository.findAllById(list.stream().map(ProofSubmission::getDuplicateOfProofId).distinct().toList())
+                .forEach(p -> originals.put(p.getId(), p));
+        return list.stream().map(p -> new Flag(p, originals.get(p.getDuplicateOfProofId()))).toList();
+    }
+
+    /** An admin compared the two and it isn't a copy: the flag goes, and reviews already given now count in full. */
+    @Transactional
+    public ProofSubmission clearDuplicate(UUID proofId) {
+        ProofSubmission proof = proofSubmissionRepository.findById(proofId).orElseThrow(ProofNotFoundException::new);
+        if (proof.getDuplicateOfProofId() == null) throw new NotAllowedException("This proof isn't flagged.");
+        proof.clearDuplicate();
+        var reviews = proofReviewRepository.findByProofIdOrderByCreatedAtDesc(proofId);
+        if (!reviews.isEmpty()) {
+            ProofReview latest = reviews.get(0);
+            proof.applyVerdict(VerificationPolicy.evaluate(reviews), reviews.size(), latest.getReviewerId(), latest.getCreatedAt());
+        }
+        ProofSubmission saved = proofSubmissionRepository.save(proof);
+        notifier.send(saved.getUserId(), "A Gummi admin compared your proof “" + saved.getTitle()
+                + "” with the other one and found it's your own work. The flag is gone.", "/proofs/" + saved.getId());
+        return saved;
     }
 
     /** Proofs from before names were stored pick up the owner's name the next time they act. */
@@ -148,11 +205,21 @@ public class ProofSubmissionService {
     }
 
     public List<ProofSubmission> getUserProofs(UUID userId) {
-        return proofSubmissionRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        return proofSubmissionRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .filter(proof -> !proof.isRemoved())
+                .toList();
     }
 
     public ProofSubmission getProofById(UUID proofId) {
         return proofSubmissionRepository.findById(proofId)
+                .filter(proof -> !proof.isRemoved())
                 .orElseThrow(ProofNotFoundException::new);
+    }
+
+    /** Gummi takes down fake or copied work. Its reviews stay, so nothing a reviewer did is lost. */
+    public ProofSubmission removeProof(UUID proofId, String reason) {
+        ProofSubmission proof = proofSubmissionRepository.findById(proofId).orElseThrow(ProofNotFoundException::new);
+        proof.remove(reason == null || reason.isBlank() ? null : reason.trim());
+        return proofSubmissionRepository.save(proof);
     }
 }

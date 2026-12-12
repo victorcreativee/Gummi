@@ -19,6 +19,7 @@ import {
   type Eligibility,
   type Opportunity,
   type OpportunityApplication,
+  type ReviewedApplication,
   type Trust,
 } from "../../lib/api";
 import { useAccess } from "../../lib/access";
@@ -140,6 +141,12 @@ function ApplicantView({ opportunity, userId }: { opportunity: Opportunity; user
                   ? "You withdrew this application."
                   : `Sent ${formatDate(application.createdAt)}. ${opportunity.posterName} will reply here.`}
         </p>
+        {application.declineNote && application.status === "DECLINED" && (
+          <div className="mt-3 rounded-md bg-paper px-3 py-2.5">
+            <p className="text-xs font-medium text-ink-3">A note from {opportunity.posterName}</p>
+            <p className="mt-1 text-sm whitespace-pre-line text-ink">{application.declineNote}</p>
+          </div>
+        )}
         {application.offerMessage && ["OFFERED", "ACCEPTED"].includes(application.status) && (
           <div className="mt-3 rounded-md bg-paper px-3 py-2.5">
             <p className="text-xs font-medium text-ink-3">Next steps from {opportunity.posterName}</p>
@@ -272,6 +279,9 @@ function ApplyForm({
           placeholder="Point to the work that shows you can do this."
           className="textarea"
         />
+        <p className="hint">
+          {"The poster reads it without your name first, then sees who you are if they shortlist you. Let the work speak; leave your name and photo links out."}
+        </p>
       </div>
 
       {proofs.length > 0 && (
@@ -330,14 +340,24 @@ const NEXT_STEPS: Partial<Record<ApplicationStatus, { status: ApplicationStatus;
   ],
 };
 
+const DECLINE_NOTES = [
+  "Others matched what we need more closely this time.",
+  "We were looking for more experience in this field.",
+  "Your work is strong, but the role went to someone with more of the specific skills.",
+];
+
 function PosterView({ opportunity }: { opportunity: Opportunity }) {
   const router = useRouter();
   const [version, setVersion] = useState(0);
-  const [applications, setApplications] = useState<OpportunityApplication[] | null>(null);
+  const [applications, setApplications] = useState<ReviewedApplication[] | null>(null);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const [offering, setOffering] = useState("");
   const [offerMessage, setOfferMessage] = useState("");
+  const [declining, setDeclining] = useState("");
+  const [declineNote, setDeclineNote] = useState("");
+  const [closing, setClosing] = useState(false);
+  const [closeNote, setCloseNote] = useState("");
 
   useEffect(() => {
     getOpportunityApplications(opportunity.id)
@@ -359,135 +379,248 @@ function PosterView({ opportunity }: { opportunity: Opportunity }) {
     }
   }
 
+  const waiting = applications?.filter((a) => a.status === "APPLIED" || a.status === "SHORTLISTED").length ?? 0;
+
   return (
     <section className="rounded-lg border border-line p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold">
           Applications <span className="font-normal text-ink-3">{applications?.length ?? ""}</span>
         </h3>
-        {opportunity.open && (
+        {opportunity.open && !closing && (
           <div className="flex flex-wrap gap-1.5">
             <Link href={`/opportunities/${opportunity.id}/edit`} className="btn btn-secondary btn-sm">
               Edit
             </Link>
-            <button
-              type="button"
-              disabled={Boolean(busy)}
-              onClick={() => {
-                if (window.confirm("Close this opportunity? Nobody new will be able to apply.")) {
-                  run("close", () => closeOpportunity(opportunity.id), true);
-                }
-              }}
-              className="btn btn-ghost btn-sm"
-            >
-              Close to new applications
+            <button type="button" disabled={Boolean(busy)} onClick={() => setClosing(true)} className="btn btn-ghost btn-sm">
+              Close
             </button>
           </div>
         )}
       </div>
       <p className="mt-0.5 text-sm text-ink-2">
-        Only you see these. Each shows the trust the person had when they applied.
+        You read applications without names first, so the work speaks before anything else. A name shows once you
+        shortlist or make an offer. Only you see these.
       </p>
+
+      {closing && (
+        <form
+          className="mt-4 rounded-md border border-line p-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            run("close", async () => {
+              await closeOpportunity(opportunity.id, closeNote.trim() || undefined);
+              setClosing(false);
+            }, true);
+          }}
+        >
+          <p className="text-sm font-medium">Close to new applications</p>
+          <p className="mt-1 text-sm text-ink-2">
+            {waiting === 0
+              ? "Nobody is waiting for an answer."
+              : `${waiting === 1 ? "1 person is" : `${waiting} people are`} still waiting. Closing tells them it wasn't successful this time, so nobody is left wondering. Offers you've made stay open.`}
+          </p>
+          {waiting > 0 && (
+            <>
+              <label htmlFor="close-note" className="label mt-3">
+                A word for them <span className="font-normal text-ink-3">(optional)</span>
+              </label>
+              <textarea
+                id="close-note"
+                value={closeNote}
+                onChange={(e) => setCloseNote(e.target.value)}
+                maxLength={600}
+                rows={2}
+                placeholder="We filled the role. Thank you for applying, and keep building."
+                className="textarea"
+              />
+            </>
+          )}
+          <div className="mt-3 flex justify-end gap-1.5">
+            <button type="button" onClick={() => setClosing(false)} className="btn btn-ghost btn-sm">
+              Cancel
+            </button>
+            <button disabled={Boolean(busy)} className="btn btn-primary btn-sm">
+              {waiting > 0 ? "Close and answer everyone" : "Close"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {applications === null ? null : applications.length === 0 ? (
         <p className="mt-4 text-sm text-ink-3">Nobody&apos;s applied yet. Give it a few days.</p>
       ) : (
         <ul className="mt-4 divide-y divide-line rounded-md border border-line">
-          {applications.map((application) => (
-            <li key={application.id} className="px-4 py-4">
-              <div className="flex items-start gap-3">
-                <Avatar name={application.applicantName} size={28} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/profile/${application.applicantId}`} className="text-sm font-medium hover:underline">
-                      {application.applicantName}
-                    </Link>
-                    <Badge tone={application.status === "ACCEPTED" ? "ok" : application.status === "OFFERED" ? "warn" : "neutral"}>
-                      {APPLICATION_STATUS_LABELS[application.status]}
-                    </Badge>
-                  </div>
-                  <p className="mt-0.5 text-xs text-ink-3">
-                    <TrustLine trust={application} /> · {formatDate(application.createdAt)}
-                  </p>
-                  <p className="mt-2 text-sm whitespace-pre-line text-ink">{application.note}</p>
-                  {application.proofIds.length > 0 && (
-                    <p className="mt-2 flex flex-wrap gap-1.5">
-                      {application.proofIds.map((proofId, index) => (
-                        <Link
-                          key={proofId}
-                          href={`/proofs/${proofId}`}
-                          className="rounded-md bg-paper-2 px-2 py-0.5 text-xs text-ink-2 hover:text-ink"
-                        >
-                          Proof {index + 1}
-                        </Link>
-                      ))}
-                    </p>
-                  )}
-                  {application.offerMessage && ["OFFERED", "ACCEPTED"].includes(application.status) && (
-                    <p className="mt-2 rounded-md bg-paper px-3 py-2 text-xs whitespace-pre-line text-ink-2">
-                      <span className="font-medium text-ink-3">Your next steps: </span>
-                      {application.offerMessage}
-                    </p>
-                  )}
-                  {offering === application.id ? (
-                    <form
-                      className="mt-3 rounded-md border border-line p-3"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        run(`${application.id}-OFFERED`, async () => {
-                          await decideApplication(application.id, "OFFERED", offerMessage.trim() || undefined);
-                          setOffering("");
-                          setOfferMessage("");
-                        });
-                      }}
-                    >
-                      <label htmlFor={`offer-${application.id}`} className="label">
-                        Next steps for {application.applicantName.split(" ")[0]}
-                      </label>
-                      <textarea
-                        id={`offer-${application.id}`}
-                        value={offerMessage}
-                        onChange={(e) => setOfferMessage(e.target.value)}
-                        maxLength={1000}
-                        rows={3}
-                        placeholder="How to reach you, a start date, what to prepare."
-                        className="textarea"
-                      />
-                      <p className="hint">Only they see this, with your offer.</p>
-                      <div className="mt-3 flex justify-end gap-1.5">
-                        <button type="button" onClick={() => setOffering("")} className="btn btn-ghost btn-sm">
-                          Cancel
-                        </button>
-                        <button disabled={Boolean(busy)} className="btn btn-primary btn-sm">
-                          Send offer
-                        </button>
-                      </div>
-                    </form>
+          {applications.map((application) => {
+            const who = application.revealed && application.applicantName ? application.applicantName : application.label;
+            return (
+              <li key={application.id} className="px-4 py-4">
+                <div className="flex items-start gap-3">
+                  {application.revealed ? (
+                    <Avatar name={application.applicantName || undefined} size={28} />
                   ) : (
-                    NEXT_STEPS[application.status] && (
-                      <div className="mt-3 flex flex-wrap justify-end gap-1.5">
-                        {NEXT_STEPS[application.status]!.map(({ status, label, primary }) => (
-                          <button
-                            key={status}
-                            type="button"
-                            disabled={Boolean(busy)}
-                            onClick={() =>
-                              status === "OFFERED"
-                                ? setOffering(application.id)
-                                : run(`${application.id}-${status}`, () => decideApplication(application.id, status))
-                            }
-                            className={`btn btn-sm ${primary ? "btn-primary" : status === "DECLINED" ? "btn-ghost" : "btn-secondary"}`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    )
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-xs font-semibold text-ink-3 tabular-nums">
+                      {application.label.replace("Applicant ", "")}
+                    </span>
                   )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {application.revealed && application.applicantId ? (
+                        <Link href={`/profile/${application.applicantId}`} className="text-sm font-medium hover:underline">
+                          {who}
+                        </Link>
+                      ) : (
+                        <span className="text-sm font-medium">{who}</span>
+                      )}
+                      <Badge tone={application.status === "ACCEPTED" ? "ok" : application.status === "OFFERED" ? "warn" : "neutral"}>
+                        {APPLICATION_STATUS_LABELS[application.status]}
+                      </Badge>
+                    </div>
+                    <p className="mt-0.5 text-xs text-ink-3">
+                      <TrustLine trust={application as unknown as Trust} /> · {formatDate(application.createdAt)}
+                    </p>
+                    <p className="mt-2 text-sm whitespace-pre-line text-ink">{application.note}</p>
+                    {application.proofs.length > 0 && (
+                      <ul className="mt-3 space-y-1.5">
+                        {application.proofs.map((proof, index) => {
+                          const body = (
+                            <>
+                              <span className="min-w-0 flex-1 truncate">{proof.title}</span>
+                              {proof.verified && <Badge tone="ok">Verified</Badge>}
+                            </>
+                          );
+                          return (
+                            <li key={proof.id || index}>
+                              {proof.id ? (
+                                <Link href={`/proofs/${proof.id}`} className="flex items-center gap-2 rounded-md bg-paper px-3 py-1.5 text-sm hover:bg-paper-2">
+                                  {body}
+                                </Link>
+                              ) : (
+                                <div className="flex items-center gap-2 rounded-md bg-paper px-3 py-1.5 text-sm">{body}</div>
+                              )}
+                              {proof.tools && <p className="mt-0.5 truncate px-3 text-xs text-ink-3">{proof.tools}</p>}
+                            </li>
+                          );
+                        })}
+                        {!application.revealed && (
+                          <li className="text-xs text-ink-3">Proof pages open once you shortlist, since they show the owner&apos;s name.</li>
+                        )}
+                      </ul>
+                    )}
+                    {application.offerMessage && ["OFFERED", "ACCEPTED"].includes(application.status) && (
+                      <p className="mt-2 rounded-md bg-paper px-3 py-2 text-xs whitespace-pre-line text-ink-2">
+                        <span className="font-medium text-ink-3">Your next steps: </span>
+                        {application.offerMessage}
+                      </p>
+                    )}
+                    {application.declineNote && application.status === "DECLINED" && (
+                      <p className="mt-2 rounded-md bg-paper px-3 py-2 text-xs whitespace-pre-line text-ink-2">
+                        <span className="font-medium text-ink-3">Your note: </span>
+                        {application.declineNote}
+                      </p>
+                    )}
+                    {offering === application.id ? (
+                      <form
+                        className="mt-3 rounded-md border border-line p-3"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          run(`${application.id}-OFFERED`, async () => {
+                            await decideApplication(application.id, "OFFERED", offerMessage.trim() || undefined);
+                            setOffering("");
+                            setOfferMessage("");
+                          });
+                        }}
+                      >
+                        <label htmlFor={`offer-${application.id}`} className="label">
+                          Next steps for {application.revealed ? who.split(" ")[0] : "them"}
+                        </label>
+                        <textarea
+                          id={`offer-${application.id}`}
+                          value={offerMessage}
+                          onChange={(e) => setOfferMessage(e.target.value)}
+                          maxLength={1000}
+                          rows={3}
+                          placeholder="How to reach you, a start date, what to prepare."
+                          className="textarea"
+                        />
+                        <p className="hint">Only they see this, with your offer. Their name shows once you send it.</p>
+                        <div className="mt-3 flex justify-end gap-1.5">
+                          <button type="button" onClick={() => setOffering("")} className="btn btn-ghost btn-sm">
+                            Cancel
+                          </button>
+                          <button disabled={Boolean(busy)} className="btn btn-primary btn-sm">
+                            Send offer
+                          </button>
+                        </div>
+                      </form>
+                    ) : declining === application.id ? (
+                      <form
+                        className="mt-3 rounded-md border border-line p-3"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          run(`${application.id}-DECLINED`, async () => {
+                            await decideApplication(application.id, "DECLINED", declineNote.trim() || undefined);
+                            setDeclining("");
+                            setDeclineNote("");
+                          });
+                        }}
+                      >
+                        <label htmlFor={`decline-${application.id}`} className="label">
+                          A word on why <span className="font-normal text-ink-3">(optional)</span>
+                        </label>
+                        <div className="mb-2 flex flex-wrap gap-1.5">
+                          {DECLINE_NOTES.map((n) => (
+                            <button key={n} type="button" onClick={() => setDeclineNote(n)} className="rounded-md border border-line px-2 py-1 text-left text-xs text-ink-2 hover:bg-paper">
+                              {n}
+                            </button>
+                          ))}
+                        </div>
+                        <textarea
+                          id={`decline-${application.id}`}
+                          value={declineNote}
+                          onChange={(e) => setDeclineNote(e.target.value)}
+                          maxLength={600}
+                          rows={2}
+                          placeholder="One honest line helps them more than silence."
+                          className="textarea"
+                        />
+                        <div className="mt-3 flex justify-end gap-1.5">
+                          <button type="button" onClick={() => setDeclining("")} className="btn btn-ghost btn-sm">
+                            Cancel
+                          </button>
+                          <button disabled={Boolean(busy)} className="btn btn-secondary btn-sm">
+                            Decline
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      NEXT_STEPS[application.status] && (
+                        <div className="mt-3 flex flex-wrap justify-end gap-1.5">
+                          {NEXT_STEPS[application.status]!.map(({ status, label, primary }) => (
+                            <button
+                              key={status}
+                              type="button"
+                              disabled={Boolean(busy)}
+                              onClick={() =>
+                                status === "OFFERED"
+                                  ? setOffering(application.id)
+                                  : status === "DECLINED"
+                                    ? setDeclining(application.id)
+                                    : run(`${application.id}-${status}`, () => decideApplication(application.id, status))
+                              }
+                              className={`btn btn-sm ${primary ? "btn-primary" : status === "DECLINED" ? "btn-ghost" : "btn-secondary"}`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      )
+                    )}
+                  </div>
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
 

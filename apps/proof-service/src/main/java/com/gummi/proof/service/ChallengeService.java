@@ -61,7 +61,9 @@ public class ChallengeService {
 
     public List<ProofSubmission> getSubmissions(UUID challengeId) {
         getChallenge(challengeId);
-        return proofRepository.findByChallengeIdOrderByVerificationScoreDescCreatedAtAsc(challengeId);
+        return proofRepository.findByChallengeIdOrderByVerificationScoreDescCreatedAtAsc(challengeId).stream()
+                .filter(proof -> !proof.isRemoved())
+                .toList();
     }
 
     /** Checks a proof may answer this challenge and counts it. Call inside the proof's transaction. */

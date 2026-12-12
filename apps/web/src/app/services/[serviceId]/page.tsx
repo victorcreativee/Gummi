@@ -1,10 +1,11 @@
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import ServicePanel from "../../../components/service/ServicePanel";
+import ReportButton from "../../../components/ui/ReportButton";
 import { DetailCrumb, DetailMissing, DetailTitle, PersonLink, Property, SectionTitle } from "../../../components/ui/Detail";
 import Link from "next/link";
 import { ArrowLeftIcon } from "../../../components/ui/Icons";
 import { getPerson, getProfessionalCareers, getService, getServiceReviews, type ServiceReview } from "../../../lib/api";
-import { categoryLabel, formatDate, formatDays } from "../../../lib/format";
+import { categoryLabel, formatDate, formatDays, formatPrice } from "../../../lib/format";
 
 type ServicePageProps = {
   params: Promise<{ serviceId: string }>;
@@ -47,7 +48,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
           <aside className="detail-side">
             <div className="lg:sticky lg:top-20">
               <div className="flex items-baseline justify-between gap-3 rounded-lg border border-line px-4 py-3">
-                <p className="text-2xl font-semibold tabular-nums">${service.priceUsd}</p>
+                <p className="text-2xl font-semibold tabular-nums">{formatPrice(service.price, service.currency)}</p>
                 <p className="text-sm text-ink-2">Delivered in {formatDays(service.deliveryDays)}</p>
               </div>
               <div className="mt-3">
@@ -73,6 +74,9 @@ export default async function ServicePage({ params }: ServicePageProps) {
                 </Property>
                 <Property label="Offered">{formatDate(service.createdAt)}</Property>
               </dl>
+              <div className="mt-3">
+                <ReportButton targetType="SERVICE" targetId={service.id} targetOwnerId={service.ownerId} targetTitle={service.title} />
+              </div>
             </div>
           </aside>
 

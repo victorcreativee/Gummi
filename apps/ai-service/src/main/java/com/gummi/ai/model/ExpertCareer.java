@@ -28,6 +28,10 @@ public class ExpertCareer {
         this.career = career;
     }
 
+    public UUID getUserId() {
+        return userId;
+    }
+
     public CareerCategory getCareer() {
         return career;
     }

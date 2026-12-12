@@ -139,7 +139,11 @@ export default function DashboardPage() {
         if (params.get("edit") === "profile") setEditingProfile(true);
         if (params.get("new") === "proof") setShowProofForm(true);
         if (params.has("edit") || params.has("new")) {
-          window.history.replaceState(null, "", `/dashboard${window.location.hash}`);
+          window.history.replaceState(
+            null,
+            "",
+            `/dashboard${window.location.hash}`,
+          );
         }
       })
       .finally(() => setCheckingAuth(false));
@@ -166,7 +170,7 @@ export default function DashboardPage() {
       setSkillMessage(`${skillName} added to your profile.`);
     } catch (error) {
       setSkillMessage(
-        error instanceof Error ? error.message : "Could not add skill"
+        error instanceof Error ? error.message : "Could not add skill",
       );
     } finally {
       setSavingSkill(false);
@@ -179,7 +183,9 @@ export default function DashboardPage() {
       await removeSkill(skill.id);
       setSkills((current) => current.filter((s) => s.id !== skill.id));
     } catch (error) {
-      setSkillMessage(error instanceof Error ? error.message : "Could not remove the skill");
+      setSkillMessage(
+        error instanceof Error ? error.message : "Could not remove the skill",
+      );
     }
   }
 
@@ -225,7 +231,7 @@ export default function DashboardPage() {
       setEditingProfile(false);
     } catch (error) {
       setProfileMessage(
-        error instanceof Error ? error.message : "Could not save profile"
+        error instanceof Error ? error.message : "Could not save profile",
       );
     } finally {
       setSavingProfile(false);
@@ -242,7 +248,6 @@ export default function DashboardPage() {
     setShowProofForm(false);
   }
 
-
   function openProofForm() {
     setProofMessage("");
     setShowProofForm(true);
@@ -252,7 +257,7 @@ export default function DashboardPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas">
         <div className="flex items-center gap-3 text-sm text-ink-3">
-One moment…
+          One moment…
         </div>
       </main>
     );
@@ -265,167 +270,217 @@ One moment…
     ...skills.map((s) => s.createdAt),
   ];
 
-  const verifiedCount = proofs.filter((p) => p.reviewStatus === "VERIFIED").length;
-  const reviewsReceived = proofs.reduce((sum, p) => sum + (p.reviewCount || 0), 0);
+  const verifiedCount = proofs.filter(
+    (p) => p.reviewStatus === "VERIFIED",
+  ).length;
+  const reviewsReceived = proofs.reduce(
+    (sum, p) => sum + (p.reviewCount || 0),
+    0,
+  );
 
   return (
-    <WorkspaceShell active="journey" title="My Journey" onNewProof={openProofForm}>
-        <main className="page">
-          {/* Page header: who you are, and the two things you do with your profile. */}
-          <header className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex min-w-0 items-start gap-5">
-              <Avatar name={name} size={64} />
-              <div className="min-w-0">
-                <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
-                <p className="mt-1 text-[15px] text-ink-2">
-                  {headline || (
-                    <button
-                      onClick={() => setEditingProfile(true)}
-                      className="text-ink-3 underline-offset-4 hover:text-ink-2 hover:underline"
-                    >
-                      Add a headline…
-                    </button>
-                  )}
-                </p>
-                {(location || availability) && (
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-3">
-                    {location && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <PinIcon size={14} />
-                        {location}
-                      </span>
-                    )}
-                    {availability && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <ClockIcon size={14} />
-                        {availability}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="flex shrink-0 gap-2 sm:pt-1">
-              <button onClick={() => setEditingProfile(true)} className="btn btn-secondary btn-sm">
-                <PencilIcon size={14} />
-                Edit profile
-              </button>
-              {userId && (
-                <Link href={`/profile/${userId}`} className="btn btn-ghost btn-sm">
-                  <ExternalIcon size={14} />
-                  View public profile
-                </Link>
-              )}
-            </div>
-          </header>
-
-          <div className="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_280px]">
-            <div className="min-w-0 space-y-12">
-              <section id="ledger" className="scroll-mt-16">
-                <h2 className="text-lg font-semibold tracking-tight">Your work</h2>
-
-                {proofMessage && !showProofForm && (
-                  <p className="mt-3 flex items-center gap-2 text-sm text-ok">
-                    <CheckIcon size={14} /> {proofMessage}
-                  </p>
-                )}
-
-                <div className="card mt-3 divide-y divide-line overflow-hidden">
-                  {proofs.length === 0 ? (
-                    <div className="px-6 py-12 text-center">
-                      <h3 className="text-sm font-semibold">Your first proof goes here</h3>
-                      <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-ink-2">
-                        Start with one real thing you&apos;ve built, designed, filmed, written or
-                        marketed. Small is fine.
-                      </p>
-                      <button onClick={openProofForm} className="btn btn-secondary btn-sm mt-5">
-                        <PlusIcon size={14} /> Add your first proof
-                      </button>
-                    </div>
-                  ) : (
-                    proofs.map((proof) => <ProofCard key={proof.id} proof={proof} />)
-                  )}
-                </div>
-              </section>
-
-              {userId && (
-                <SkillCheckPanel
-                  userId={userId}
-                  skills={skills}
-                  onRemove={handleRemoveSkill}
-                  version={`${skills.length}-${proofs.length}-${reviewsReceived}`}
-                >
-                  <form onSubmit={handleCustomSkillSubmit} className="mt-3 flex gap-1.5">
-                    <input
-                      id="skill-input"
-                      value={customSkill}
-                      onChange={(e) => setCustomSkill(e.target.value)}
-                      placeholder="Add a skill…"
-                      aria-label="Add a skill"
-                      maxLength={60}
-                      className="input h-9 min-w-0 flex-1"
-                    />
-                    <button disabled={savingSkill} className="btn btn-secondary" aria-label="Add skill">
-                      <PlusIcon size={14} />
-                    </button>
-                  </form>
-                  {skillMessage && <p className="mt-2 text-xs text-ink-3">{skillMessage}</p>}
-                </SkillCheckPanel>
-              )}
-
-              <section>
-                <h2 className="text-lg font-semibold tracking-tight">Activity</h2>
-                <div className="mt-3">
-                  <ActivityGraph dates={activityDates} weeks={52} />
-                </div>
-              </section>
-            </div>
-
-            <aside className="space-y-8 text-sm">
-              <UnlockPath />
-              <section>
-                <h2 className="text-sm font-semibold">Trust</h2>
-                <dl className="mt-3 space-y-1.5">
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-ink-2">Verified proofs</dt>
-                    <dd className="tabular-nums">
-                      {verifiedCount} of {proofs.length}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-ink-2">Reviews received</dt>
-                    <dd className="tabular-nums">{reviewsReceived}</dd>
-                  </div>
-                </dl>
-                <p className="mt-5 text-xs font-medium text-ink-3">From teammates</p>
-                <ReputationCard reputation={reputation} />
-              </section>
-
-              <section className="border-t border-line pt-6">
-                <h2 className="text-sm font-semibold">About</h2>
-                {buildingNow || story ? (
-                  <>
-                    {buildingNow && (
-                      <p className="mt-2 leading-6 text-ink">
-                        <span className="text-ink-3">Building now: </span>
-                        {buildingNow}
-                      </p>
-                    )}
-                    {story && <p className="mt-2 leading-6 whitespace-pre-line text-ink-2">{story}</p>}
-                  </>
-                ) : (
+    <WorkspaceShell
+      active="journey"
+      title="My Journey"
+      onNewProof={openProofForm}
+    >
+      <main className="page">
+        {/* Page header: who you are, and the two things you do with your profile. */}
+        <header className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-start gap-5">
+            <Avatar name={name} size={64} />
+            <div className="min-w-0">
+              <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
+              <p className="mt-1 text-[15px] text-ink-2">
+                {headline || (
                   <button
-                    type="button"
                     onClick={() => setEditingProfile(true)}
-                    className="link mt-2 text-left leading-6"
+                    className="text-ink-3 underline-offset-4 hover:text-ink-2 hover:underline"
                   >
-                    Say what you&apos;re working on and where you&apos;re headed
+                    Add a headline…
                   </button>
                 )}
-              </section>
-            </aside>
+              </p>
+              {(location || availability) && (
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-3">
+                  {location && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <PinIcon size={14} />
+                      {location}
+                    </span>
+                  )}
+                  {availability && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <ClockIcon size={14} />
+                      {availability}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        </main>
+          <div className="flex shrink-0 gap-2 sm:pt-1">
+            <button
+              onClick={() => setEditingProfile(true)}
+              className="btn btn-secondary btn-sm"
+            >
+              <PencilIcon size={14} />
+              Edit profile
+            </button>
+            {userId && (
+              <Link
+                href={`/profile/${userId}`}
+                className="btn btn-ghost btn-sm"
+              >
+                <ExternalIcon size={14} />
+                View public profile
+              </Link>
+            )}
+          </div>
+        </header>
+
+        <div className="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="min-w-0 space-y-12">
+            <section id="ledger" className="scroll-mt-16">
+              <h2 className="text-lg font-semibold tracking-tight">
+                Your work
+              </h2>
+
+              {proofMessage && !showProofForm && (
+                <p className="mt-3 flex items-center gap-2 text-sm text-ok">
+                  <CheckIcon size={14} /> {proofMessage}
+                </p>
+              )}
+
+              <div className="card mt-3 divide-y divide-line overflow-hidden">
+                {proofs.length === 0 ? (
+                  <div className="px-6 py-12 text-center">
+                    <h3 className="text-sm font-semibold">
+                      Your first proof goes here
+                    </h3>
+                    <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-ink-2">
+                      Start with one real thing you&apos;ve built, designed,
+                      filmed, written or marketed. Small is fine.
+                    </p>
+                    <button
+                      onClick={openProofForm}
+                      className="btn btn-secondary btn-sm mt-5"
+                    >
+                      <PlusIcon size={14} /> Add your first proof
+                    </button>
+                  </div>
+                ) : (
+                  proofs.map((proof) => (
+                    <ProofCard key={proof.id} proof={proof} />
+                  ))
+                )}
+              </div>
+            </section>
+
+            {userId && (
+              <SkillCheckPanel
+                userId={userId}
+                skills={skills}
+                onRemove={handleRemoveSkill}
+                version={`${skills.length}-${proofs.length}-${reviewsReceived}`}
+              >
+                <form
+                  onSubmit={handleCustomSkillSubmit}
+                  className="mt-3 flex gap-1.5"
+                >
+                  <input
+                    id="skill-input"
+                    value={customSkill}
+                    onChange={(e) => setCustomSkill(e.target.value)}
+                    placeholder="Add a skill…"
+                    aria-label="Add a skill"
+                    maxLength={60}
+                    className="input h-9 min-w-0 flex-1"
+                  />
+                  <button
+                    disabled={savingSkill}
+                    className="btn btn-secondary"
+                    aria-label="Add skill"
+                  >
+                    <PlusIcon size={14} />
+                  </button>
+                </form>
+                {skillMessage && (
+                  <p className="mt-2 text-xs text-ink-3">{skillMessage}</p>
+                )}
+              </SkillCheckPanel>
+            )}
+
+            <section>
+              <h2 className="text-lg font-semibold tracking-tight">Activity</h2>
+              <div className="mt-3">
+                <ActivityGraph dates={activityDates} weeks={52} />
+              </div>
+            </section>
+          </div>
+
+          <aside className="space-y-8 text-sm">
+            <UnlockPath />
+            <section>
+              <h2 className="text-sm font-semibold">Trust</h2>
+              <dl className="mt-3 space-y-1.5">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-2">Verified proofs</dt>
+                  <dd className="tabular-nums">
+                    {verifiedCount} of {proofs.length}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-2">Reviews received</dt>
+                  <dd className="tabular-nums">{reviewsReceived}</dd>
+                </div>
+              </dl>
+              <p className="mt-5 text-xs font-medium text-ink-3">
+                From teammates
+              </p>
+              <ReputationCard reputation={reputation} />
+            </section>
+
+            <section className="border-t border-line pt-6">
+              <h2 className="text-sm font-semibold">Your reach</h2>
+              <p className="mt-1 text-sm text-ink-2">
+                Who has been looking at your work, and how often you&apos;re
+                shortlisted.
+              </p>
+              <Link href="/reach" className="mt-2 inline-block text-sm link">
+                See your reach
+              </Link>
+            </section>
+
+            <section className="border-t border-line pt-6">
+              <h2 className="text-sm font-semibold">About</h2>
+              {buildingNow || story ? (
+                <>
+                  {buildingNow && (
+                    <p className="mt-2 leading-6 text-ink">
+                      <span className="text-ink-3">Building now: </span>
+                      {buildingNow}
+                    </p>
+                  )}
+                  {story && (
+                    <p className="mt-2 leading-6 whitespace-pre-line text-ink-2">
+                      {story}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditingProfile(true)}
+                  className="link mt-2 text-left leading-6"
+                >
+                  Say what you&apos;re working on and where you&apos;re headed
+                </button>
+              )}
+            </section>
+          </aside>
+        </div>
+      </main>
 
       {/* New proof */}
       <Modal

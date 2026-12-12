@@ -62,7 +62,7 @@ public class OpportunityController {
 
     /** POSTs so the gateway checks the token: applications are private to both sides. */
     @PostMapping("/{opportunityId}/applications/list")
-    public List<Application> getApplications(@PathVariable UUID opportunityId, @Valid @RequestBody ActorRequest request) {
+    public List<com.gummi.opportunity.dto.ReviewedApplication> getApplications(@PathVariable UUID opportunityId, @Valid @RequestBody ActorRequest request) {
         return opportunityService.getApplications(opportunityId, request.actor());
     }
 
@@ -72,8 +72,13 @@ public class OpportunityController {
     }
 
     @PostMapping("/applications/{applicationId}/decision")
-    public Application decide(@PathVariable UUID applicationId, @Valid @RequestBody StatusRequest request) {
-        return opportunityService.decide(applicationId, request);
+    public com.gummi.opportunity.dto.ReviewedApplication decide(@PathVariable UUID applicationId, @Valid @RequestBody StatusRequest request) {
+        // The poster gets back the application as they're allowed to see it: no name until shortlisted.
+        Application saved = opportunityService.decide(applicationId, request);
+        return opportunityService.getApplications(saved.getOpportunityId(), request.actor()).stream()
+                .filter(a -> a.id().equals(saved.getId()))
+                .findFirst()
+                .orElseThrow();
     }
 
     @PostMapping("/applications/{applicationId}/response")
@@ -82,7 +87,7 @@ public class OpportunityController {
     }
 
     @PostMapping("/{opportunityId}/close")
-    public Opportunity close(@PathVariable UUID opportunityId, @Valid @RequestBody ActorRequest request) {
-        return opportunityService.close(opportunityId, request.actor());
+    public Opportunity close(@PathVariable UUID opportunityId, @Valid @RequestBody com.gummi.opportunity.dto.CloseRequest request) {
+        return opportunityService.close(opportunityId, request.actor(), request.message());
     }
 }

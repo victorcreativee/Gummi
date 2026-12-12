@@ -20,8 +20,16 @@ public class ServiceRequest {
     @Column(nullable = false, length = 120)
     private String serviceTitle;
 
-    @Column(nullable = false)
-    private int priceUsd;
+    @Column(name = "price_usd", nullable = false)
+    private int price;
+
+    /** USD or RWF, chosen by whoever offers the work. */
+    @Column(nullable = false, length = 3, columnDefinition = "varchar(3) default 'USD'")
+    private String currency = "USD";
+
+    /** Where the buyer's payment stands: held by Gummi until they confirm the work, then released. */
+    @Column(nullable = false, length = 20, columnDefinition = "varchar(20) default 'UNPAID'")
+    private String payment = "UNPAID";
 
     @Column(nullable = false)
     private UUID ownerId;
@@ -62,7 +70,8 @@ public class ServiceRequest {
     public ServiceRequest(ServiceOffer service, UUID clientId, String clientName, String brief) {
         this.serviceId = service.getId();
         this.serviceTitle = service.getTitle();
-        this.priceUsd = service.getPriceUsd();
+        this.price = service.getPrice();
+        this.currency = service.getCurrency();
         this.ownerId = service.getOwnerId();
         this.ownerName = service.getOwnerName();
         this.clientId = clientId;
@@ -106,8 +115,8 @@ public class ServiceRequest {
         return serviceTitle;
     }
 
-    public int getPriceUsd() {
-        return priceUsd;
+    public int getPrice() {
+        return price;
     }
 
     public UUID getOwnerId() {
@@ -132,6 +141,19 @@ public class ServiceRequest {
 
     public ServiceRequestStatus getStatus() {
         return status;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public String getPayment() {
+        return payment;
+    }
+
+    public void setPayment(String payment) {
+        this.payment = payment;
+        this.updatedAt = Instant.now();
     }
 
     public String getDeliveryLink() {

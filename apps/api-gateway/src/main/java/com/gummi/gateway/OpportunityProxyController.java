@@ -84,8 +84,9 @@ public class OpportunityProxyController {
     }
 
     @PostMapping("/{opportunityId}/close")
-    public Map close(@PathVariable String opportunityId, HttpServletRequest request) {
-        return post("/api/opportunities/" + opportunityId + "/close", new HashMap<>(), request, Map.class);
+    public Map close(@PathVariable String opportunityId, @RequestBody(required = false) Map<String, Object> body,
+                     HttpServletRequest request) {
+        return post("/api/opportunities/" + opportunityId + "/close", body == null ? new HashMap<>() : new HashMap<>(body), request, Map.class);
     }
 
     @PutMapping("/{opportunityId}")

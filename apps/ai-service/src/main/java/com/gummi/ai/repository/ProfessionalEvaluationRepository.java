@@ -15,7 +15,13 @@ public interface ProfessionalEvaluationRepository extends JpaRepository<Professi
 
     List<ProfessionalEvaluation> findByUserId(UUID userId);
 
+    List<ProfessionalEvaluation> findByCareerIn(java.util.Collection<CareerCategory> careers);
+
     Optional<ProfessionalEvaluation> findByUserIdAndCareer(UUID userId, CareerCategory career);
+
+    List<ProfessionalEvaluation> findTop100ByStatusOrderByCompletedAtDesc(AssessmentStatus status);
+
+    List<ProfessionalEvaluation> findByStatus(AssessmentStatus status);
 
     /** Finished evaluations in a career this Expert hasn't judged, oldest first, never their own. */
     @Query("""

@@ -32,19 +32,22 @@ public class LearningService {
     private final ChallengeClient challenges;
     private final Notifier notifier;
     private final ProfessionalClient professionals;
+    private final PaymentClient payments;
 
     public LearningService(
             LearningSessionRepository sessions,
             SeatRepository seats,
             ChallengeClient challenges,
             Notifier notifier,
-            ProfessionalClient professionals
+            ProfessionalClient professionals,
+            PaymentClient payments
     ) {
         this.sessions = sessions;
         this.seats = seats;
         this.challenges = challenges;
         this.notifier = notifier;
         this.professionals = professionals;
+        this.payments = payments;
     }
 
     /** Experts teach; Members teach the careers the evaluator has passed them in. */
@@ -72,7 +75,8 @@ public class LearningService {
         session.setStartsAt(request.startsAt());
         session.setDurationMinutes(request.durationMinutes());
         session.setCapacity(request.capacity());
-        session.setPriceUsd(request.priceUsd());
+        session.setCurrency(currencyOf(request.currency()));
+        session.setPrice(checkedPrice(request.price(), session.getCurrency()));
         session.setMeetingLink(request.meetingLink());
         session.setChallengeId(request.challengeId());
         session.setHostId(actor.id());
@@ -104,7 +108,7 @@ public class LearningService {
             throw new NotAllowedException(taken + (taken == 1 ? " person has" : " people have")
                     + " a seat, so there must be at least " + taken + " seats.");
         }
-        if (taken > 0 && !request.priceUsd().equals(session.getPriceUsd())) {
+        if (taken > 0 && (!request.price().equals(session.getPrice()) || !currencyOf(request.currency()).equals(session.getCurrency()))) {
             throw new NotAllowedException("People have already reserved at this price, so it can't change.");
         }
         if (request.challengeId() != null && !request.challengeId().equals(session.getChallengeId())
@@ -122,7 +126,8 @@ public class LearningService {
         session.setStartsAt(request.startsAt());
         session.setDurationMinutes(request.durationMinutes());
         session.setCapacity(request.capacity());
-        session.setPriceUsd(request.priceUsd());
+        session.setCurrency(currencyOf(request.currency()));
+        session.setPrice(checkedPrice(request.price(), session.getCurrency()));
         session.setMeetingLink(request.meetingLink());
         session.setChallengeId(request.challengeId());
 
@@ -181,7 +186,10 @@ public class LearningService {
             throw new NotAllowedException("This session is full.");
         }
 
-        Seat seat = seats.save(new Seat(sessionId, actor.id(), actor.displayName(), session.getPriceUsd(),
+        if (session.getPrice() > 0) {
+            throw new NotAllowedException("This is a paid session. Pay for your seat to reserve it.");
+        }
+        Seat seat = seats.save(new Seat(sessionId, actor.id(), actor.displayName(), session.getPrice(), session.getCurrency(),
                 session.getPlatformFeeCents(), session.getHostEarningsCents()));
         notifier.send(session.getHostId(), actor.displayName() + " took a seat in “" + session.getTitle() + "”.",
                 "/learn/" + sessionId);
@@ -197,6 +205,9 @@ public class LearningService {
             throw new NotAllowedException(session.isCancelled()
                     ? "This session was cancelled, so there's no seat to give up."
                     : "Seats can't be given up once the session has started.");
+        }
+        if (seat.isPaid()) {
+            payments.refund("SESSION_SEAT", sessionId, actor.id(), "You gave up your seat before the session");
         }
         seats.delete(seat);
     }
@@ -225,8 +236,54 @@ public class LearningService {
                     : "A session can't be cancelled once it has started.");
         }
         session.cancel();
+        payments.refund("SESSION_SEAT", sessionId, null, "The host cancelled the session");
         tellSeatHolders(session, "“" + session.getTitle() + "” was cancelled by the host.");
         return sessions.save(session).withSeatsTaken(session.getSeatsTaken());
+    }
+
+    /** For the payment service: what a seat costs, if this person can have one now. */
+    public java.util.Map<String, Object> quoteSeat(UUID sessionId, UUID payerId, String role) {
+        LearningSession session = getSession(sessionId);
+        requireSeatAvailable(session, payerId, role);
+        if (session.getPrice() <= 0) throw new NotAllowedException("This session is free.");
+        return java.util.Map.of("price", session.getPrice(), "currency", session.getCurrency(), "payeeId", session.getHostId().toString(),
+                "title", session.getTitle(), "endsAt", session.getStartsAt().plusSeconds(session.getDurationMinutes() * 60L).toString());
+    }
+
+    /** The payment service reporting a paid seat. If it's gone in the meantime, the payment is refunded. */
+    @Transactional
+    public Seat addPaidSeat(UUID sessionId, UUID userId, String name) {
+        LearningSession session = getSession(sessionId);
+        requireSeatAvailable(session, userId, "MEMBER");
+        Seat seat = new Seat(sessionId, userId, name, session.getPrice(), session.getCurrency(),
+                session.getPlatformFeeCents(), session.getHostEarningsCents());
+        seat.markPaid();
+        Seat saved = seats.save(seat);
+        notifier.send(session.getHostId(), name + " paid for a seat in “" + session.getTitle() + "”.", "/learn/" + sessionId);
+        return saved;
+    }
+
+    private void requireSeatAvailable(LearningSession session, UUID userId, String role) {
+        if (!LEARNER_ROLES.contains(role)) throw new NotAllowedException("Seats are for Members and Experts.");
+        if (session.getHostId().equals(userId)) throw new NotAllowedException("You're hosting this session.");
+        if (!session.isOpen()) {
+            throw new NotAllowedException(session.isCancelled() ? "This session was cancelled." : "This session has already started.");
+        }
+        if (seats.findBySessionIdAndUserId(session.getId(), userId).isPresent()) throw new NotAllowedException("You already have a seat.");
+        if (session.getSeatsTaken() >= session.getCapacity()) throw new NotAllowedException("This session is full.");
+    }
+
+    private static String currencyOf(String currency) {
+        return currency == null || currency.isBlank() ? "USD" : currency;
+    }
+
+    private static int checkedPrice(int price, String currency) {
+        if (price > FeePolicy.maxPrice(currency)) {
+            throw new NotAllowedException("RWF".equals(currency)
+                    ? "Sessions cost at most " + FeePolicy.MAX_PRICE_RWF + " RWF."
+                    : "Sessions cost at most $" + FeePolicy.MAX_PRICE_USD + ".");
+        }
+        return price;
     }
 
     private void tellSeatHolders(LearningSession session, String message) {

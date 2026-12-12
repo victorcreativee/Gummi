@@ -33,6 +33,10 @@ public class Project {
     @Enumerated(EnumType.STRING)
     private ProjectStatus status = ProjectStatus.LOOKING_FOR_MEMBERS;
 
+    /** Careers the team needs, comma-separated (e.g. "CREATIVE_DESIGN,SOFTWARE_ENGINEERING"). Drives team matching. */
+    @Column(length = 400)
+    private String careers;
+
     @Column(nullable = false, columnDefinition = "integer not null default 6")
     private Integer teamSize = 6;
 
@@ -103,6 +107,14 @@ public class Project {
     public void setStatus(ProjectStatus status) {
         this.status = status;
         this.completedAt = status == ProjectStatus.COMPLETED ? Instant.now() : null;
+    }
+
+    public java.util.List<String> getCareers() {
+        return careers == null || careers.isBlank() ? java.util.List.of() : java.util.List.of(careers.split(","));
+    }
+
+    public void setCareers(java.util.List<String> careers) {
+        this.careers = careers == null || careers.isEmpty() ? null : String.join(",", careers);
     }
 
     public Integer getTeamSize() {

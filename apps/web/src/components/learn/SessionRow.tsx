@@ -21,7 +21,7 @@ export default function SessionRow({ session }: { session: LearningSession }) {
               <LocalTime iso={session.startsAt} options={{ hour: "numeric", minute: "2-digit" }} /> ·{" "}
               {formatDuration(session.durationMinutes)}
             </p>
-            <p className="shrink-0 font-semibold tabular-nums">{formatPrice(session.priceUsd)}</p>
+            <p className="shrink-0 font-semibold tabular-nums">{formatPrice(session.price, session.currency)}</p>
           </div>
           <p className={`mt-1 font-medium ${over ? "text-ink-2" : ""}`}>{session.title}</p>
           <p className="mt-1 line-clamp-2 text-sm text-ink-2">{session.summary}</p>

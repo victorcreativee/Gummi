@@ -31,6 +31,7 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final ResetMailer mailer;
     private final String webUrl;
+    private final AdminList admins;
     private final SecureRandom random = new SecureRandom();
 
     public PasswordResetService(
@@ -38,13 +39,15 @@ public class PasswordResetService {
             PasswordResetTokenRepository tokens,
             PasswordEncoder passwordEncoder,
             ResetMailer mailer,
-            @Value("${gummi.web-url}") String webUrl
+            @Value("${gummi.web-url}") String webUrl,
+            AdminList admins
     ) {
         this.users = users;
         this.tokens = tokens;
         this.passwordEncoder = passwordEncoder;
         this.mailer = mailer;
         this.webUrl = webUrl;
+        this.admins = admins;
     }
 
     /** Says nothing about whether the account exists: callers always get the same answer. */
@@ -81,6 +84,7 @@ public class PasswordResetService {
         User user = users.findById(reset.getUserId())
                 .orElseThrow(() -> new IllegalArgumentException(INVALID_LINK));
 
+        admins.requireStrongPassword(user.getEmail(), newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         users.save(user);
         tokens.deleteByUserId(user.getId());

@@ -117,6 +117,27 @@ public class Application {
     @Column(length = 1000)
     private String offerMessage;
 
+    /** Optional words from the poster when they pass, so the applicant learns something. */
+    @Column(length = 600)
+    private String declineNote;
+
+    public String getDeclineNote() {
+        return declineNote;
+    }
+
+    public void setDeclineNote(String declineNote) {
+        this.declineNote = declineNote == null || declineNote.isBlank() ? null : declineNote.trim();
+    }
+
+    /** When the poster first saw the name: once shown, it stays shown, even if they later decline. */
+    private Instant revealedAt;
+
+    /** Posters read applications without names until they shortlist someone or make them an offer. */
+    public boolean isRevealed() {
+        return revealedAt != null || status == ApplicationStatus.SHORTLISTED || status == ApplicationStatus.OFFERED
+                || status == ApplicationStatus.ACCEPTED;
+    }
+
     public String getOfferMessage() {
         return offerMessage;
     }
@@ -130,6 +151,9 @@ public class Application {
     }
 
     public void moveTo(ApplicationStatus status) {
+        if (revealedAt == null && (status == ApplicationStatus.SHORTLISTED || status == ApplicationStatus.OFFERED)) {
+            revealedAt = Instant.now();
+        }
         this.status = status;
         this.updatedAt = Instant.now();
     }

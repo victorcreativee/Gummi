@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import WorkspaceSidebar, { type WorkspaceSection } from "./WorkspaceSidebar";
 import AccountMenu from "./AccountMenu";
 import NotificationBell from "./NotificationBell";
+import MessagesLink from "./MessagesLink";
 import SearchBox from "./SearchBox";
 import Logo from "../ui/Logo";
 import { PlusIcon, SearchIcon } from "../ui/Icons";
@@ -55,7 +56,12 @@ export default function WorkspaceShell({ active, title, actions, onNewProof, chi
               <SearchIcon size={16} />
             </Link>
             {actions}
-            {user && canBuild(user.role) && (
+            {user?.admin && (
+              <Link href="/admin" className="btn btn-secondary btn-sm mr-1">
+                Back to admin
+              </Link>
+            )}
+            {user && !user.admin && canBuild(user.role) && (
               <button
                 type="button"
                 onClick={onNewProof ?? (() => router.push("/dashboard?new=proof"))}
@@ -66,6 +72,7 @@ export default function WorkspaceShell({ active, title, actions, onNewProof, chi
                 <span className="hidden sm:inline">New proof</span>
               </button>
             )}
+            {user && !user.admin && <MessagesLink />}
             {user && <NotificationBell />}
             {user ? (
               <AccountMenu
@@ -73,6 +80,7 @@ export default function WorkspaceShell({ active, title, actions, onNewProof, chi
                 fullName={user.fullName}
                 role={user.role}
                 active={active}
+                isAdmin={user.admin}
                 onLogout={handleLogout}
               />
             ) : (

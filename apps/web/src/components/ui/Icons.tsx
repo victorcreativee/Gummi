@@ -173,3 +173,10 @@ export const BellIcon = (p: IconProps) => (
     <path d="M10 20a2.2 2.2 0 0 0 4 0" />
   </Base>
 );
+
+export const MailIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="m4 7 8 6 8-6" />
+  </Base>
+);

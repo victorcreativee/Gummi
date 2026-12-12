@@ -37,7 +37,7 @@ class PasswordResetServiceTest {
         users = mock(UserRepository.class);
         tokens = mock(PasswordResetTokenRepository.class);
         mailer = mock(ResetMailer.class);
-        service = new PasswordResetService(users, tokens, encoder, mailer, "http://localhost:6030");
+        service = new PasswordResetService(users, tokens, encoder, mailer, "http://localhost:6030", new AdminList(""));
 
         user = new User();
         ReflectionTestUtils.setField(user, "id", userId);

@@ -34,14 +34,22 @@ public class ServiceOffer {
     @Column(nullable = false, length = 1500)
     private String includes;
 
-    @Column(nullable = false)
-    private int priceUsd;
+    @Column(name = "price_usd", nullable = false)
+    private int price;
+
+    /** USD or RWF, chosen by whoever offers the work. */
+    @Column(nullable = false, length = 3, columnDefinition = "varchar(3) default 'USD'")
+    private String currency = "USD";
 
     @Column(nullable = false)
     private int deliveryDays;
 
     @Column(nullable = false)
     private boolean active = true;
+
+    /** Taken down by Gummi after a report. Its owner can't bring it back. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean removed;
 
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
@@ -63,17 +71,27 @@ public class ServiceOffer {
         this.ownerName = ownerName;
     }
 
-    public void describe(CareerCategory career, String title, String summary, String includes, int priceUsd, int deliveryDays) {
+    public void describe(CareerCategory career, String title, String summary, String includes, int price, String currency, int deliveryDays) {
+        this.currency = currency;
         this.career = career;
         this.title = title.trim();
         this.summary = summary.trim();
         this.includes = includes.trim();
-        this.priceUsd = priceUsd;
+        this.price = price;
         this.deliveryDays = deliveryDays;
     }
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public void remove() {
+        this.removed = true;
+        this.active = false;
+    }
+
+    public boolean isRemoved() {
+        return removed;
     }
 
     public ServiceOffer withStats(int completed, Double rating, int ratingCount) {
@@ -111,8 +129,12 @@ public class ServiceOffer {
         return includes;
     }
 
-    public int getPriceUsd() {
-        return priceUsd;
+    public int getPrice() {
+        return price;
+    }
+
+    public String getCurrency() {
+        return currency;
     }
 
     public int getDeliveryDays() {

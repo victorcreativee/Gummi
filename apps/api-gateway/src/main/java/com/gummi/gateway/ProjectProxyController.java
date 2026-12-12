@@ -92,6 +92,28 @@ public class ProjectProxyController {
         return post("/api/projects/" + projectId + "/requests/" + memberId + "/decision", body, request);
     }
 
+    /** Private: teams that need the caller, and invites waiting for them. */
+    @PostMapping("/matches")
+    public Map matches(HttpServletRequest request) {
+        return post("/api/projects/matches", new HashMap<>(), request);
+    }
+
+    /** Lead only (the project service checks): proven people who fit the team. */
+    @PostMapping("/{projectId}/suggestions")
+    public Map suggestions(@PathVariable String projectId, HttpServletRequest request) {
+        return post("/api/projects/" + projectId + "/suggestions", new HashMap<>(), request);
+    }
+
+    @PostMapping("/{projectId}/invites")
+    public Map invite(@PathVariable String projectId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        return post("/api/projects/" + projectId + "/invites", body, request);
+    }
+
+    @PostMapping("/{projectId}/invite/answer")
+    public Map answerInvite(@PathVariable String projectId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        return post("/api/projects/" + projectId + "/invite/answer", body, request);
+    }
+
     @PostMapping("/{projectId}/status")
     public Map setStatus(@PathVariable String projectId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
         return post("/api/projects/" + projectId + "/status", body, request);
@@ -131,6 +153,17 @@ public class ProjectProxyController {
             HttpServletRequest request
     ) {
         return postForEntity("/api/projects/" + projectId + "/members/" + memberId + "/remove", request);
+    }
+
+    // ---- Team room: private to accepted teammates, so every route is POST ----
+
+    @PostMapping({"/{projectId}/room", "/{projectId}/room/tasks", "/{projectId}/room/tasks/{taskId}",
+            "/{projectId}/room/tasks/{taskId}/move", "/{projectId}/room/tasks/{taskId}/remove",
+            "/{projectId}/room/updates", "/{projectId}/room/updates/{updateId}/remove"})
+    public Map room(@PathVariable String projectId, @RequestBody(required = false) Map<String, Object> body,
+                    HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getRequestURI().indexOf("/api/projects/"));
+        return post(path, body == null ? new HashMap<>() : new HashMap<>(body), request);
     }
 
     private ResponseEntity<Map> postForEntity(String path, HttpServletRequest request) {

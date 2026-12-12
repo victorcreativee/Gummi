@@ -40,25 +40,29 @@ public class ServiceMarket {
     private final RequestMessageRepository messages;
     private final TrustClient trust;
     private final Notifier notifier;
+    private final PaymentClient payments;
 
     public ServiceMarket(
             ServiceOfferRepository services,
             ServiceRequestRepository requests,
             RequestMessageRepository messages,
             TrustClient trust,
-            Notifier notifier
+            Notifier notifier,
+            PaymentClient payments
     ) {
         this.services = services;
         this.requests = requests;
         this.messages = messages;
         this.trust = trust;
         this.notifier = notifier;
+        this.payments = payments;
     }
 
     public List<ServiceOffer> list(CareerCategory career, UUID ownerId) {
         List<ServiceOffer> found = ownerId != null ? services.findByOwnerIdOrderByCreatedAtDesc(ownerId)
                 : career != null ? services.findByCareerAndActiveTrueOrderByCreatedAtDesc(career)
                 : services.findByActiveTrueOrderByCreatedAtDesc();
+        found = found.stream().filter(s -> !s.isRemoved()).toList();
         Map<UUID, List<ServiceRequest>> done = requests
                 .findByServiceIdInAndStatus(found.stream().map(ServiceOffer::getId).toList(), COMPLETED).stream()
                 .collect(Collectors.groupingBy(ServiceRequest::getServiceId));
@@ -68,6 +72,7 @@ public class ServiceMarket {
 
     public ServiceOffer get(UUID serviceId) {
         ServiceOffer service = services.findById(serviceId)
+                .filter(s -> !s.isRemoved())
                 .orElseThrow(() -> new NotFoundException("We couldn't find that service."));
         return withStats(service, requests.findByServiceIdAndStatusOrderByUpdatedAtDesc(serviceId, COMPLETED));
     }
@@ -83,14 +88,14 @@ public class ServiceMarket {
         Actor actor = input.actor();
         requireCanOffer(actor, input.career());
         ServiceOffer service = new ServiceOffer(actor.id(), actor.displayName());
-        service.describe(input.career(), input.title(), input.summary(), input.includes(), input.priceUsd(), input.deliveryDays());
+        service.describe(input.career(), input.title(), input.summary(), input.includes(), checkedPrice(input), currencyOf(input.currency()), input.deliveryDays());
         return services.save(service).withStats(0, null, 0);
     }
 
     public ServiceOffer update(UUID serviceId, ServiceInput input) {
         ServiceOffer service = owned(serviceId, input.actor());
         if (input.career() != service.getCareer()) requireCanOffer(input.actor(), input.career());
-        service.describe(input.career(), input.title(), input.summary(), input.includes(), input.priceUsd(), input.deliveryDays());
+        service.describe(input.career(), input.title(), input.summary(), input.includes(), checkedPrice(input), currencyOf(input.currency()), input.deliveryDays());
         services.save(service);
         return get(serviceId);
     }
@@ -161,6 +166,18 @@ public class ServiceMarket {
         if (next == null || !allowed.contains(next)) {
             throw new NotAllowedException("That step isn't possible right now.");
         }
+        // Work starts once the buyer has paid, and Gummi holds the money until they confirm it.
+        if (next == DELIVERED && !"PAID".equals(request.getPayment())) {
+            throw new NotAllowedException("Wait for the payment before delivering. Gummi holds it until the work is confirmed.");
+        }
+        if (next == CANCELLED && "PAID".equals(request.getPayment())) {
+            payments.refund("SERVICE_REQUEST", request.getId(), request.getClientId(), "The request was cancelled before delivery");
+            request.setPayment("REFUNDED");
+        }
+        if (next == COMPLETED && "PAID".equals(request.getPayment())) {
+            payments.release("SERVICE_REQUEST", request.getId());
+            request.setPayment("RELEASED");
+        }
         if (next == DELIVERED) {
             String link = action.link() == null ? "" : action.link().trim();
             if (!link.isEmpty() && !link.matches("https?://\\S+")) {
@@ -198,6 +215,18 @@ public class ServiceMarket {
         return thread(requestId, actor);
     }
 
+    private static String currencyOf(String currency) {
+        return currency == null || currency.isBlank() ? "USD" : currency;
+    }
+
+    /** Dollar prices up to $100,000; franc prices start at 500 RWF, below which a payment costs more than it's worth. */
+    private static int checkedPrice(ServiceInput input) {
+        boolean francs = "RWF".equals(input.currency());
+        if (francs && input.price() < 500) throw new NotAllowedException("Prices in RWF start at 500.");
+        if (!francs && input.price() > 100000) throw new NotAllowedException("Keep the price under $100,000.");
+        return input.price();
+    }
+
     /** Members offer what they've passed the three checks in; Experts have earned their standing. */
     private void requireCanOffer(Actor actor, CareerCategory career) {
         if ("EXPERT".equals(actor.role())) return;
@@ -209,8 +238,44 @@ public class ServiceMarket {
         }
     }
 
+    /** For the payment service: what this request costs, if the buyer can pay for it now. */
+    public java.util.Map<String, Object> quote(UUID requestId, UUID payerId) {
+        ServiceRequest request = requests.findById(requestId)
+                .orElseThrow(() -> new NotFoundException("We couldn't find that request."));
+        if (!request.getClientId().equals(payerId)) throw new NotAllowedException("Only the person who asked can pay.");
+        if (request.getStatus() != ACCEPTED) throw new NotAllowedException("You can pay once the request is accepted.");
+        if (!"UNPAID".equals(request.getPayment())) throw new NotAllowedException("This request is already paid.");
+        return java.util.Map.of("price", request.getPrice(), "currency", request.getCurrency(),
+                "payeeId", request.getOwnerId().toString(), "title", request.getServiceTitle());
+    }
+
+    /** The payment service reporting that money arrived, or went back. */
+    @Transactional
+    public void paymentChanged(UUID requestId, String payment) {
+        ServiceRequest request = requests.findById(requestId)
+                .orElseThrow(() -> new NotFoundException("We couldn't find that request."));
+        if ("PAID".equals(payment) && request.getStatus() != ACCEPTED) {
+            throw new NotAllowedException("This request can't take a payment any more.");
+        }
+        request.setPayment(payment);
+        requests.save(request);
+        if ("PAID".equals(payment)) {
+            messages.save(new RequestMessage(requestId, request.getClientId(), request.getClientName(),
+                    String.format("Paid %,d %s", request.getPrice(), request.getCurrency()) + ". Gummi holds it until I confirm the work is done."));
+        }
+    }
+
+    /** Gummi takes down a service after a report. Requests already made keep their threads. */
+    public ServiceOffer remove(UUID serviceId) {
+        ServiceOffer service = services.findById(serviceId)
+                .orElseThrow(() -> new NotFoundException("We couldn't find that service."));
+        service.remove();
+        return services.save(service);
+    }
+
     private ServiceOffer owned(UUID serviceId, Actor actor) {
         ServiceOffer service = services.findById(serviceId)
+                .filter(s -> !s.isRemoved())
                 .orElseThrow(() -> new NotFoundException("We couldn't find that service."));
         if (!service.getOwnerId().equals(actor.id())) throw new NotAllowedException("Only its owner can change this service.");
         return service;

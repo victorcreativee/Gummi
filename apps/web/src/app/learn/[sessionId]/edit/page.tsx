@@ -79,7 +79,8 @@ export default function EditSessionPage({ params }: { params: Promise<{ sessionI
           startsAt: session.startsAt,
           durationMinutes: session.durationMinutes,
           capacity: session.capacity,
-          priceUsd: session.priceUsd,
+          price: session.price,
+          currency: session.currency,
           meetingLink: loaded.meetingLink,
           challengeId: session.challengeId || undefined,
         }

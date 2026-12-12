@@ -121,6 +121,21 @@ class ProfessionalEvaluationServiceTest {
     }
 
     @Test
+    void aRevokedCareerStaysClosed() {
+        work(proof("1", "MOTION_DESIGN"), proof("2", "MOTION_DESIGN"));
+        ProfessionalEvaluation evaluation = answered(ProfessionalDecision.PROFESSIONAL);
+        evaluation.confirmOwnership();
+        evaluation.passTest();
+        evaluation.revoke("The work was someone else's.");
+
+        assertFalse(evaluation.isProfessional());
+        evaluation.passTest();
+        assertFalse(evaluation.isProfessional());
+        assertThrows(IllegalArgumentException.class, () -> service.request(userId, CAREER));
+        verifyNoInteractions(runner);
+    }
+
+    @Test
     void onlyAPassCountsAsACareer() {
         ProfessionalEvaluation passed = new ProfessionalEvaluation(userId, CareerCategory.ANIMATION);
         passed.start("a");

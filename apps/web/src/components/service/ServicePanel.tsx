@@ -96,7 +96,8 @@ export default function ServicePanel({ service }: { service: Service }) {
         className="textarea mt-2"
       />
       <p className="mt-2 text-xs text-ink-3">
-        You&apos;ll agree the details and how to pay in a private thread. Payments aren&apos;t connected to Gummi yet.
+        You&apos;ll agree the details in a private thread. Once they accept, you pay through Gummi, and the money is held
+        until you confirm the work is done.
       </p>
       <button disabled={busy} className="btn btn-primary btn-sm mt-3 w-full">
         Send request

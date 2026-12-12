@@ -67,6 +67,33 @@ public class AuthController {
         return authService.promoteToExpert(userId);
     }
 
+    /** Used by infrastructure/create-admin.py on the server. The gateway has no route here. */
+    @PostMapping("/internal/admin/setup")
+    public com.gummi.auth.dto.AdminPerson setUpAdmin(@RequestBody Map<String, String> body) {
+        return authService.setUpAdmin(body.get("email"), body.get("fullName"), body.get("password"));
+    }
+
+    /** For the gateway, which turns suspended accounts away on every request. */
+    @GetMapping("/internal/suspended")
+    public List<UUID> suspended() {
+        return authService.suspendedIds();
+    }
+
+    @PostMapping("/internal/admin/people")
+    public List<com.gummi.auth.dto.AdminPerson> adminPeople() {
+        return authService.adminPeople();
+    }
+
+    @PostMapping("/internal/admin/people/{userId}/suspended")
+    public com.gummi.auth.dto.AdminPerson suspend(@PathVariable UUID userId, @RequestBody Map<String, Boolean> body) {
+        return authService.suspend(userId, Boolean.TRUE.equals(body.get("suspended")));
+    }
+
+    @PostMapping("/internal/admin/people/{userId}/remove-expert")
+    public com.gummi.auth.dto.AdminPerson removeExpert(@PathVariable UUID userId) {
+        return authService.removeExpert(userId);
+    }
+
     /** Everyone on GUMMI, for Explore. Names and roles only. */
     @GetMapping("/api/auth/people")
     public List<PersonCard> getPeople() {

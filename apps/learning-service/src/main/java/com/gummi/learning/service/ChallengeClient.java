@@ -20,6 +20,15 @@ public class ChallengeClient {
         this.proofServiceUrl = proofServiceUrl;
     }
 
+    /** The challenge, or null when it doesn't exist or can't be reached. */
+    public Map<?, ?> find(UUID challengeId) {
+        try {
+            return restClient.get().uri(proofServiceUrl + "/api/challenges/{id}", challengeId).retrieve().body(Map.class);
+        } catch (RestClientException e) {
+            return null;
+        }
+    }
+
     /** The challenge's creator, or null when it doesn't exist. */
     public UUID creatorOf(UUID challengeId) {
         try {

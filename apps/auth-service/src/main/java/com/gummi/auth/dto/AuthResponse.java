@@ -9,6 +9,13 @@ public class AuthResponse {
     private String email;
     private String role;
     private String token;
+    /** Whether this person runs Gummi. Decided on the server from configuration, never chosen. */
+    private boolean admin;
+
+    public AuthResponse(UUID userId, String fullName, String email, String role, String token, boolean admin) {
+        this(userId, fullName, email, role, token);
+        this.admin = admin;
+    }
 
     public AuthResponse(UUID userId, String fullName, String email, String role, String token) {
         this.userId = userId;
@@ -32,6 +39,10 @@ public class AuthResponse {
 
     public String getRole() {
         return role;
+    }
+
+    public boolean isAdmin() {
+        return admin;
     }
 
     public String getToken() {

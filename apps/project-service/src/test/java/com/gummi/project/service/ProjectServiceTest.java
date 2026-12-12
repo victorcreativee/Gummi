@@ -41,7 +41,7 @@ class ProjectServiceTest {
         notifier = mock(Notifier.class);
         professionals = mock(ProfessionalClient.class);
         when(professionals.careersOf(any())).thenReturn(List.of("MOTION_DESIGN"));
-        service = new ProjectService(projects, members, ratings, notifier, professionals);
+        service = new ProjectService(projects, members, ratings, notifier, professionals, mock(MatchClient.class));
 
         project = new Project();
         project.setOwnerId(leadId);
@@ -173,7 +173,7 @@ class ProjectServiceTest {
 
     private UpdateProjectRequest edit(UUID actor, int teamSize) {
         return new UpdateProjectRequest(actor, "Someone", "MEMBER", "New name",
-                "A longer description of what the team will build together.", null, teamSize);
+                "A longer description of what the team will build together.", null, null, teamSize);
     }
 
     @Test
@@ -253,5 +253,84 @@ class ProjectServiceTest {
 
         verify(notifier).send(eq(memberId), contains("Rate your teammates"), any());
         verify(notifier, never()).send(eq(leadId), any(), any());
+    }
+
+    private InviteRequest invite(UUID who) {
+        return new InviteRequest(leadId, "Lead", "MEMBER", who, "Motion designer", null);
+    }
+
+    @Test
+    void onlyProfessionalsInTheTeamsFieldsCanBeInvited() {
+        project.setCareers(List.of("CREATIVE_DESIGN"));
+        assertThrows(NotAllowedException.class, () -> service.invite(projectId, invite(outsiderId)));
+        verify(members, never()).save(any());
+    }
+
+    @Test
+    void onlyTheLeadCanInvite() {
+        InviteRequest fromSomeoneElse = new InviteRequest(memberId, "Not lead", "MEMBER", outsiderId, "Editor", null);
+        assertThrows(NotAllowedException.class, () -> service.invite(projectId, fromSomeoneElse));
+    }
+
+    @Test
+    void anAcceptedInviteJoinsTheTeam() {
+        ProjectMember sent = service.invite(projectId, invite(outsiderId));
+        assertEquals(MemberStatus.INVITED, sent.getStatus());
+        verify(notifier).send(eq(outsiderId), contains("invited you"), any());
+
+        when(members.findByProjectIdAndUserId(projectId, outsiderId)).thenReturn(Optional.of(sent));
+        ProjectMember joined = service.answerInvite(projectId, new DecisionRequest(outsiderId, "Aline", "MEMBER", true));
+        assertEquals(MemberStatus.ACCEPTED, joined.getStatus());
+        assertNotNull(joined.getJoinedAt());
+    }
+
+    @Test
+    void decliningAnInviteLeavesNoTrace() {
+        ProjectMember sent = service.invite(projectId, invite(outsiderId));
+        when(members.findByProjectIdAndUserId(projectId, outsiderId)).thenReturn(Optional.of(sent));
+        service.answerInvite(projectId, new DecisionRequest(outsiderId, "Aline", "MEMBER", false));
+        verify(members).delete(sent);
+    }
+
+    @Test
+    void openInvitesCantOutnumberTheSeatsLeft() {
+        teamOf(2); // one seat left in a team of three
+        when(members.countByProjectIdAndStatus(projectId, MemberStatus.INVITED)).thenReturn(1L);
+        assertThrows(NotAllowedException.class, () -> service.invite(projectId, invite(outsiderId)));
+    }
+
+    @Test
+    void someoneInvitedIsntOnThePublicTeamList() {
+        ProjectMember invited = new ProjectMember();
+        invited.setUserId(outsiderId);
+        invited.invite();
+        ProjectMember lead = new ProjectMember();
+        lead.setUserId(leadId);
+        lead.accept();
+        when(members.findByProjectId(projectId)).thenReturn(List.of(lead, invited));
+        assertEquals(List.of(lead), service.getMembers(projectId));
+    }
+
+    @Test
+    void provenWorkAndGoodRatingsRankHigherThanANewcomer() {
+        var wanted = TeamMatching.terms("Motion designer for an explainer, After Effects");
+        var proven = TeamMatching.score(outsiderId, new MatchClient.Standing(outsiderId, "MOTION_DESIGN", true),
+                List.of(new MatchClient.Standing(outsiderId, "MOTION_DESIGN", true)),
+                List.of(new MatchClient.ProofLine(UUID.randomUUID(), outsiderId, "Aline", "Explainer for a clinic", "MOTION_DESIGN", "After Effects", true)),
+                new Reputation(4, 2, 4.5, 4.5, 4.5, 4.5, 4.5), 1, wanted);
+        var newcomer = TeamMatching.score(memberId, new MatchClient.Standing(memberId, "MOTION_DESIGN", false),
+                List.of(new MatchClient.Standing(memberId, "MOTION_DESIGN", false)), List.of(), null, 0, wanted);
+        assertTrue(proven.score() > newcomer.score());
+        assertTrue(proven.reasons().stream().anyMatch(r -> r.contains("“explainer”")));
+        assertTrue(newcomer.reasons().contains("No team ratings yet"));
+    }
+
+    @Test
+    void someoneOnManyActiveTeamsIsShownLower() {
+        var standing = new MatchClient.Standing(memberId, "MOTION_DESIGN", false);
+        var free = TeamMatching.score(memberId, standing, List.of(standing), List.of(), null, 0, java.util.Set.of());
+        var busy = TeamMatching.score(memberId, standing, List.of(standing), List.of(), null, 4, java.util.Set.of());
+        assertTrue(busy.score() < free.score());
+        assertTrue(busy.reasons().contains("Already on 4 active teams"));
     }
 }

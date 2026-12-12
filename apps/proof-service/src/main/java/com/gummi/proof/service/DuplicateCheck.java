@@ -24,19 +24,28 @@ public final class DuplicateCheck {
     private DuplicateCheck() {
     }
 
-    public static Optional<Match> find(ProofSubmission proof, List<ProofSubmission> others) {
+    /**
+     * Only proofs posted before this one count: whoever posted first is the original, so editing
+     * an older proof never flags it against a newer copy. Removed proofs and a pair an admin
+     * already cleared are skipped.
+     */
+    public static Optional<Match> find(ProofSubmission proof, List<ProofSubmission> all) {
         String link = normalizeLink(proof.getProofLink());
         Set<String> shingles = shingles(textOf(proof));
+        List<ProofSubmission> others = all.stream()
+                .filter(o -> !o.getUserId().equals(proof.getUserId()))
+                .filter(o -> !o.isRemoved())
+                .filter(o -> o.getId() != null && !o.getId().equals(proof.getId()) && !o.getId().equals(proof.getDuplicateClearedOf()))
+                .filter(o -> proof.getCreatedAt() == null || o.getCreatedAt() == null || o.getCreatedAt().isBefore(proof.getCreatedAt()))
+                .toList();
 
         for (ProofSubmission other : others) {
-            if (other.getUserId().equals(proof.getUserId())) continue;
             if (link != null && link.equals(normalizeLink(other.getProofLink()))) {
                 return Optional.of(new Match(other.getId(), SAME_LINK));
             }
         }
         if (shingles.isEmpty()) return Optional.empty();
         for (ProofSubmission other : others) {
-            if (other.getUserId().equals(proof.getUserId())) continue;
             if (similarity(shingles, shingles(textOf(other))) >= SIMILARITY_THRESHOLD) {
                 return Optional.of(new Match(other.getId(), SIMILAR_TEXT));
             }

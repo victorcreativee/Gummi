@@ -25,7 +25,7 @@ export default function LoginPage() {
       localStorage.setItem("gummi_token", result.token);
       localStorage.setItem("gummi_user", JSON.stringify(result));
 
-      router.push("/home");
+      router.push(result.admin ? "/admin" : "/home");
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Something went wrong"

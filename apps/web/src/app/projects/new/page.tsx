@@ -9,6 +9,7 @@ import { createProject } from "../../../lib/api";
 import { canStartProjects, useStoredUser } from "../../../lib/session";
 import { useAccess } from "../../../lib/access";
 import ProfessionalGate from "../../../components/ui/ProfessionalGate";
+import CareerPicker from "../../../components/project/CareerPicker";
 
 const DESCRIPTION_MIN = 30;
 
@@ -19,6 +20,7 @@ export default function NewProjectPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [neededRoles, setNeededRoles] = useState("");
+  const [careers, setCareers] = useState<string[]>([]);
   const [teamSize, setTeamSize] = useState(4);
   const [leadRole, setLeadRole] = useState("");
   const [saving, setSaving] = useState(false);
@@ -38,14 +40,19 @@ export default function NewProjectPage() {
       <WorkspaceShell active="projects" title={crumb}>
         <main className="mx-auto max-w-md px-4 py-24 text-center">
           <h1 className="text-xl font-semibold">
-            {user ? "Partners back projects rather than run them" : "Log in to start a project"}
+            {user
+              ? "Partners back projects rather than run them"
+              : "Log in to start a project"}
           </h1>
           <p className="mt-2 text-sm text-ink-2">
             {user
               ? "Browse teams and see how they deliver."
               : "Members, Experts and Organizations can start one."}
           </p>
-          <Link href={user ? "/projects" : "/login"} className="btn btn-primary mt-6">
+          <Link
+            href={user ? "/projects" : "/login"}
+            className="btn btn-primary mt-6"
+          >
             {user ? "Browse projects" : "Log in"}
           </Link>
         </main>
@@ -68,7 +75,9 @@ export default function NewProjectPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (description.trim().length < DESCRIPTION_MIN) {
-      setMessage(`Say a little more about the project (at least ${DESCRIPTION_MIN} characters).`);
+      setMessage(
+        `Say a little more about the project (at least ${DESCRIPTION_MIN} characters).`,
+      );
       return;
     }
 
@@ -79,12 +88,15 @@ export default function NewProjectPage() {
         title,
         description,
         neededRoles: neededRoles || undefined,
+        careers,
         teamSize,
         leadRole: leadRole || undefined,
       });
       router.push(`/projects/${project.id}`);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not start the project");
+      setMessage(
+        error instanceof Error ? error.message : "Could not start the project",
+      );
       setSaving(false);
     }
   }
@@ -96,10 +108,12 @@ export default function NewProjectPage() {
           <ArrowLeftIcon size={14} /> All projects
         </Link>
 
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight">Start a project</h1>
+        <h1 className="mt-6 text-3xl font-semibold tracking-tight">
+          Start a project
+        </h1>
         <p className="mt-2 text-sm text-ink-2">
-          Describe what you&apos;ll build and who you need. People ask to join, and you choose your
-          team.
+          Describe what you&apos;ll build and who you need. People ask to join,
+          Gummi suggests proven people you can invite, and you choose your team.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-6">
@@ -141,7 +155,8 @@ export default function NewProjectPage() {
 
           <div>
             <label htmlFor="neededRoles" className="label">
-              Roles you need <span className="font-normal text-ink-3">(optional)</span>
+              Roles you need{" "}
+              <span className="font-normal text-ink-3">(optional)</span>
             </label>
             <input
               id="neededRoles"
@@ -151,8 +166,13 @@ export default function NewProjectPage() {
               placeholder="Backend Developer, UI Designer"
               className="input"
             />
-            <p className="hint">Separate roles with commas.</p>
+            <p className="hint">
+              Separate roles with commas. Gummi matches these words against
+              people&apos;s work.
+            </p>
           </div>
+
+          <CareerPicker value={careers} onChange={setCareers} />
 
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
@@ -175,7 +195,8 @@ export default function NewProjectPage() {
             </div>
             <div>
               <label htmlFor="leadRole" className="label">
-                Your role <span className="font-normal text-ink-3">(optional)</span>
+                Your role{" "}
+                <span className="font-normal text-ink-3">(optional)</span>
               </label>
               <input
                 id="leadRole"

@@ -1,7 +1,14 @@
 import Link from "next/link";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
-import { DetailCrumb, DetailMissing, DetailTitle, PersonLink, Property, SectionTitle } from "../../../components/ui/Detail";
-import JumpAction from "../../../components/ui/JumpAction";
+import {
+  DetailCrumb,
+  DetailMissing,
+  DetailTitle,
+  PersonLink,
+  Property,
+  SectionTitle,
+} from "../../../components/ui/Detail";
+import ProjectJump from "../../../components/project/ProjectJump";
 import TeamSeats from "../../../components/project/TeamSeats";
 import ProjectPanel from "../../../components/project/ProjectPanel";
 import ProjectStatusBadge from "../../../components/project/ProjectStatusBadge";
@@ -16,7 +23,7 @@ import {
   type ProjectMember,
   type RatingPair,
 } from "../../../lib/api";
-import { formatDate, splitList } from "../../../lib/format";
+import { categoryLabel, formatDate, splitList } from "../../../lib/format";
 import { namedMembers, namedProject } from "../../../lib/names";
 import { ROLE_LABELS, normalizeRole } from "../../../lib/roles";
 
@@ -35,7 +42,9 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const project = found && namedProject(found, people);
   const members = namedMembers(foundMembers, people);
 
-  const crumb = <DetailCrumb href="/projects" section="Projects" title={project?.title} />;
+  const crumb = (
+    <DetailCrumb href="/projects" section="Projects" title={project?.title} />
+  );
 
   if (!project) {
     return (
@@ -68,39 +77,63 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                   <PersonLink
                     id={project.ownerId}
                     name={project.ownerName || "Gummi member"}
-                    detail={project.ownerRole ? ROLE_LABELS[normalizeRole(project.ownerRole)] : undefined}
+                    detail={
+                      project.ownerRole
+                        ? ROLE_LABELS[normalizeRole(project.ownerRole)]
+                        : undefined
+                    }
                   />
                 </Property>
                 <Property label="Team">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
                     {project.memberCount} of {project.teamSize} people
-                    <TeamSeats taken={project.memberCount} size={project.teamSize} />
+                    <TeamSeats
+                      taken={project.memberCount}
+                      size={project.teamSize}
+                    />
                   </span>
                 </Property>
-                {roles.length > 0 && project.status === "LOOKING_FOR_MEMBERS" && (
-                  <Property label="Looking for">
-                    <span className="flex flex-wrap gap-1.5">
-                      {roles.map((role) => (
-                        <span key={role} className="rounded-md bg-paper-2 px-1.5 py-0.5 text-xs text-ink-2">
-                          {role}
-                        </span>
-                      ))}
-                    </span>
+                {roles.length > 0 &&
+                  project.status === "LOOKING_FOR_MEMBERS" && (
+                    <Property label="Looking for">
+                      <span className="flex flex-wrap gap-1.5">
+                        {roles.map((role) => (
+                          <span
+                            key={role}
+                            className="rounded-md bg-paper-2 px-1.5 py-0.5 text-xs text-ink-2"
+                          >
+                            {role}
+                          </span>
+                        ))}
+                      </span>
+                    </Property>
+                  )}
+                {(project.careers?.length ?? 0) > 0 && (
+                  <Property label="Fields">
+                    {project.careers!.map(categoryLabel).join(", ")}
                   </Property>
                 )}
-                {project.createdAt && <Property label="Started">{formatDate(project.createdAt)}</Property>}
+                {project.createdAt && (
+                  <Property label="Started">
+                    {formatDate(project.createdAt)}
+                  </Property>
+                )}
                 {project.completedAt && (
-                  <Property label="Completed">{formatDate(project.completedAt)}</Property>
+                  <Property label="Completed">
+                    {formatDate(project.completedAt)}
+                  </Property>
                 )}
               </dl>
-              {project.status === "LOOKING_FOR_MEMBERS" && project.memberCount < project.teamSize && (
-                <JumpAction
-                  label="Ask to join"
-                  target="join"
-                  loginLabel="Log in to join"
-                  excludeIds={[project.ownerId, ...members.map((m) => m.userId)]}
-                />
-              )}
+              {project.status === "LOOKING_FOR_MEMBERS" &&
+                project.memberCount < project.teamSize && (
+                  <ProjectJump
+                    projectId={project.id}
+                    excludeIds={[
+                      project.ownerId,
+                      ...members.map((m) => m.userId),
+                    ]}
+                  />
+                )}
             </div>
           </aside>
 
@@ -111,7 +144,10 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               </p>
             )}
 
-            <section id="team" className="mt-16 scroll-mt-20 border-t border-line pt-10">
+            <section
+              id="team"
+              className="mt-16 scroll-mt-20 border-t border-line pt-10"
+            >
               <SectionTitle count={team.length}>Team</SectionTitle>
               <ul className="mt-4 divide-y divide-line rounded-lg border border-line">
                 {team.map((member) => (
@@ -122,7 +158,9 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                     >
                       <Avatar name={member.name || undefined} size={28} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{member.name || "Gummi member"}</p>
+                        <p className="truncate text-sm font-medium">
+                          {member.name || "Gummi member"}
+                        </p>
                         <p className="text-xs text-ink-3">{member.teamRole}</p>
                       </div>
                       {member.userRole && (
@@ -136,7 +174,11 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               </ul>
 
               <div id="join" className="mt-6 scroll-mt-20">
-                <ProjectPanel project={project} members={members} ratings={ratings} />
+                <ProjectPanel
+                  project={project}
+                  members={members}
+                  ratings={ratings}
+                />
               </div>
             </section>
           </div>

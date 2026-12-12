@@ -7,6 +7,7 @@ import { ExternalIcon } from "../ui/Icons";
 import {
   cancelLearningSession,
   getSessionAccess,
+  payFor,
   releaseSeat,
   reserveSeat,
   type LearningSession,
@@ -99,9 +100,9 @@ export default function SessionPanel({ session, seats }: SessionPanelProps) {
       <section className="rounded-lg border border-line p-5">
         <h3 className="text-sm font-semibold">You&apos;re hosting</h3>
         <p className="mt-0.5 text-sm text-ink-2">
-          {session.priceUsd === 0
+          {session.price === 0
             ? `A free session with ${session.seatsTaken} of ${session.capacity} seats taken.`
-            : `${session.seatsTaken} of ${session.capacity} seats taken. At ${formatPrice(session.priceUsd)} a seat you keep ${formatCents(session.hostEarningsCents)}, ${formatCents(seatsEarnings)} so far.`}
+            : `${session.seatsTaken} of ${session.capacity} seats taken. At ${formatPrice(session.price, session.currency)} a seat you keep ${formatCents(session.hostEarningsCents, session.currency)}, ${formatCents(seatsEarnings, session.currency)} so far, paid out after the session.`}
         </p>
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           {session.open && (
@@ -176,10 +177,10 @@ export default function SessionPanel({ session, seats }: SessionPanelProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 className="text-sm font-semibold">Reserve a seat</h3>
-          {session.priceUsd > 0 ? (
+          {session.price > 0 ? (
             <p className="mt-0.5 text-sm text-ink-2">
-              {formatPrice(session.priceUsd)}: {formatCents(session.hostEarningsCents)} to{" "}
-              {session.hostName}, {formatCents(session.platformFeeCents)} to Gummi.
+              {formatPrice(session.price, session.currency)}: {formatCents(session.hostEarningsCents, session.currency)} to{" "}
+              {session.hostName}, {formatCents(session.platformFeeCents, session.currency)} to Gummi.
             </p>
           ) : (
             <p className="mt-0.5 text-sm text-ink-2">Free.</p>
@@ -188,15 +189,16 @@ export default function SessionPanel({ session, seats }: SessionPanelProps) {
         <button
           type="button"
           disabled={busy}
-          onClick={() => run(() => reserveSeat(session.id))}
+          onClick={() => run(() => (session.price > 0 ? payFor("SESSION_SEAT", session.id) : reserveSeat(session.id)))}
           className="btn btn-primary btn-sm"
         >
-          {session.priceUsd > 0 ? `Reserve for ${formatPrice(session.priceUsd)}` : "Reserve a free seat"}
+          {session.price > 0 ? `Pay ${formatPrice(session.price, session.currency)}` : "Reserve a free seat"}
         </button>
       </div>
-      {session.priceUsd > 0 && (
+      {session.price > 0 && (
         <p className="mt-4 border-t border-line pt-3 text-xs text-ink-3">
-          Payments aren&apos;t connected yet. Reserving holds your seat; nothing is charged.
+          Pay by mobile money or card. Your seat is yours once the payment goes through, and you&apos;re
+          refunded if the host cancels or you give up the seat before it starts.
         </p>
       )}
       {error}

@@ -23,10 +23,14 @@ import java.nio.charset.StandardCharsets;
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
 
-    private final SecretKey key;
+    static final String WEBHOOK = "/api/payments/webhook/flutterwave";
 
-    public AuthInterceptor(@Value("${gummi.jwt.secret}") String jwtSecret) {
+    private final SecretKey key;
+    private final SuspendedAccounts suspended;
+
+    public AuthInterceptor(@Value("${gummi.jwt.secret}") String jwtSecret, SuspendedAccounts suspended) {
         this.key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+        this.suspended = suspended;
     }
 
     @Override
@@ -34,6 +38,11 @@ public class AuthInterceptor implements HandlerInterceptor {
             throws IOException {
         String method = request.getMethod();
         if (HttpMethod.GET.matches(method) || HttpMethod.OPTIONS.matches(method)) {
+            return true;
+        }
+
+        // Flutterwave has no Gummi login: the payment service checks its shared secret instead.
+        if (WEBHOOK.equals(request.getRequestURI())) {
             return true;
         }
 
@@ -48,12 +57,17 @@ public class AuthInterceptor implements HandlerInterceptor {
                     .build()
                     .parseSignedClaims(header.substring(7))
                     .getPayload();
+            if (suspended.isSuspended(claims.getSubject())) {
+                return reject(response, "This account is suspended. Contact Gummi if you think this is a mistake.");
+            }
             request.setAttribute(
                     AuthenticatedUser.ATTRIBUTE,
                     new AuthenticatedUser(
                             claims.getSubject(),
                             claims.get("role", String.class),
-                            claims.get("name", String.class)
+                            claims.get("name", String.class),
+                            Boolean.TRUE.equals(claims.get("admin", Boolean.class)),
+                            claims.get("email", String.class)
                     )
             );
             return true;

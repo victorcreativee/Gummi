@@ -10,21 +10,23 @@ import { ArrowLeftIcon, ExternalIcon } from "../../../../components/ui/Icons";
 import {
   getServiceThread,
   moveServiceRequest,
+  payFor,
   reviewServiceRequest,
   sendServiceMessage,
   type ServiceRequestStatus,
   type ServiceThread,
 } from "../../../../lib/api";
-import { SERVICE_REQUEST_LABELS, formatDate, serviceRequestTone } from "../../../../lib/format";
+import { SERVICE_REQUEST_LABELS, formatDate, serviceRequestTone, formatPrice } from "../../../../lib/format";
 import { useStoredUser } from "../../../../lib/session";
 
 /** What the person looking at the request can do next, in plain words. */
 function nextFor(thread: ServiceThread, owner: boolean) {
-  const { status, ownerName, clientName } = thread.request;
+  const { status, ownerName, clientName, payment } = thread.request;
+  const paid = payment === "PAID";
   if (owner) {
     return {
       REQUESTED: `${clientName} is waiting for your answer.`,
-      ACCEPTED: "You're working on it. Deliver when it's ready.",
+      ACCEPTED: paid ? "Paid and held by Gummi. Deliver when it's ready." : `You accepted. Waiting for ${clientName} to pay.`,
       DELIVERED: `Waiting for ${clientName} to confirm.`,
       COMPLETED: "Finished.",
       DECLINED: "You declined this request.",
@@ -33,7 +35,7 @@ function nextFor(thread: ServiceThread, owner: boolean) {
   }
   return {
     REQUESTED: `Waiting for ${ownerName} to reply.`,
-    ACCEPTED: `${ownerName} is working on it.`,
+    ACCEPTED: paid ? `${ownerName} is working on it.` : `${ownerName} accepted your request. Pay to get started.`,
     DELIVERED: `${ownerName} has delivered. Check the work, then confirm.`,
     COMPLETED: "Finished.",
     DECLINED: `${ownerName} can't take this on.`,
@@ -118,8 +120,14 @@ export default function ServiceRequestPage({ params }: { params: Promise<{ reque
           </h1>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-ink-2">
             <Badge tone={serviceRequestTone(request.status)}>{SERVICE_REQUEST_LABELS[request.status]}</Badge>
-            <span className="tabular-nums">${request.priceUsd}</span>
+            <span className="tabular-nums">{formatPrice(request.price, request.currency)}</span>
             <span>Asked {formatDate(request.createdAt)}</span>
+            {request.payment !== "UNPAID" && (
+              <span>
+                {{ PAID: "Paid: held by Gummi", RELEASED: `Paid to ${request.ownerName}`, REFUNDED: "Refunded" }[request.payment] ??
+                  request.payment}
+              </span>
+            )}
           </div>
         </header>
 
@@ -137,7 +145,37 @@ export default function ServiceRequestPage({ params }: { params: Promise<{ reque
             </div>
           )}
 
-          {owner && request.status === "ACCEPTED" && (
+          {request.status === "ACCEPTED" && request.payment !== "PAID" && (
+            owner ? (
+              <p className="mt-2 text-sm text-ink-2">Gummi holds the money until they confirm the work is done.</p>
+            ) : (
+              <div className="mt-3">
+                <p className="text-sm text-ink-2">
+                  Pay now and Gummi holds the money until you confirm the work is done. Cancel before delivery and it comes
+                  back to you.
+                </p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setMessage("");
+                    try {
+                      await payFor("SERVICE_REQUEST", request.id);
+                    } catch (error) {
+                      setMessage(error instanceof Error ? error.message : "Couldn't start the payment");
+                      setBusy(false);
+                    }
+                  }}
+                  className="btn btn-primary btn-sm mt-3"
+                >
+                  Pay {formatPrice(request.price, request.currency)}
+                </button>
+              </div>
+            )
+          )}
+
+          {owner && request.status === "ACCEPTED" && request.payment === "PAID" && (
             <div className="mt-4">
               <label htmlFor="link" className="label">
                 Link to the delivered work <span className="font-normal text-ink-3">(optional)</span>

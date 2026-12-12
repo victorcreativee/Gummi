@@ -23,8 +23,12 @@ public class Seat {
     @Column(nullable = false, length = 120)
     private String name;
 
-    @Column(nullable = false)
-    private Integer priceUsd;
+    @Column(name = "price_usd", nullable = false)
+    private Integer price;
+
+    /** USD or RWF. Amounts in cents fields are in the currency's smallest unit: cents, or francs. */
+    @Column(nullable = false, length = 3, columnDefinition = "varchar(3) default 'USD'")
+    private String currency = "USD";
 
     @Column(nullable = false)
     private Integer platformFeeCents;
@@ -32,7 +36,7 @@ public class Seat {
     @Column(nullable = false)
     private Integer hostEarningsCents;
 
-    /** No payment provider is connected yet, so every seat is unpaid. */
+    /** True once Gummi has checked the payment with the provider. Free seats are never paid. */
     @Column(nullable = false)
     private boolean paid = false;
 
@@ -42,11 +46,12 @@ public class Seat {
     public Seat() {
     }
 
-    public Seat(UUID sessionId, UUID userId, String name, int priceUsd, int platformFeeCents, int hostEarningsCents) {
+    public Seat(UUID sessionId, UUID userId, String name, int price, String currency, int platformFeeCents, int hostEarningsCents) {
+        this.currency = currency;
         this.sessionId = sessionId;
         this.userId = userId;
         this.name = name;
-        this.priceUsd = priceUsd;
+        this.price = price;
         this.platformFeeCents = platformFeeCents;
         this.hostEarningsCents = hostEarningsCents;
     }
@@ -67,8 +72,8 @@ public class Seat {
         return name;
     }
 
-    public Integer getPriceUsd() {
-        return priceUsd;
+    public Integer getPrice() {
+        return price;
     }
 
     @JsonIgnore
@@ -87,5 +92,13 @@ public class Seat {
 
     public Instant getReservedAt() {
         return reservedAt;
+    }
+
+    public void markPaid() {
+        this.paid = true;
+    }
+
+    public String getCurrency() {
+        return currency;
     }
 }

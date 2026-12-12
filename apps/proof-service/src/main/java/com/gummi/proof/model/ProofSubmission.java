@@ -23,12 +23,26 @@ public class ProofSubmission {
     /** Set when this proof answers a challenge. */
     private UUID challengeId;
 
+    /** Taken down by Gummi after a report. It stays stored, but nobody sees it or counts it. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean removed;
+
+    @Column(length = 300)
+    private String removedReason;
+
     /** Another member's proof this one looks like, for reviewers to check. */
     private UUID duplicateOfProofId;
 
     /** SAME_LINK or SIMILAR_TEXT; see DuplicateCheck. */
     @Column(length = 20)
     private String duplicateReason;
+
+    /** The owner's side of it, while their proof is flagged. */
+    @Column(length = 600)
+    private String duplicateNote;
+
+    /** A proof an admin compared this one with and found it isn't a copy of, so it's never flagged against it again. */
+    private UUID duplicateClearedOf;
 
     @Column(nullable = false, length = 160)
     private String title;
@@ -138,8 +152,31 @@ public class ProofSubmission {
     }
 
     public void flagDuplicateOf(UUID proofId, String reason) {
+        if (proofId == null || !proofId.equals(this.duplicateOfProofId)) this.duplicateNote = null;
         this.duplicateOfProofId = proofId;
         this.duplicateReason = reason;
+    }
+
+    public String getDuplicateNote() {
+        return duplicateNote;
+    }
+
+    public void explainDuplicate(String note) {
+        this.duplicateNote = note;
+        touch();
+    }
+
+    public UUID getDuplicateClearedOf() {
+        return duplicateClearedOf;
+    }
+
+    /** An admin compared the two and it isn't a copy. */
+    public void clearDuplicate() {
+        this.duplicateClearedOf = this.duplicateOfProofId;
+        this.duplicateOfProofId = null;
+        this.duplicateReason = null;
+        this.duplicateNote = null;
+        touch();
     }
 
     public String getTitle() {
@@ -243,6 +280,10 @@ public class ProofSubmission {
 
     /** Recomputed from all reviews each time a new one arrives. */
     public void applyVerdict(VerificationPolicy.Verdict verdict, int reviewCount, UUID lastReviewerId, Instant lastReviewedAt) {
+        // A suspected copy can't be verified until an admin has compared it with the other proof.
+        if (duplicateOfProofId != null && VerificationPolicy.VERIFIED.equals(verdict.reviewStatus())) {
+            verdict = new VerificationPolicy.Verdict(verdict.score(), VerificationPolicy.IN_REVIEW, ProofStatus.UNDER_REVIEW);
+        }
         this.verificationScore = verdict.score();
         this.reviewStatus = verdict.reviewStatus();
         this.status = verdict.status();
@@ -258,5 +299,14 @@ public class ProofSubmission {
 
     private String clean(String value) {
         return value == null ? null : value.trim();
+    }
+
+    public boolean isRemoved() {
+        return removed;
+    }
+
+    public void remove(String reason) {
+        this.removed = true;
+        this.removedReason = reason;
     }
 }

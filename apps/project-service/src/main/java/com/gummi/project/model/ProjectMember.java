@@ -113,6 +113,10 @@ public class ProjectMember {
         this.status = MemberStatus.DECLINED;
     }
 
+    public void invite() {
+        this.status = MemberStatus.INVITED;
+    }
+
     public void request() {
         this.status = MemberStatus.REQUESTED;
     }

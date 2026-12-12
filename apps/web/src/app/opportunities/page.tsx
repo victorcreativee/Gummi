@@ -1,3 +1,4 @@
+import Link from "next/link";
 import WorkspaceShell from "../../components/workspace/WorkspaceShell";
 import PageIntro from "../../components/ui/PageIntro";
 import FilterChips from "../../components/ui/FilterChips";
@@ -25,7 +26,15 @@ export default async function OpportunitiesPage({ searchParams }: OpportunitiesP
       <main className="page">
         <PageIntro title="Opened by trust, not connections." action={<PostOpportunityButton />}>
           Work, seats and funding. Each one says what unlocks it: verified proof and how well you
-          work with a team.
+          work with a team. Teams building something of their own are in{" "}
+          <Link href="/ventures" className="link">
+            Ventures
+          </Link>
+          . Hiring?{" "}
+          <Link href="/talent" className="link">
+            Find people by what they&apos;ve proven
+          </Link>
+          .
         </PageIntro>
 
         <MyPostings />

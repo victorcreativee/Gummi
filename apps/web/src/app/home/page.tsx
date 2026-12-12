@@ -110,7 +110,7 @@ function journeyFor(role: Role, s: Snapshot): Step[] {
     return [
       { label: "Join GUMMI", detail: "Your partner account is ready.", done: true, live: true },
       profileStep,
-      { label: "Scout active teams", detail: "Watch real collaboration and execution history.", done: false, live: true, href: "/explore?tab=projects" },
+      { label: "Scout active teams", detail: "Ventures ranked by what their teams delivered.", done: false, live: true, href: "/ventures" },
       {
         label: "Back a promising team",
         detail: "Offer funding or a programme seat to people with a track record.",
@@ -211,6 +211,10 @@ export default function HomePage() {
     }
 
     const parsedUser: GummiUser = JSON.parse(storedUser);
+    if ((parsedUser as { admin?: boolean }).admin) {
+      router.replace("/admin");
+      return;
+    }
     const currentUserId = parsedUser.id || parsedUser.userId || "";
 
     Promise.all([

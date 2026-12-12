@@ -237,7 +237,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
         key: s.id,
         kind: "Session",
         title: s.title,
-        detail: `With ${s.hostName} · ${formatPrice(s.priceUsd)}`,
+        detail: `With ${s.hostName} · ${formatPrice(s.price, s.currency)}`,
         href: `/learn/${s.id}`,
       })),
     ...opportunities

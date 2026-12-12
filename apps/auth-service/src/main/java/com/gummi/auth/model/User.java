@@ -28,6 +28,10 @@ public class User {
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
+    /** Set by an admin. A suspended account can't log in. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean suspended;
+
     public UUID getId() {
         return id;
     }
@@ -66,5 +70,13 @@ public class User {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public boolean isSuspended() {
+        return suspended;
+    }
+
+    public void setSuspended(boolean suspended) {
+        this.suspended = suspended;
     }
 }

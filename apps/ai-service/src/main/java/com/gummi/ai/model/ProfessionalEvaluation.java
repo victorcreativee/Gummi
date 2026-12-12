@@ -61,6 +61,12 @@ public class ProfessionalEvaluation {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean testPassed;
 
+    /** Set when Gummi took the status back, for example after work was shown to be fake. */
+    private Instant revokedAt;
+
+    @Column(length = 300)
+    private String revokedReason;
+
     /** Out of 100. Kept private: it's for tuning the evaluator, and a visible number invites gaming it. */
     private Integer score;
 
@@ -116,7 +122,42 @@ public class ProfessionalEvaluation {
         settle();
     }
 
+    /** A revoked career stays closed: getting it back would mean asking Gummi, not passing again. */
+    public void revoke(String reason) {
+        this.professional = false;
+        this.writeUpPassed = false;
+        this.ownershipVerified = false;
+        this.testPassed = false;
+        this.revokedAt = Instant.now();
+        this.revokedReason = reason;
+    }
+
+    public boolean isRevoked() {
+        return revokedAt != null;
+    }
+
+    public Instant getRevokedAt() {
+        return revokedAt;
+    }
+
+    public String getRevokedReason() {
+        return revokedReason;
+    }
+
+    public Instant getCompletedAt() {
+        return completedAt;
+    }
+
+    public Integer getScore() {
+        return score;
+    }
+
+    public String getModel() {
+        return model;
+    }
+
     private void settle() {
+        if (isRevoked()) return;
         this.professional = writeUpPassed && ownershipVerified && testPassed;
         if (professional && professionalAt == null) this.professionalAt = Instant.now();
     }

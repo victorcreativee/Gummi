@@ -1,5 +1,5 @@
 import type { Challenge, LearningSession, Opportunity, Project, Trust } from "./api";
-import { categoryLabel, sessionFormatLabel, opportunityTypeLabel, splitList } from "./format";
+import { categoryLabel, sessionFormatLabel, opportunityTypeLabel, splitList, formatPrice } from "./format";
 import { meetsRequirements } from "./trust";
 
 export type Suggestion = {
@@ -112,11 +112,11 @@ export function suggestFor(
         id: s.id,
         title: s.title,
         href: `/learn/${s.id}`,
-        detail: `${sessionFormatLabel(s.format)} with ${s.hostName} · ${s.priceUsd === 0 ? "Free" : `$${s.priceUsd}`}`,
+        detail: `${sessionFormatLabel(s.format)} with ${s.hostName} · ${formatPrice(s.price, s.currency)}`,
         field: s.careerCategory,
         text: `${s.title} ${s.summary}`,
         ownerId: s.hostId,
-        starter: s.priceUsd === 0,
+        starter: s.price === 0,
       })),
     ...lists.projects
       .filter(() => (profile.professionalCareers?.length ?? 0) > 0)

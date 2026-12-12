@@ -23,6 +23,12 @@ public class AiProxyController {
         this.restClient = restClientBuilder.build();
     }
 
+    /** Who is a Professional in which field. Public, like each profile. */
+    @GetMapping("/professionals")
+    public java.util.List professionals() {
+        return restClient.get().uri(aiServiceUrl + "/api/ai/professionals").retrieve().body(java.util.List.class);
+    }
+
     @GetMapping("/assessments/{proofId}")
     public ResponseEntity<Map> getAssessment(@PathVariable String proofId) {
         Map assessment = restClient.get()

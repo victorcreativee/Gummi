@@ -33,6 +33,27 @@ public class TrustClient {
         this.aiServiceUrl = aiServiceUrl;
     }
 
+    public record ProofLine(UUID id, UUID userId, String ownerName, String title, String career, String tools,
+                            boolean verified) {
+    }
+
+    /** People's public proofs, to describe what applicants attached. Best effort: empty if it can't be read. */
+    public List<ProofLine> proofsOf(java.util.Collection<UUID> userIds) {
+        if (userIds.isEmpty()) return List.of();
+        try {
+            List<ProofLine> found = restClient.post()
+                    .uri(proofServiceUrl + "/internal/proofs/summary")
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .body(java.util.Map.of("userIds", userIds))
+                    .retrieve()
+                    .body(new org.springframework.core.ParameterizedTypeReference<List<ProofLine>>() {
+                    });
+            return found == null ? List.of() : found;
+        } catch (RuntimeException e) {
+            return List.of();
+        }
+    }
+
     public TrustSnapshot trustOf(UUID userId) {
         List<Map<String, Object>> proofs = proofsOf(userId);
         int verified = (int) proofs.stream().filter(p -> "VERIFIED".equals(p.get("reviewStatus"))).count();
