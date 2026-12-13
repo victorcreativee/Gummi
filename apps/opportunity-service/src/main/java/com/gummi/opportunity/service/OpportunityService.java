@@ -31,17 +31,20 @@ public class OpportunityService {
     private final ApplicationRepository applications;
     private final TrustClient trust;
     private final Notifier notifier;
+    private final OpportunityAlerts alerts;
 
     public OpportunityService(
             OpportunityRepository opportunities,
             ApplicationRepository applications,
             TrustClient trust,
-            Notifier notifier
+            Notifier notifier,
+            OpportunityAlerts alerts
     ) {
         this.opportunities = opportunities;
         this.applications = applications;
         this.trust = trust;
         this.notifier = notifier;
+        this.alerts = alerts;
     }
 
     public Opportunity createOpportunity(CreateOpportunityRequest request) {
@@ -63,7 +66,9 @@ public class OpportunityService {
         opportunity.setPosterId(actor.id());
         opportunity.setPosterName(actor.displayName());
         opportunity.setPosterRole(actor.role());
-        return opportunities.save(opportunity).withApplicationCount(0);
+        Opportunity saved = opportunities.save(opportunity);
+        alerts.announce(saved);
+        return saved.withApplicationCount(0);
     }
 
     /**

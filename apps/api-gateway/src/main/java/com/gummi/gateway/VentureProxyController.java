@@ -54,14 +54,25 @@ public class VentureProxyController {
         return send("PUT", "/api/ventures/" + ventureId, body, request, Map.class);
     }
 
-    @PostMapping({"/launchable", "/mine"})
+    @PostMapping({"/launchable", "/mine", "/watching"})
     public List mineLists(HttpServletRequest request) {
         return send("POST", request.getRequestURI(), new HashMap<>(), request, List.class);
     }
 
-    @PostMapping({"/{ventureId}/private", "/{ventureId}/founders/invite", "/{ventureId}/founders/answer", "/{ventureId}/interest"})
+    @PostMapping({"/{ventureId}/private", "/{ventureId}/founders/invite", "/{ventureId}/founders/answer", "/{ventureId}/interest",
+            "/{ventureId}/updates", "/{ventureId}/watch", "/{ventureId}/watch/status"})
     public Map action(@PathVariable String ventureId, @RequestBody(required = false) Map<String, Object> body, HttpServletRequest request) {
         return send("POST", request.getRequestURI(), body == null ? new HashMap<>() : body, request, Map.class);
+    }
+
+    @GetMapping("/{ventureId}/updates")
+    public List updates(@PathVariable String ventureId) {
+        return restClient.get().uri(projectServiceUrl + "/api/ventures/{id}/updates", ventureId).retrieve().body(List.class);
+    }
+
+    @PostMapping("/{ventureId}/updates/{updateId}/remove")
+    public Map removeUpdate(@PathVariable String ventureId, @PathVariable String updateId, HttpServletRequest request) {
+        return send("POST", request.getRequestURI(), new HashMap<>(), request, Map.class);
     }
 
     @PostMapping("/{ventureId}/founders/{userId}/remove")

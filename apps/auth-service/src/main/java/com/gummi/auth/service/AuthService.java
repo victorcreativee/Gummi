@@ -24,17 +24,26 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AdminList admins;
+    private final SignInGuard guard;
+    private final SafetyNotice notice;
+    /** Checked against when the email is unknown, so both answers take as long as each other. */
+    private final String decoyHash;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            AdminList admins
+            AdminList admins,
+            SignInGuard guard,
+            SafetyNotice notice
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.admins = admins;
+        this.guard = guard;
+        this.notice = notice;
+        this.decoyHash = passwordEncoder.encode("decoy-" + java.util.UUID.randomUUID());
     }
 
     /**
@@ -99,21 +108,28 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         String cleanEmail = request.getEmail().toLowerCase().trim();
+        String key = SignInGuard.emailKey(cleanEmail);
+        guard.check(key);
 
-        User user = userRepository.findByEmail(cleanEmail)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
-
+        User user = userRepository.findByEmail(cleanEmail).orElse(null);
         boolean passwordMatches = passwordEncoder.matches(
                 request.getPassword(),
-                user.getPasswordHash()
+                user == null ? decoyHash : user.getPasswordHash()
         );
 
-        if (!passwordMatches) {
+        if (user == null || !passwordMatches) {
+            if (guard.failed(key) && user != null) {
+                notice.send(user.getId(), "Someone entered a wrong password for your account " + SignInGuard.MAX_FAILURES
+                        + " times, so signing in is paused for 15 minutes. If it was you, reset your password to get in now. "
+                        + "If not, your password is still safe; change it if you think someone knows it.",
+                        "/settings/account");
+            }
             throw new IllegalArgumentException("Invalid email or password");
         }
         if (user.isSuspended()) {
             throw new IllegalArgumentException("This account is suspended. Contact Gummi if you think this is a mistake.");
         }
+        guard.cleared(key);
 
         String token = jwtService.generateToken(user);
 

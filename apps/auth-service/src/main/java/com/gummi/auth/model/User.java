@@ -32,6 +32,11 @@ public class User {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean suspended;
 
+    /** Login tokens issued before this no longer work: set by "sign out everywhere" and password changes. */
+    private Instant sessionsValidAfter;
+
+    private Instant passwordChangedAt;
+
     public UUID getId() {
         return id;
     }
@@ -78,5 +83,24 @@ public class User {
 
     public void setSuspended(boolean suspended) {
         this.suspended = suspended;
+    }
+
+    public Instant getSessionsValidAfter() {
+        return sessionsValidAfter;
+    }
+
+    public Instant getPasswordChangedAt() {
+        return passwordChangedAt;
+    }
+
+    /** Ends every session so far. Whole seconds, because a token's issue time is in whole seconds. */
+    public void endSessions(Instant now) {
+        this.sessionsValidAfter = now.truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+    }
+
+    public void passwordChanged(String newHash, Instant now) {
+        this.passwordHash = newHash;
+        this.passwordChangedAt = now;
+        endSessions(now);
     }
 }

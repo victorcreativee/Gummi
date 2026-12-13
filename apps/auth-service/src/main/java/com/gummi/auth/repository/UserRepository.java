@@ -12,4 +12,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @org.springframework.data.jpa.repository.Query("select u.id from User u where u.suspended = true")
     java.util.List<UUID> findSuspendedIds();
+
+    java.util.List<User> findBySessionsValidAfterAfter(java.time.Instant since);
+
+    @org.springframework.data.jpa.repository.Query("select u.createdAt from User u where u.createdAt >= :since")
+    java.util.List<java.time.Instant> joinedSince(@org.springframework.data.repository.query.Param("since") java.time.Instant since);
+
 }

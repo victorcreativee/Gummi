@@ -21,6 +21,15 @@ public class GlobalExceptionHandler {
         ));
     }
 
+    @ExceptionHandler(com.gummi.auth.service.TooManyAttemptsException.class)
+    public ResponseEntity<Map<String, Object>> handleTooMany(RuntimeException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                "success", false,
+                "message", ex.getMessage(),
+                "timestamp", Instant.now().toString()
+        ));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult()

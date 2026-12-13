@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SaveButton from "../../../components/ui/SaveButton";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import {
   DetailCrumb,
@@ -62,9 +63,16 @@ export default async function SessionPage({ params }: SessionPageProps) {
   return (
     <WorkspaceShell active="learn" title={crumb}>
       <article className="page-detail">
-        <Link href="/learn" className="btn btn-ghost btn-sm -ml-2.5">
-          <ArrowLeftIcon size={14} /> All sessions
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/learn" className="btn btn-ghost btn-sm -ml-2.5">
+            <ArrowLeftIcon size={14} /> All sessions
+          </Link>
+          <SaveButton
+            kind="SESSION"
+            targetId={session.id}
+            title={session.title}
+          />
+        </div>
 
         <div className="detail-grid mt-10">
           <DetailTitle
@@ -155,7 +163,9 @@ export default async function SessionPage({ params }: SessionPageProps) {
 
             <section className="mt-16 border-t border-line pt-10">
               <SectionTitle count={seats.length}>
-                {session.past && !session.cancelled ? "Who came" : "Who’s coming"}
+                {session.past && !session.cancelled
+                  ? "Who came"
+                  : "Who’s coming"}
               </SectionTitle>
               {seats.length > 0 ? (
                 <ul className="mt-4 flex flex-wrap gap-2">

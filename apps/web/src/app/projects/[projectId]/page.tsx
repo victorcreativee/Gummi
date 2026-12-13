@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SaveButton from "../../../components/ui/SaveButton";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import {
   DetailCrumb,
@@ -60,9 +61,16 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   return (
     <WorkspaceShell active="projects" title={crumb}>
       <article className="page-detail">
-        <Link href="/projects" className="btn btn-ghost btn-sm -ml-2.5">
-          <ArrowLeftIcon size={14} /> All projects
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/projects" className="btn btn-ghost btn-sm -ml-2.5">
+            <ArrowLeftIcon size={14} /> All projects
+          </Link>
+          <SaveButton
+            kind="PROJECT"
+            targetId={project.id}
+            title={project.title}
+          />
+        </div>
 
         <div className="detail-grid mt-10">
           <DetailTitle>{project.title}</DetailTitle>

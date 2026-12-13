@@ -6,6 +6,7 @@ import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import Avatar from "../../../components/ui/Avatar";
 import ReportButton from "../../../components/ui/ReportButton";
 import ManagePanel from "../../../components/community/ManagePanel";
+import MuteButton from "../../../components/community/MuteButton";
 import { DetailCrumb } from "../../../components/ui/Detail";
 import { ArrowLeftIcon, ExternalIcon } from "../../../components/ui/Icons";
 import {
@@ -313,17 +314,25 @@ export default function CommunityPage({
                       Log in to join
                     </Link>
                   ) : user.admin ? null : view.owner ? (
-                    <p className="text-sm text-ink-2">
-                      You started this community.
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm text-ink-2">
+                        You started this community.
+                      </p>
+                      <MuteButton communityId={communityId} />
+                    </div>
                   ) : active ? (
-                    <button
-                      type="button"
-                      onClick={() => act(() => communities.leave(communityId))}
-                      className="btn btn-ghost btn-sm"
-                    >
-                      Leave
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          act(() => communities.leave(communityId))
+                        }
+                        className="btn btn-ghost btn-sm"
+                      >
+                        Leave
+                      </button>
+                      <MuteButton communityId={communityId} />
+                    </div>
                   ) : view.myStatus === "REMOVED" ? (
                     <p className="text-sm text-ink-2">
                       You were removed from this community.

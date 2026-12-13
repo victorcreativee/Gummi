@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SaveButton from "../../../components/ui/SaveButton";
 import type { ReactNode } from "react";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import { BackToOwner } from "../../../components/profile/ViewerLinks";
@@ -135,7 +136,10 @@ export default async function ProofDetailPage({
   return (
     <WorkspaceShell active="journey" title={proof.title}>
       <article className="page-detail">
-        <BackToOwner ownerId={proof.userId} ownerName={ownerName} />
+        <div className="flex items-center justify-between gap-3">
+          <BackToOwner ownerId={proof.userId} ownerName={ownerName} />
+          <SaveButton kind="PROOF" targetId={proof.id} title={proof.title} />
+        </div>
         <ViewBeacon kind="PROOF" objectId={proof.id} ownerId={proof.userId} />
 
         <div className="detail-grid mt-10">

@@ -11,4 +11,8 @@ public interface ProofReviewRepository extends JpaRepository<ProofReview, UUID> 
     boolean existsByProofIdAndReviewerId(UUID proofId, UUID reviewerId);
 
     void deleteByProofId(UUID proofId);
+
+    @org.springframework.data.jpa.repository.Query("select r.createdAt from ProofReview r where r.createdAt >= :since")
+    java.util.List<java.time.Instant> givenSince(@org.springframework.data.repository.query.Param("since") java.time.Instant since);
+
 }

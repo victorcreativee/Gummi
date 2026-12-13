@@ -34,10 +34,44 @@ public class AdminProxyController {
     private String aiUrl;
     @Value("${gummi.services.payment-url}")
     private String paymentUrl;
+    @Value("${gummi.services.project-url}")
+    private String projectUrl;
 
     public AdminProxyController(RestClient.Builder restClientBuilder, SuspendedAccounts suspendedAccounts) {
         this.restClient = restClientBuilder.build();
         this.suspendedAccounts = suspendedAccounts;
+    }
+
+    /** Is the loop moving? Weekly counts for each step, from the services that own them. Never names. */
+    @PostMapping("/pulse")
+    public Map<String, Object> pulse(HttpServletRequest request) throws InterruptedException {
+        requireAdmin(request);
+        java.time.Instant now = java.time.Instant.now();
+        String since = Pulse.since(now).toString();
+        Map<String, String> sources = new java.util.LinkedHashMap<>();
+        sources.put("auth", authUrl);
+        sources.put("proofs", proofUrl);
+        sources.put("evaluator", aiUrl);
+        sources.put("opportunities", opportunityUrl);
+        sources.put("projects", projectUrl);
+
+        Map<String, java.util.List<java.time.Instant>> times = new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.List<String> unavailable = new java.util.concurrent.CopyOnWriteArrayList<>();
+        try (var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            sources.forEach((name, url) -> pool.submit(() -> {
+                try {
+                    Map<String, java.util.List<String>> found = restClient.get()
+                            .uri(url + "/internal/pulse?since={since}", since)
+                            .retrieve()
+                            .body(new org.springframework.core.ParameterizedTypeReference<Map<String, java.util.List<String>>>() {
+                            });
+                    if (found != null) found.forEach((k, v) -> times.put(k, v.stream().map(java.time.Instant::parse).toList()));
+                } catch (RuntimeException e) {
+                    unavailable.add(name);
+                }
+            }));
+        }
+        return Pulse.build(now, times, java.util.List.copyOf(unavailable));
     }
 
     @PostMapping("/people")
@@ -168,7 +202,8 @@ public class AdminProxyController {
     private void tell(String userId, String message, String link) {
         try {
             restClient.post().uri(userUrl + "/internal/notifications").contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("userId", userId, "message", message.length() > 300 ? message.substring(0, 299) + "…" : message, "link", link))
+                    .body(Map.of("userId", userId, "message", message.length() > 300 ? message.substring(0, 299) + "…" : message, "link", link,
+                            "important", true))
                     .retrieve().toBodilessEntity();
         } catch (RuntimeException ignored) {
             // The action already happened; the dashboard shows it either way.

@@ -158,6 +158,68 @@ public class Application {
         this.updatedAt = Instant.now();
     }
 
+    /** Interview times the poster offered, comma-separated; cleared once one is picked or new ones are asked for. */
+    @Column(length = 200)
+    private String interviewOptions;
+
+    /** Where it happens: a place, or a call link. */
+    @Column(length = 200)
+    private String interviewWhere;
+
+    /** The time the applicant picked. */
+    private Instant interviewAt;
+
+    /** The applicant's words when none of the times work. */
+    @Column(length = 300)
+    private String interviewAskedOther;
+
+    /** When both sides were reminded, the day before. */
+    private Instant interviewRemindedAt;
+
+    public void markInterviewReminded(Instant now) {
+        this.interviewRemindedAt = now;
+    }
+
+    public List<Instant> getInterviewOptions() {
+        return interviewOptions == null || interviewOptions.isBlank() ? List.of()
+                : Arrays.stream(interviewOptions.split(",")).map(Instant::parse).toList();
+    }
+
+    public String getInterviewWhere() {
+        return interviewWhere;
+    }
+
+    public Instant getInterviewAt() {
+        return interviewAt;
+    }
+
+    public String getInterviewAskedOther() {
+        return interviewAskedOther;
+    }
+
+    /** New times replace anything before: an earlier pick, or a request for other times. */
+    public void proposeInterview(List<Instant> times, String where) {
+        this.interviewOptions = String.join(",", times.stream().map(Instant::toString).toList());
+        this.interviewWhere = where.trim();
+        this.interviewAt = null;
+        this.interviewAskedOther = null;
+        this.updatedAt = Instant.now();
+    }
+
+    public void pickInterview(Instant time) {
+        this.interviewAt = time;
+        this.interviewRemindedAt = null;
+        this.interviewOptions = null;
+        this.updatedAt = Instant.now();
+    }
+
+    public void askOtherInterviewTimes(String note) {
+        this.interviewOptions = null;
+        this.interviewAt = null;
+        this.interviewAskedOther = note == null || note.isBlank() ? "" : note.trim();
+        this.updatedAt = Instant.now();
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SaveButton from "../../../components/ui/SaveButton";
 import type { ReactNode } from "react";
 import WorkspaceShell from "../../../components/workspace/WorkspaceShell";
 import ViewBeacon from "../../../components/reach/ViewBeacon";
@@ -10,6 +11,7 @@ import ActivityGraph from "../../../components/workspace/ActivityGraph";
 import WorkCard, { CraftPatterns } from "../../../components/explore/WorkCard";
 import ProjectRow from "../../../components/project/ProjectRow";
 import ReputationCard from "../../../components/project/ReputationCard";
+import CollaborationRecordCard from "../../../components/project/CollaborationRecordCard";
 import Avatar from "../../../components/ui/Avatar";
 import Badge from "../../../components/ui/Badge";
 import { ROLE_LABELS, normalizeRole } from "../../../lib/roles";
@@ -22,6 +24,7 @@ import {
   type Service,
   getPerson,
   getReputation,
+  getCollaborationRecord,
   getSkillReport,
   getUserProfile,
   getUserProjects,
@@ -90,6 +93,7 @@ export default async function PublicProfilePage({
     opportunities,
     professionalCareers,
     services,
+    record,
   ] = await Promise.all([
     getPerson(userId).catch(() => null),
     getUserProfile(userId).catch(() => null),
@@ -102,6 +106,7 @@ export default async function PublicProfilePage({
     getOpportunities({ posterId: userId }).catch((): Opportunity[] => []),
     getProfessionalCareers(userId).catch((): string[] => []),
     getServices({ ownerId: userId }).catch((): Service[] => []),
+    getCollaborationRecord(userId).catch(() => null),
   ]);
 
   if (!person) {
@@ -183,7 +188,13 @@ export default async function PublicProfilePage({
     profile?.location,
     profile?.availability,
   ].filter(Boolean);
-  const hasSide = typedSkills.length > 0 || rated;
+  const worked = Boolean(
+    record &&
+    (record.completedProjects > 0 ||
+      record.tasksDone > 0 ||
+      record.activeProjects > 0),
+  );
+  const hasSide = typedSkills.length > 0 || rated || worked;
   const hasMain = Boolean(
     profile?.story ||
     profile?.buildingNow ||
@@ -216,8 +227,12 @@ export default async function PublicProfilePage({
             <div className="flex flex-wrap justify-end gap-2">
               <EditOwnProfile userId={userId} />
               <MessageButton userId={userId} name={name} />
+              <SaveButton kind="PERSON" targetId={userId} title={name} />
               <ShareProfile />
             </div>
+            <Link href={`/verify/${userId}`} className="text-xs text-ink-3 hover:text-ink">
+              Verified record
+            </Link>
             <ReportButton
               targetType="PERSON"
               targetId={userId}
@@ -394,7 +409,7 @@ export default async function PublicProfilePage({
                 </section>
               )}
 
-              {rated && (
+              {(rated || worked) && (
                 <section
                   className={
                     typedSkills.length > 0 ? "border-t border-line pt-6" : ""
@@ -404,6 +419,12 @@ export default async function PublicProfilePage({
                     How they work with others
                   </h2>
                   <ReputationCard reputation={reputation} />
+                  {record && (
+                    <CollaborationRecordCard
+                      record={record}
+                      firstName={firstName(name) || "they"}
+                    />
+                  )}
                 </section>
               )}
             </aside>

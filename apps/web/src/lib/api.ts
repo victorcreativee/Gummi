@@ -658,7 +658,11 @@ export function explainProof(proofId: string, note: string) {
   return postJson<{ id: string }>(`/api/proofs/${proofId}/explain`, { note }, "Couldn't save your note");
 }
 
+export type PulseMetric = { key: string; label: string; counts: number[]; total: number; lastFullWeek: number; change: number };
+export type AdminPulse = { weeks: string[]; metrics: PulseMetric[]; unavailable: string[]; generatedAt: string };
+
 export const admin = {
+  pulse: () => postJson<AdminPulse>("/api/admin/pulse", {}, "Failed to load the pulse"),
   people: () => postJson<AdminPerson[]>("/api/admin/people", {}, "Failed to load people"),
   suspend: (userId: string, suspended: boolean) =>
     postJson<AdminPerson>(`/api/admin/people/${userId}/suspended`, { suspended }, "Failed to update the account"),
@@ -801,6 +805,26 @@ export function getProjectRatings(projectId: string) {
 
 export function getUserProjects(userId: string) {
   return getJson<Project[]>(`/api/projects/user/${userId}`, "Failed to load projects");
+}
+
+/** How someone works with a team, from their projects and team-room tasks. Counts only. */
+export type CollaborationRecord = {
+  completedProjects: number;
+  ledProjects: number;
+  activeProjects: number;
+  teammates: number;
+  workedAgain: number;
+  tasksDone: number;
+  datedTasks: number;
+  onTimeRate: number | null;
+  recentRating: number | null;
+  earlierRating: number | null;
+  strongest: "reliability" | "contribution" | "communication" | "delivery" | null;
+  weakest: "reliability" | "contribution" | "communication" | "delivery" | null;
+};
+
+export function getCollaborationRecord(userId: string) {
+  return getJson<CollaborationRecord>(`/api/projects/collaboration/${userId}`, "Failed to load the collaboration record");
 }
 
 export function getReputation(userId: string) {
@@ -1072,6 +1096,12 @@ export type OpportunityApplication = {
   status: ApplicationStatus;
   offerMessage?: string | null;
   declineNote?: string | null;
+  /** Times the poster offered for an interview, until one is picked. */
+  interviewOptions?: string[];
+  interviewWhere?: string | null;
+  interviewAt?: string | null;
+  /** Set (possibly empty) when the applicant asked for other times. */
+  interviewAskedOther?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -1169,6 +1199,23 @@ export function decideApplication(applicationId: string, status: ApplicationStat
     `/api/opportunities/applications/${applicationId}/decision`,
     { status, message },
     "Failed to update the application"
+  );
+}
+
+export function proposeInterview(applicationId: string, times: string[], where: string) {
+  return postJson<ReviewedApplication>(
+    `/api/opportunities/applications/${applicationId}/interview`,
+    { times, where },
+    "Could not send the interview times",
+  );
+}
+
+/** Pick one of the offered times, or pass no time to ask for others. */
+export function replyToInterview(applicationId: string, time: string | null, note?: string) {
+  return postJson<OpportunityApplication>(
+    `/api/opportunities/applications/${applicationId}/interview/reply`,
+    { time, note },
+    "Could not answer the interview",
   );
 }
 
@@ -1286,6 +1333,22 @@ export function getNotifications() {
 }
 
 /** One notification, or all of them when no ID is given. */
+export type NotificationKindSetting = { kind: string; label: string; detail: string; on: boolean };
+export type NotificationSettings = {
+  kinds: NotificationKindSetting[];
+  mutedCommunities: { communityId: string; name: string }[];
+};
+
+export const notificationSettings = {
+  get: () => postJson<NotificationSettings>("/api/notifications/settings", {}, "Couldn't load your settings"),
+  setKind: (kind: string, on: boolean) =>
+    postJson<NotificationSettings>("/api/notifications/settings/update", { kind, on }, "Couldn't save that"),
+  muteCommunity: (communityId: string, muted: boolean) =>
+    postJson<NotificationSettings>("/api/notifications/settings/update", { communityId, muted }, "Couldn't save that"),
+  communityMuted: (communityId: string) =>
+    postJson<{ muted: boolean }>(`/api/notifications/settings/community/${communityId}`, {}, "Couldn't load"),
+};
+
 export function markNotificationsRead(notificationId?: string) {
   return postJson<NotificationFeed>("/api/notifications/read", { notificationId }, "Failed to update notifications");
 }
@@ -1751,6 +1814,44 @@ export const ventures = {
     postJson<VentureInterest>(`/api/ventures/${ventureId}/interest`, { kind, note }, "Couldn't send your note"),
 };
 
+// ---- Startup scouting: venture progress updates and watching ----
+
+export type VentureUpdate = {
+  id: string;
+  ventureId: string;
+  authorId: string;
+  authorName: string;
+  headline: string;
+  body: string;
+  stage: VentureStage;
+  postedAt: string;
+};
+/** watchers: how many people watch, shown to the venture's team only (null for everyone else). */
+export type WatchStatus = { watching: boolean; canWatch: boolean; watchers?: number | null };
+export type WatchedVenture = {
+  ventureId: string;
+  name: string;
+  tagline: string;
+  stage: VentureStage;
+  seekingFunding: boolean;
+  since: string;
+  latestHeadline?: string | null;
+  latestAt?: string | null;
+  newUpdates: number;
+};
+
+export const scout = {
+  updates: (ventureId: string) => getJson<VentureUpdate[]>(`/api/ventures/${ventureId}/updates`, "Couldn't load updates"),
+  post: (ventureId: string, headline: string, body: string) =>
+    postJson<VentureUpdate>(`/api/ventures/${ventureId}/updates`, { headline, body }, "Couldn't post the update"),
+  remove: (ventureId: string, updateId: string) =>
+    postJson<null>(`/api/ventures/${ventureId}/updates/${updateId}/remove`, {}, "Couldn't remove the update"),
+  status: (ventureId: string) => postJson<WatchStatus>(`/api/ventures/${ventureId}/watch/status`, {}, "Couldn't load"),
+  watch: (ventureId: string, watching: boolean) =>
+    postJson<WatchStatus>(`/api/ventures/${ventureId}/watch`, { watching }, "Couldn't change watching"),
+  watching: () => postJson<WatchedVenture[]>("/api/ventures/watching", {}, "Couldn't load the ventures you watch"),
+};
+
 // ---- Talent search: shortlists and invitations (Organizations, Partners and Experts) ----
 
 /** One Professional field someone holds. Public, as every profile already shows it. */
@@ -1775,6 +1876,56 @@ export const hiring = {
     postJson<null>(`/api/hiring/lists/${listId}/picks/remove`, { userId }, "Couldn't take them off"),
   invite: (opportunityId: string, userId: string) =>
     postJson<unknown>("/api/hiring/invites", { opportunityId, userId }, "Couldn't send the invitation"),
+};
+
+// ---- Hiring desk: every role on one page, plus private notes on applicants ----
+
+export type ApplicantNote = { applicationId: string; rating?: number | null; note?: string | null; updatedAt: string };
+export type HiringDesk = {
+  totals: { openRoles: number; activeCandidates: number; waitingOnYou: number; hires: number };
+  roles: {
+    id: string;
+    title: string;
+    type: string;
+    closed: boolean;
+    createdAt: string;
+    stages: Record<ApplicationStatus, number>;
+    invitesSent: number;
+    invitesApplied: number;
+  }[];
+  /**
+   * NEW: no first decision yet. OFFER: no reply to your offer. STALLED: shortlisted and not moved.
+   * TIMES: asked you for other interview times. INTERVIEWED: interviewed, no decision since.
+   */
+  attention: {
+    applicationId: string;
+    opportunityId: string;
+    opportunityTitle: string;
+    label: string;
+    status: ApplicationStatus;
+    reason: "NEW" | "OFFER" | "STALLED" | "TIMES" | "INTERVIEWED";
+    days: number;
+    rating?: number | null;
+  }[];
+  /** Interviews being set up: BOOKED (at is set), WAITING (times sent, no pick), ASKED (wants other times). */
+  interviews: {
+    applicationId: string;
+    opportunityId: string;
+    opportunityTitle: string;
+    name: string;
+    state: "BOOKED" | "WAITING" | "ASKED";
+    at?: string | null;
+    where?: string | null;
+    note?: string | null;
+  }[];
+};
+
+export const hiringDesk = {
+  get: () => postJson<HiringDesk>("/api/hiring/desk", {}, "Couldn't load your hiring desk"),
+  notes: (opportunityId: string) =>
+    postJson<Record<string, ApplicantNote>>(`/api/hiring/opportunities/${opportunityId}/notes`, {}, "Couldn't load your notes"),
+  saveNote: (applicationId: string, rating: number | null, note: string) =>
+    postJson<ApplicantNote>(`/api/hiring/applications/${applicationId}/note`, { rating, note }, "Couldn't save the note"),
 };
 
 // ---- Team room: a project's private tasks and updates ----
@@ -1879,4 +2030,65 @@ export const afterSession = {
 
 export function getTeachingRecord(hostId: string) {
   return getJson<TeachingRecord>(`/api/learn/hosts/${hostId}/record`, "Couldn't load the teaching record");
+}
+
+// ---- Opportunity alerts: hear about new roles you already qualify for ----
+
+export type OpportunityAlerts = { canFollow: boolean; careers: string[]; maxCareers: number };
+
+export const opportunityAlerts = {
+  get: () => postJson<OpportunityAlerts>("/api/opportunities/alerts", {}, "Couldn't load your alerts"),
+  set: (careers: string[]) =>
+    postJson<OpportunityAlerts>("/api/opportunities/alerts/update", { careers }, "Couldn't save your alerts"),
+};
+
+// ---- Account: your own sign-in and sessions ----
+
+export type AccountView = {
+  fullName: string;
+  email: string;
+  role: string;
+  joinedAt: string;
+  passwordChangedAt?: string | null;
+  signedOutEverywhereAt?: string | null;
+};
+export type FreshSession = { userId: string; fullName: string; email: string; role: string; token: string; admin: boolean };
+
+export const account = {
+  get: () => postJson<AccountView>("/api/account", {}, "Couldn't load your account"),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    postJson<FreshSession>("/api/account/password", { currentPassword, newPassword }, "Couldn't change your password"),
+  signOutEverywhere: () =>
+    postJson<FreshSession>("/api/account/sign-out-everywhere", {}, "Couldn't sign out your other sessions"),
+};
+
+/** Keep this device signed in with the token the server just issued. */
+export function keepSession(session: FreshSession) {
+  localStorage.setItem("gummi_token", session.token);
+  localStorage.setItem("gummi_user", JSON.stringify(session));
+}
+
+// ---- Saved: a private list of things to come back to ----
+
+export type SavedKind = "OPPORTUNITY" | "CHALLENGE" | "PROJECT" | "VENTURE" | "SESSION" | "PROOF" | "PERSON";
+export type SavedItem = { id: string; kind: SavedKind; targetId: string; title: string; link: string; savedAt: string };
+
+export const saved = {
+  mine: () => postJson<SavedItem[]>("/api/saved", {}, "Couldn't load your saved list"),
+  status: (kind: SavedKind, targetId: string) =>
+    postJson<{ saved: boolean }>("/api/saved/status", { kind, targetId }, "Couldn't check this"),
+  save: (kind: SavedKind, targetId: string, title: string) =>
+    postJson<{ saved: boolean }>("/api/saved/save", { kind, targetId, title }, "Couldn't save this"),
+  remove: (kind: SavedKind, targetId: string) =>
+    postJson<{ saved: boolean }>("/api/saved/remove", { kind, targetId }, "Couldn't remove this"),
+};
+
+/** Everything GUMMI keeps about the signed-in person, as one JSON object. */
+export const exportMyData = () => postJson<Record<string, unknown>>("/api/account/export", {}, "Couldn't prepare your data");
+
+/** One person's Professional fields with when each was earned, and whether they're an Expert in it. */
+export type ProfessionalStandingLine = { userId: string; career: string; expert: boolean; professionalAt?: string | null };
+
+export function getProfessionalRecord(userId: string) {
+  return getJson<ProfessionalStandingLine[]>(`/api/ai/professionals/${userId}`, "Failed to load Professional status");
 }

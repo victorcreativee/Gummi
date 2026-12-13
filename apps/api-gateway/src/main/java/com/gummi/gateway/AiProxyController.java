@@ -29,6 +29,17 @@ public class AiProxyController {
         return restClient.get().uri(aiServiceUrl + "/api/ai/professionals").retrieve().body(java.util.List.class);
     }
 
+    @GetMapping("/professionals/{userId}")
+    public java.util.List professionalsOf(@PathVariable String userId) {
+        java.util.UUID id;
+        try {
+            id = java.util.UUID.fromString(userId);
+        } catch (IllegalArgumentException e) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        return restClient.get().uri(aiServiceUrl + "/api/ai/professionals/{id}", id).retrieve().body(java.util.List.class);
+    }
+
     @GetMapping("/assessments/{proofId}")
     public ResponseEntity<Map> getAssessment(@PathVariable String proofId) {
         Map assessment = restClient.get()

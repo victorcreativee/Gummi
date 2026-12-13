@@ -3,21 +3,30 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BellIcon } from "../ui/Icons";
-import { getNotifications, markNotificationsRead, type NotificationFeed } from "../../lib/api";
+import {
+  getNotifications,
+  markNotificationsRead,
+  type NotificationFeed,
+} from "../../lib/api";
 import { timeAgo } from "../../lib/format";
 
 const CHECK_EVERY_MS = 60_000;
 
 /** What's happened since you last looked: reviews, requests, offers and session changes. */
 export default function NotificationBell() {
-  const [feed, setFeed] = useState<NotificationFeed>({ notifications: [], unread: 0 });
+  const [feed, setFeed] = useState<NotificationFeed>({
+    notifications: [],
+    unread: 0,
+  });
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function refresh() {
       if (document.hidden) return;
-      getNotifications().then(setFeed).catch(() => {});
+      getNotifications()
+        .then(setFeed)
+        .catch(() => {});
     }
     refresh();
     const timer = setInterval(refresh, CHECK_EVERY_MS);
@@ -45,7 +54,9 @@ export default function NotificationBell() {
   }, [open]);
 
   function markRead(id?: string) {
-    markNotificationsRead(id).then(setFeed).catch(() => {});
+    markNotificationsRead(id)
+      .then(setFeed)
+      .catch(() => {});
   }
 
   return (
@@ -55,7 +66,11 @@ export default function NotificationBell() {
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={feed.unread > 0 ? `Notifications, ${feed.unread} unread` : "Notifications"}
+        aria-label={
+          feed.unread > 0
+            ? `Notifications, ${feed.unread} unread`
+            : "Notifications"
+        }
         className="btn btn-ghost btn-sm relative"
       >
         <BellIcon size={16} />
@@ -73,11 +88,24 @@ export default function NotificationBell() {
         >
           <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2.5">
             <p className="text-sm font-semibold">Notifications</p>
-            {feed.unread > 0 && (
-              <button type="button" onClick={() => markRead()} className="link text-xs">
-                Mark all as read
-              </button>
-            )}
+            <span className="flex items-center gap-3">
+              {feed.unread > 0 && (
+                <button
+                  type="button"
+                  onClick={() => markRead()}
+                  className="link text-xs"
+                >
+                  Mark all as read
+                </button>
+              )}
+              <Link
+                href="/settings/notifications"
+                onClick={() => setOpen(false)}
+                className="text-xs text-ink-3 hover:text-ink hover:underline"
+              >
+                Settings
+              </Link>
+            </span>
           </div>
 
           {feed.notifications.length === 0 ? (
@@ -102,10 +130,14 @@ export default function NotificationBell() {
                       className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.readAt ? "bg-transparent" : "bg-brand"}`}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-sm leading-5 ${notification.readAt ? "text-ink-2" : "text-ink"}`}>
+                      <span
+                        className={`block text-sm leading-5 ${notification.readAt ? "text-ink-2" : "text-ink"}`}
+                      >
                         {notification.message}
                       </span>
-                      <span className="mt-0.5 block text-xs text-ink-3">{timeAgo(notification.createdAt)}</span>
+                      <span className="mt-0.5 block text-xs text-ink-3">
+                        {timeAgo(notification.createdAt)}
+                      </span>
                     </span>
                   </Link>
                 </li>

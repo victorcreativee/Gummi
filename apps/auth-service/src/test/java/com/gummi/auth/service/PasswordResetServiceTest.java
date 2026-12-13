@@ -30,6 +30,7 @@ class PasswordResetServiceTest {
     private PasswordResetTokenRepository tokens;
     private ResetMailer mailer;
     private PasswordResetService service;
+    private SignInGuard guard;
     private User user;
 
     @BeforeEach
@@ -37,7 +38,8 @@ class PasswordResetServiceTest {
         users = mock(UserRepository.class);
         tokens = mock(PasswordResetTokenRepository.class);
         mailer = mock(ResetMailer.class);
-        service = new PasswordResetService(users, tokens, encoder, mailer, "http://localhost:6030", new AdminList(""));
+        guard = new SignInGuard();
+        service = new PasswordResetService(users, tokens, encoder, mailer, "http://localhost:6030", new AdminList(""), guard);
 
         user = new User();
         ReflectionTestUtils.setField(user, "id", userId);
@@ -87,9 +89,12 @@ class PasswordResetServiceTest {
         PasswordResetToken stored = stored();
         when(tokens.findByTokenHash(hashOf(stored))).thenReturn(Optional.of(stored));
 
+        for (int i = 0; i < SignInGuard.MAX_FAILURES; i++) guard.failed(SignInGuard.emailKey("aline@example.test"));
         service.resetPassword(token, "new-password");
+        assertDoesNotThrow(() -> guard.check(SignInGuard.emailKey("aline@example.test")), "a reset lifts a sign-in pause");
 
         assertTrue(encoder.matches("new-password", user.getPasswordHash()));
+        assertNotNull(user.getSessionsValidAfter(), "a reset signs out whoever had the old password");
         verify(tokens, atLeast(2)).deleteByUserId(userId);
     }
 
@@ -103,6 +108,7 @@ class PasswordResetServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.resetPassword("old", "new-password"));
 
         assertTrue(encoder.matches("old-password", user.getPasswordHash()));
+        assertNull(user.getSessionsValidAfter());
     }
 
     @Test

@@ -31,4 +31,8 @@ public interface ProfessionalEvaluationRepository extends JpaRepository<Professi
             order by e.completedAt asc
             """)
     List<ProfessionalEvaluation> findToJudge(CareerCategory career, AssessmentStatus status, UUID expertId, Pageable page);
+
+    @org.springframework.data.jpa.repository.Query("select e.professionalAt from ProfessionalEvaluation e where e.professionalAt >= :since")
+    java.util.List<java.time.Instant> professionalSince(@org.springframework.data.repository.query.Param("since") java.time.Instant since);
+
 }

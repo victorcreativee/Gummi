@@ -94,6 +94,28 @@
   color-scheme: dark;
 }
 
+/* Paper is white: whatever theme is on screen, print in the light palette. */
+@media print {
+  :root,
+  :root[data-theme="dark"],
+  :root:not([data-theme="light"]) {
+    --canvas: #ffffff;
+    --paper: #f6f3ee;
+    --paper-2: #eee9e1;
+    --ink: #1c1915;
+    --ink-2: #5a554d;
+    --ink-3: #8d877d;
+    --line: #e7e1d8;
+    --line-2: #d6cfc3;
+    --brand: #0890e0;
+    --brand-ink: #0670b8;
+    --clay: #b5532b;
+    --ok: #1a7f37;
+    --danger: #c4314b;
+    color-scheme: light;
+  }
+}
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-paper: var(--paper);

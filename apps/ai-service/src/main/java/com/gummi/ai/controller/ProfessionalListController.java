@@ -36,6 +36,19 @@ public class ProfessionalListController {
         return professionals(Arrays.asList(CareerCategory.values()));
     }
 
+    /** Public: one person's Professional fields, with when each was earned. For their verified record. */
+    @GetMapping("/api/ai/professionals/{userId}")
+    public List<Standing> of(@org.springframework.web.bind.annotation.PathVariable UUID userId) {
+        Set<CareerCategory> expertIn = new HashSet<>();
+        for (ExpertCareer e : experts.findByUserId(userId)) expertIn.add(e.getCareer());
+        return evaluations.findByUserId(userId).stream()
+                .filter(ProfessionalEvaluation::isProfessional)
+                .map(p -> new Standing(userId, p.getCareer(), expertIn.contains(p.getCareer()), p.getProfessionalAt()))
+                .sorted(java.util.Comparator.comparing(Standing::professionalAt,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .toList();
+    }
+
     @GetMapping("/internal/professionals")
     public List<Standing> professionals(@RequestParam List<CareerCategory> careers) {
         if (careers.isEmpty()) return List.of();

@@ -28,7 +28,7 @@ public class ApiGatewayApplication {
     }
 
     @Bean
-    public WebMvcConfigurer webConfigurer(AuthInterceptor authInterceptor) {
+    public WebMvcConfigurer webConfigurer(AuthInterceptor authInterceptor, SignInRateLimit signInRateLimit) {
         return new WebMvcConfigurer() {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
@@ -43,6 +43,9 @@ public class ApiGatewayApplication {
                 registry.addInterceptor(authInterceptor)
                         .addPathPatterns("/api/**")
                         .excludePathPatterns("/api/auth/**", "/api/health");
+                registry.addInterceptor(signInRateLimit)
+                        .addPathPatterns("/api/auth/login", "/api/auth/register",
+                                "/api/auth/forgot-password", "/api/auth/reset-password");
             }
         };
     }

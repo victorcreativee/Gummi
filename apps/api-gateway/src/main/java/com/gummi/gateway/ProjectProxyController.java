@@ -59,6 +59,14 @@ public class ProjectProxyController {
                 .body(Map.class);
     }
 
+    @GetMapping("/collaboration/{userId}")
+    public Map getCollaboration(@PathVariable String userId) {
+        return restClient.get()
+                .uri(projectServiceUrl + "/api/projects/collaboration/{id}", userId)
+                .retrieve()
+                .body(Map.class);
+    }
+
     @GetMapping("/{projectId}")
     public Map getProject(@PathVariable String projectId) {
         return restClient.get()

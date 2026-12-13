@@ -11,4 +11,7 @@ public interface ProjectTaskRepository extends JpaRepository<ProjectTask, UUID> 
     List<ProjectTask> findByProjectIdOrderByCreatedAtAsc(UUID projectId);
 
     long countByProjectIdAndStatusNot(UUID projectId, ProjectTask.Status status);
+
+    /** Work someone finished. A done task is credited to whoever it was assigned to. */
+    List<ProjectTask> findByDoneById(UUID userId);
 }

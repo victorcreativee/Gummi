@@ -38,6 +38,17 @@ public class OpportunityProxyController {
         return restClient.get().uri(uri).retrieve().body(List.class);
     }
 
+    /** Someone's own opportunity alerts. */
+    @PostMapping("/alerts")
+    public Map alerts(HttpServletRequest request) {
+        return post("/api/opportunities/alerts", new HashMap<>(), request, Map.class);
+    }
+
+    @PostMapping("/alerts/update")
+    public Map updateAlerts(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        return post("/api/opportunities/alerts/update", body, request, Map.class);
+    }
+
     @PostMapping
     public Map createOpportunity(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         return post("/api/opportunities", body, request, Map.class);
@@ -76,6 +87,16 @@ public class OpportunityProxyController {
     @PostMapping("/applications/{applicationId}/decision")
     public Map decide(@PathVariable String applicationId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
         return post("/api/opportunities/applications/" + applicationId + "/decision", body, request, Map.class);
+    }
+
+    @PostMapping("/applications/{applicationId}/interview")
+    public Map proposeInterview(@PathVariable String applicationId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        return post("/api/opportunities/applications/" + applicationId + "/interview", body, request, Map.class);
+    }
+
+    @PostMapping("/applications/{applicationId}/interview/reply")
+    public Map replyToInterview(@PathVariable String applicationId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        return post("/api/opportunities/applications/" + applicationId + "/interview/reply", body, request, Map.class);
     }
 
     @PostMapping("/applications/{applicationId}/response")

@@ -20,10 +20,13 @@ public class ProjectController {
 
     private final ProjectService projectService;
     private final TeamMatching matching;
+    private final com.gummi.project.service.CollaborationRecords records;
 
-    public ProjectController(ProjectService projectService, TeamMatching matching) {
+    public ProjectController(ProjectService projectService, TeamMatching matching,
+                             com.gummi.project.service.CollaborationRecords records) {
         this.projectService = projectService;
         this.matching = matching;
+        this.records = records;
     }
 
     /** Private to the caller: open teams that need what they've proven, and invites waiting for them. */
@@ -71,6 +74,12 @@ public class ProjectController {
     @GetMapping("/reputation/{userId}")
     public Reputation getReputation(@PathVariable UUID userId) {
         return projectService.getReputation(userId);
+    }
+
+    /** Public: how someone works with a team, in counts. */
+    @GetMapping("/collaboration/{userId}")
+    public com.gummi.project.dto.CollaborationRecord getCollaboration(@PathVariable UUID userId) {
+        return records.of(userId);
     }
 
     @GetMapping("/{projectId}")

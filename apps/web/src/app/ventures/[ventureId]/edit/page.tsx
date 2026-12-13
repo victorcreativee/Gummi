@@ -8,7 +8,11 @@ import { ArrowLeftIcon } from "../../../../components/ui/Icons";
 import { getVenture, type VentureCard } from "../../../../lib/api";
 import { useStoredUser } from "../../../../lib/session";
 
-export default function EditVenturePage({ params }: { params: Promise<{ ventureId: string }> }) {
+export default function EditVenturePage({
+  params,
+}: {
+  params: Promise<{ ventureId: string }>;
+}) {
   const { ventureId } = use(params);
   const user = useStoredUser();
   const [card, setCard] = useState<VentureCard | null>(null);
@@ -26,7 +30,10 @@ export default function EditVenturePage({ params }: { params: Promise<{ ventureI
       active="opportunities"
       title={
         <span>
-          <Link href={`/ventures/${ventureId}`} className="text-ink-3 hover:text-ink">
+          <Link
+            href={`/ventures/${ventureId}`}
+            className="text-ink-3 hover:text-ink"
+          >
             {v?.name ?? "Venture"}
           </Link>
           <span className="text-ink-3"> / </span>Edit
@@ -34,18 +41,27 @@ export default function EditVenturePage({ params }: { params: Promise<{ ventureI
       }
     >
       <main className="page-form">
-        <Link href={`/ventures/${ventureId}`} className="btn btn-ghost btn-sm -ml-2.5">
+        <Link
+          href={`/ventures/${ventureId}`}
+          className="btn btn-ghost btn-sm -ml-2.5"
+        >
           <ArrowLeftIcon size={14} /> Back to the venture
         </Link>
         {missing ? (
-          <p className="mt-8 text-sm text-ink-2">We couldn&apos;t find that venture.</p>
+          <p className="mt-8 text-sm text-ink-2">
+            We couldn&apos;t find that venture.
+          </p>
         ) : !v ? (
           <p className="mt-8 text-sm text-ink-3">Loading…</p>
         ) : user?.id !== v.founderId ? (
-          <p className="mt-8 text-sm text-ink-2">Only the founder can change this venture.</p>
+          <p className="mt-8 text-sm text-ink-2">
+            Only the founder can change this venture.
+          </p>
         ) : (
           <>
-            <h1 className="mt-6 text-3xl font-semibold tracking-tight">Edit venture</h1>
+            <h1 className="mt-6 text-3xl font-semibold tracking-tight">
+              Edit venture
+            </h1>
             <VentureForm
               ventureId={ventureId}
               initial={{

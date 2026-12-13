@@ -47,7 +47,7 @@ class OpportunityServiceTest {
         applications = mock(ApplicationRepository.class);
         trust = mock(TrustClient.class);
         notifier = mock(Notifier.class);
-        service = new OpportunityService(opportunities, applications, trust, notifier);
+        service = new OpportunityService(opportunities, applications, trust, notifier, mock(OpportunityAlerts.class));
 
         opportunity = new Opportunity();
         opportunity.setPosterId(posterId);

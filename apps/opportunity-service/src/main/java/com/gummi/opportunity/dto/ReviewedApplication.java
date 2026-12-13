@@ -26,6 +26,10 @@ public record ReviewedApplication(
         ApplicationStatus status,
         String offerMessage,
         String declineNote,
+        List<Instant> interviewOptions,
+        String interviewWhere,
+        Instant interviewAt,
+        String interviewAskedOther,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -41,6 +45,7 @@ public record ReviewedApplication(
         return new ReviewedApplication(a.getId(), a.getOpportunityId(), "Applicant " + number, shown,
                 shown ? a.getApplicantId() : null, shown ? a.getApplicantName() : null, a.getNote(), visible,
                 a.getVerifiedProofs(), a.getCollaborationScore(), a.getCollaborationRatings(), a.getStatus(),
-                a.getOfferMessage(), a.getDeclineNote(), a.getCreatedAt(), a.getUpdatedAt());
+                a.getOfferMessage(), a.getDeclineNote(), a.getInterviewOptions(), a.getInterviewWhere(),
+                a.getInterviewAt(), a.getInterviewAskedOther(), a.getCreatedAt(), a.getUpdatedAt());
     }
 }

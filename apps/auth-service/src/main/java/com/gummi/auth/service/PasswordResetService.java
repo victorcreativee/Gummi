@@ -33,6 +33,7 @@ public class PasswordResetService {
     private final String webUrl;
     private final AdminList admins;
     private final SecureRandom random = new SecureRandom();
+    private final SignInGuard guard;
 
     public PasswordResetService(
             UserRepository users,
@@ -40,8 +41,10 @@ public class PasswordResetService {
             PasswordEncoder passwordEncoder,
             ResetMailer mailer,
             @Value("${gummi.web-url}") String webUrl,
-            AdminList admins
+            AdminList admins,
+            SignInGuard guard
     ) {
+        this.guard = guard;
         this.users = users;
         this.tokens = tokens;
         this.passwordEncoder = passwordEncoder;
@@ -85,9 +88,13 @@ public class PasswordResetService {
                 .orElseThrow(() -> new IllegalArgumentException(INVALID_LINK));
 
         admins.requireStrongPassword(user.getEmail(), newPassword);
-        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        // Whoever had the old password is signed out too.
+        user.passwordChanged(passwordEncoder.encode(newPassword), Instant.now());
         users.save(user);
         tokens.deleteByUserId(user.getId());
+        // Proving you own the email is the way back in while sign-in is paused.
+        guard.cleared(SignInGuard.emailKey(user.getEmail()));
+        guard.cleared(SignInGuard.accountKey(user.getId()));
     }
 
     private static String hash(String token) {

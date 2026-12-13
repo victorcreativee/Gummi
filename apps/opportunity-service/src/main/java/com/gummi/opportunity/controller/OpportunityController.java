@@ -17,6 +17,9 @@ public class OpportunityController {
 
     private final OpportunityService opportunityService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.gummi.opportunity.service.InterviewScheduler interviews;
+
     public OpportunityController(OpportunityService opportunityService) {
         this.opportunityService = opportunityService;
     }
@@ -79,6 +82,22 @@ public class OpportunityController {
                 .filter(a -> a.id().equals(saved.getId()))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @PostMapping("/applications/{applicationId}/interview")
+    public com.gummi.opportunity.dto.ReviewedApplication proposeInterview(@PathVariable UUID applicationId,
+            @Valid @RequestBody com.gummi.opportunity.dto.InterviewRequests.Propose request) {
+        Application saved = interviews.propose(applicationId, request);
+        return opportunityService.getApplications(saved.getOpportunityId(), request.actor()).stream()
+                .filter(a -> a.id().equals(saved.getId()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @PostMapping("/applications/{applicationId}/interview/reply")
+    public Application replyToInterview(@PathVariable UUID applicationId,
+            @Valid @RequestBody com.gummi.opportunity.dto.InterviewRequests.Reply request) {
+        return interviews.reply(applicationId, request);
     }
 
     @PostMapping("/applications/{applicationId}/response")

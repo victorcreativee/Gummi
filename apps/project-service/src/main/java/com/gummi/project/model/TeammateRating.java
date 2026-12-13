@@ -54,6 +54,10 @@ public class TeammateRating {
         this.delivery = delivery;
     }
 
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
     public UUID getProjectId() {
         return projectId;
     }

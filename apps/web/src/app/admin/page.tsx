@@ -5,6 +5,7 @@ import { use, useCallback, useEffect, useMemo, useState } from "react";
 import AdminShell, { ADMIN_NAV, type AdminSection } from "../../components/admin/AdminShell";
 import Badge from "../../components/ui/Badge";
 import PossibleCopies from "../../components/admin/PossibleCopies";
+import PulseTable from "../../components/admin/PulseTable";
 import { admin, type AdminPerson, type AdminReport, type EvaluatorOverview } from "../../lib/api";
 import { CAREER_CATEGORIES, categoryLabel, formatCents, formatDate } from "../../lib/format";
 import { ROLE_LABELS, normalizeRole } from "../../lib/roles";
@@ -28,6 +29,10 @@ const KINDS: Record<string, string> = {
 };
 
 const HEADINGS: Record<AdminSection, { title: string; detail: string }> = {
+  pulse: {
+    title: "Is the loop moving?",
+    detail: "Joins, proofs, reviews, Professionals, applications, hires and projects, week by week. Counts only, never names.",
+  },
   reports: {
     title: "What members flagged.",
     detail: "Open reports first. Check the work before acting: removing, suspending and revoking are final for the person.",
@@ -285,6 +290,7 @@ export default function AdminPage({ searchParams }: { searchParams: Promise<{ se
           </ul>
         )}
 
+        {tab === "pulse" && <PulseTable />}
         {tab === "copies" && <PossibleCopies />}
 
         {tab === "payouts" && (

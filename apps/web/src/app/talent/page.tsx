@@ -89,7 +89,12 @@ export default async function TalentPage({ searchParams }: TalentPageProps) {
         <PageIntro title="Find people by what they've proven.">
           Search Members and Experts by verified work, teammate ratings and the
           fields they&apos;ve been evaluated in. Shortlists stay private to you;
-          an invitation tells the person and links them to your opportunity.
+          an invitation tells the person and links them to your opportunity. See
+          how every role is going on your{" "}
+          <Link href="/hiring" className="link">
+            hiring desk
+          </Link>
+          .
         </PageIntro>
 
         <form

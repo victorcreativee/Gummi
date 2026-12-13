@@ -35,6 +35,11 @@ public class GlobalExceptionHandler {
         return message(HttpStatus.BAD_REQUEST, "Some of the details aren't in a format we recognise.");
     }
 
+    @ExceptionHandler(com.gummi.opportunity.service.BadRequestException.class)
+    public ResponseEntity<Map<String, Object>> handleBadRequest(RuntimeException ex) {
+        return message(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(NotFoundException ex) {
         return message(HttpStatus.NOT_FOUND, ex.getMessage());

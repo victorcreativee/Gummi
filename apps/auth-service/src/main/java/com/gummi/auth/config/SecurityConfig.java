@@ -21,7 +21,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         // "/error" lets Spring report a 404 or 400 as itself instead of a 403.
-                        .requestMatchers("/api/auth/**", "/internal/**", "/actuator/health", "/error").permitAll()
+                        .requestMatchers("/api/auth/**", "/api/account/**", "/internal/**", "/actuator/health", "/error").permitAll()
                         .anyRequest().authenticated()
                 );
 

@@ -13,12 +13,14 @@ import java.util.Map;
 public class AuthProxyController {
 
     private final RestClient restClient;
+    private final EndedSessions ended;
 
     @Value("${gummi.services.auth-url}")
     private String authServiceUrl;
 
-    public AuthProxyController(RestClient.Builder restClientBuilder) {
+    public AuthProxyController(RestClient.Builder restClientBuilder, EndedSessions ended) {
         this.restClient = restClientBuilder.build();
+        this.ended = ended;
     }
 
     @GetMapping("/health")
@@ -61,12 +63,15 @@ public class AuthProxyController {
 
     @PostMapping("/reset-password")
     public Map resetPassword(@RequestBody Map<String, Object> body) {
-        return restClient.post()
+        Map result = restClient.post()
                 .uri(authServiceUrl + "/api/auth/reset-password")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
                 .body(Map.class);
+        // A reset ends the old sessions; stop honouring them here straight away.
+        ended.refresh();
+        return result;
     }
 
     /** Public directory for Explore: names and roles only. */

@@ -27,10 +27,13 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     private final SecretKey key;
     private final SuspendedAccounts suspended;
+    private final EndedSessions ended;
 
-    public AuthInterceptor(@Value("${gummi.jwt.secret}") String jwtSecret, SuspendedAccounts suspended) {
+    public AuthInterceptor(@Value("${gummi.jwt.secret}") String jwtSecret, SuspendedAccounts suspended,
+                           EndedSessions ended) {
         this.key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
         this.suspended = suspended;
+        this.ended = ended;
     }
 
     @Override
@@ -59,6 +62,9 @@ public class AuthInterceptor implements HandlerInterceptor {
                     .getPayload();
             if (suspended.isSuspended(claims.getSubject())) {
                 return reject(response, "This account is suspended. Contact Gummi if you think this is a mistake.");
+            }
+            if (ended.isEnded(claims.getSubject(), claims.getIssuedAt())) {
+                return reject(response, "You were signed out. Please log in again.");
             }
             request.setAttribute(
                     AuthenticatedUser.ATTRIBUTE,

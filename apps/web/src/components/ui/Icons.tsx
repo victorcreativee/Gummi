@@ -180,3 +180,12 @@ export const MailIcon = (p: IconProps) => (
     <path d="m4 7 8 6 8-6" />
   </Base>
 );
+
+export const BookmarkIcon = ({
+  filled = false,
+  ...p
+}: IconProps & { filled?: boolean }) => (
+  <Base {...p}>
+    <path d="M6 4h12v17l-6-4-6 4V4z" fill={filled ? "currentColor" : "none"} />
+  </Base>
+);

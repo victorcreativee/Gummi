@@ -8,10 +8,11 @@ import { BriefcaseIcon, CompassIcon, FolderIcon, LogoutIcon, RouteIcon, TargetIc
 import { setTheme, useThemeChoice, type ThemeChoice } from "../../lib/theme";
 import { signOut, useStoredUser } from "../../lib/session";
 
-export type AdminSection = "reports" | "copies" | "people" | "payouts" | "evaluator" | "questions";
+export type AdminSection = "pulse" | "reports" | "copies" | "people" | "payouts" | "evaluator" | "questions";
 
 export const ADMIN_NAV: { section: AdminSection; label: string; icon: typeof UserIcon }[] = [
   { section: "reports", label: "Reports", icon: TargetIcon },
+  { section: "pulse", label: "Pulse", icon: CompassIcon },
   { section: "copies", label: "Possible copies", icon: FolderIcon },
   { section: "people", label: "People", icon: UserIcon },
   { section: "payouts", label: "Payouts", icon: BriefcaseIcon },

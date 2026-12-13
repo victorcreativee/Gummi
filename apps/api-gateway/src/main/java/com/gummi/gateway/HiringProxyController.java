@@ -53,6 +53,30 @@ public class HiringProxyController {
         return post("/api/hiring/invites", body, request);
     }
 
+    @PostMapping("/desk")
+    public Map desk(HttpServletRequest request) {
+        return post("/api/hiring/desk", null, request);
+    }
+
+    @PostMapping("/opportunities/{opportunityId}/notes")
+    public Map notes(@PathVariable String opportunityId, HttpServletRequest request) {
+        return post("/api/hiring/opportunities/" + safe(opportunityId) + "/notes", null, request);
+    }
+
+    @PostMapping("/applications/{applicationId}/note")
+    public Map saveNote(@PathVariable String applicationId, @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        return post("/api/hiring/applications/" + safe(applicationId) + "/note", body, request);
+    }
+
+    /** Path ids are UUIDs; anything else never reaches the service. */
+    private static String safe(String id) {
+        try {
+            return java.util.UUID.fromString(id).toString();
+        } catch (IllegalArgumentException e) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+    }
+
     /** The actor is whoever the token says, whatever the body claims. */
     private Map post(String path, Map<String, Object> body, HttpServletRequest request) {
         Map<String, Object> sent = body == null ? new HashMap<>() : new HashMap<>(body);

@@ -22,4 +22,11 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
     @Modifying
     @Query("update Project p set p.ownerName = :name where p.ownerId = :userId")
     void refreshOwnerName(@Param("userId") UUID userId, @Param("name") String name);
+
+    @org.springframework.data.jpa.repository.Query("select p.createdAt from Project p where p.createdAt >= :since")
+    java.util.List<java.time.Instant> startedSince(@org.springframework.data.repository.query.Param("since") java.time.Instant since);
+
+    @org.springframework.data.jpa.repository.Query("select p.completedAt from Project p where p.completedAt >= :since")
+    java.util.List<java.time.Instant> finishedSince(@org.springframework.data.repository.query.Param("since") java.time.Instant since);
+
 }

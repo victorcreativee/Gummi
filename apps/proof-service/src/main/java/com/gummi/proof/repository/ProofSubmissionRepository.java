@@ -56,4 +56,11 @@ public interface ProofSubmissionRepository extends JpaRepository<ProofSubmission
     @Modifying
     @Query("update ProofSubmission p set p.ownerName = :name where p.userId = :userId")
     void refreshOwnerName(@Param("userId") UUID userId, @Param("name") String name);
+
+    @Query("select p.createdAt from ProofSubmission p where p.createdAt >= :since and p.removed = false")
+    List<java.time.Instant> sharedSince(@Param("since") java.time.Instant since);
+
+    @Query("select p.reviewedAt from ProofSubmission p where p.reviewStatus = 'VERIFIED' and p.reviewedAt >= :since and p.removed = false")
+    List<java.time.Instant> verifiedSince(@Param("since") java.time.Instant since);
+
 }

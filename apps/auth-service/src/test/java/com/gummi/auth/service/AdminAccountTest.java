@@ -31,7 +31,7 @@ class AdminAccountTest {
         JwtService jwt = new JwtService(admins);
         ReflectionTestUtils.setField(jwt, "jwtSecret", "a-test-secret-that-is-long-enough-for-hmac-sha-256");
         ReflectionTestUtils.setField(jwt, "expirationMs", 60000L);
-        service = new AuthService(users, encoder, jwt, admins);
+        service = new AuthService(users, encoder, jwt, admins, new SignInGuard(), mock(SafetyNotice.class));
         when(users.findByEmail(any())).thenReturn(Optional.empty());
         when(users.save(any())).thenAnswer(call -> {
             User user = call.getArgument(0);
